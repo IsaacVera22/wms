@@ -2,11 +2,9 @@ import { useState, useEffect } from 'react';
 import { ArrowDownLeft, Save, RefreshCw } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Button } from '../components/ui/Button';
-import { Section } from '../components/ui/Section';
 import api from '../api/axios';
 import IngresoHeaderForm from '../components/ingresos/IngresoHeaderForm';
 import IngresoItemsTable from '../components/ingresos/IngresoItemsTable';
-import CapacityMetric from '../components/ui/CapacityMetric';
 
 export default function Ingresos() {
   const [loading, setLoading] = useState(false);
@@ -14,8 +12,6 @@ export default function Ingresos() {
   const [entidades, setEntidades] = useState([]);
   const [vehiculos, setVehiculos] = useState([]);
   const [productos, setProductos] = useState([]);
-  const [cuarentenaUb, setCuarentenaUb] = useState(null);
-  const [cuarentenaTotales, setCuarentenaTotales] = useState({ peso_kg: 0, volumen_m3: 0 });
 
   const [formData, setFormData] = useState({
     proveedor_id: '',
@@ -36,39 +32,35 @@ export default function Ingresos() {
   useEffect(() => {
     const cargarMaestros = async () => {
       try {
-        const [resEnt, resVeh, resProd, resUbic] = await Promise.all([
-          api.get('/maestros/entidades', { params: {solo_activas: true} }),
+        const [resEnt, resVeh, resProd] = await Promise.all([
+          api.get('/maestros/entidades', { params: { solo_activas: true } }),
           api.get('/maestros/vehiculos'),
           api.get('/maestros/productos'),
-          api.get('/almacenamiento/ubicaciones')
         ]);
         setEntidades(resEnt.data);
         setVehiculos(resVeh.data);
         setProductos(resProd.data);
-        const ubicaciones = Array.isArray(resUbic.data) ? resUbic.data : [];
-        const cuar = ubicaciones.find((u) => u.es_cuarentena) || null;
-        setCuarentenaUb(cuar);
-        if (cuar) {
-          try {
-            const resInv = await api.get('/almacenamiento/inventario', { params: { ubicacion_id: cuar.id } });
-            setCuarentenaTotales(resInv.data?.totales || { peso_kg: 0, volumen_m3: 0 });
-          } catch {
-            setCuarentenaTotales({ peso_kg: 0, volumen_m3: 0 });
-          }
-        }
       } catch (err) {
-        console.error("Error al cargar maestros:", err);
+        console.error('Error al cargar maestros:', err);
       }
     };
     cargarMaestros();
   }, []);
-  
+
   const handleHeaderChange = (e) => {
     const { name, value } = e.target;
 
+    // ⚠️ Si cambia el proveedor, los ítems actuales dejan de ser válidos.
+    if (name === 'proveedor_id' && value !== formData.proveedor_id && detalles.length > 0) {
+      const confirmar = window.confirm(
+        'Al cambiar de proveedor se eliminarán los ítems agregados. ¿Continuar?'
+      );
+      if (!confirmar) return;
+      setDetalles([]);
+    }
+
     setFormData(prev => {
       const updated = { ...prev, [name]: value };
-
       if (name === 'modalidad_ingreso') {
         if (value === 'compra_local') {
           updated.guia_transporte = '';
@@ -78,25 +70,30 @@ export default function Ingresos() {
           updated.nro_remision = '';
         }
       }
-      return updated
+      return updated;
     });
   };
+
+  // Productos que pertenecen al proveedor seleccionado
+  const productosDelProveedor = formData.proveedor_id
+    ? productos.filter(
+        p => String(p.proveedor_id ?? p.proveedor?.id) === String(formData.proveedor_id)
+      )
+    : [];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.proveedor_id) {
-      alert("Debes seleccionar un proveedor.")
+      alert('Debes seleccionar un proveedor.');
       return;
     }
-
     if (!formData.modalidad_ingreso) {
-      alert("Debes seleccionar la modalidad de ingreso.")
+      alert('Debes seleccionar la modalidad de ingreso.');
       return;
     }
-
     if (detalles.length === 0) {
-      alert("Debes agregar al menos un producto al detalle.")
+      alert('Debes agregar al menos un producto al detalle.');
       return;
     }
 
@@ -106,20 +103,18 @@ export default function Ingresos() {
       empresa_transporte_id: formData.empresa_transporte_id ? Number(formData.empresa_transporte_id) : null,
       chofer_id: formData.chofer_id ? Number(formData.chofer_id) : null,
       vehiculo_id: formData.vehiculo_id ? Number(formData.vehiculo_id) : null,
-      
-      // El código y la descripción vienen del maestro de productos; el lote es opcional
       detalles: detalles.map(d => ({
         producto_id: d.producto_id,
         cantidad: d.cantidad,
-        lote: d.lote || null
-      }))
+        lote: d.lote || null,
+      })),
     };
 
     try {
       setLoading(true);
       await api.post('/ingresos', payload);
 
-      alert("Ingreso registrado con exito! Mercaderia enviada a Cuarentena.");
+      alert('Ingreso registrado con éxito. Mercadería enviada a Cuarentena.');
 
       setFormData({
         proveedor_id: '',
@@ -137,7 +132,7 @@ export default function Ingresos() {
       setDetalles([]);
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.detail || "Error al registrar el ingreso.");
+      alert(err.response?.data?.detail || 'Error al registrar el ingreso.');
     } finally {
       setLoading(false);
     }
@@ -150,7 +145,6 @@ export default function Ingresos() {
         title="Recepción de mercadería (inbound)"
         description="Registra la entrada de stock local o importación."
         actions={
-          // type="submit" envía el formulario aunque el botón esté dentro del PageHeader
           <Button type="submit" variant="primary" disabled={loading}>
             {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Guardar recepción
@@ -166,25 +160,11 @@ export default function Ingresos() {
       />
 
       <IngresoItemsTable
-        productos={productos}
+        productos={productosDelProveedor}
+        proveedorId={formData.proveedor_id}
         detalles={detalles}
         setDetalles={setDetalles}
       />
-
-      {cuarentenaUb && (
-        <Section title="Capacidad de destino (cuarentena)">
-          <CapacityMetric
-            titulo="Capacidad de cuarentena"
-            nombreContenedor={cuarentenaUb.codigo_ubicacion}
-            capacidadPeso={cuarentenaUb.capacidad_peso_kg}
-            capacidadVol={cuarentenaUb.capacidad_volumen_m3}
-            ocupadoPeso={cuarentenaTotales.peso_kg}
-            ocupadoVol={cuarentenaTotales.volumen_m3}
-            aMoverPeso={detalles.reduce((a, c) => a + (c.peso_total_kg || 0), 0)}
-            aMoverVol={detalles.reduce((a, c) => a + (c.volumen_total_m3 || 0), 0)}
-          />
-        </Section>
-      )}
     </form>
   );
 }

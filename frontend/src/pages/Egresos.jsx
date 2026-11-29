@@ -77,9 +77,10 @@ export default function Egresos() {
                 api.get('/maestros/vehiculos', { params: { page_size: 20 } }),
                 api.get('/maestros/productos', { params: { page_size: 20 } })
             ]);
-            setEntidades(resEnt.data.items || []);
-            setVehiculos(resVeh.data.items || []);
-            setProductos(resProd.data.items || []);
+            const unwrap = (res) => Array.isArray(res?.data) ? res.data : (res?.data?.items || []);
+            setEntidades(unwrap(resEnt));
+            setVehiculos(unwrap(resVeh));
+            setProductos(unwrap(resProd));
         } catch (err) {
             console.error("Error al cargar maestros:", err);
         }
@@ -88,8 +89,6 @@ export default function Egresos() {
     useEffect(() => {
         Promise.resolve().then(() => cargarMaestros());
     }, []);
-
-    const vehiculoSeleccionado = vehiculos.find(v => v.id === Number(formData.vehiculo_id));
 
     const mensajeError = (err, porDefecto) => {
         const detail = err.response?.data?.detail;
@@ -150,25 +149,6 @@ export default function Egresos() {
             return;
         }
 
-        if (formData.vehiculo_id) {
-            const vehiculoSel = vehiculos.find(v => v.id === Number(formData.vehiculo_id));
-
-            if (vehiculoSel) {
-                const granTotalM3 = detalles.reduce((acc, curr) => acc + curr.volumen_total_m3, 0);
-                const granTotalKg = detalles.reduce((acc, curr) => acc + curr.peso_total_kg, 0);
-
-                if (vehiculoSel.capacidad_peso_kg && granTotalKg > vehiculoSel.capacidad_peso_kg) {
-                    alert(`Error: El peso total (${granTotalKg.toFixed(2)} kg) supera la capacidad del vehiculo (${vehiculoSel.capacidad_peso_kg} kg).`);
-                    return;
-                }
-                
-                if (vehiculoSel.capacidad_volumen_m3 && granTotalM3 > vehiculoSel.capacidad_volumen_m3) {
-                    alert(`Error: El volumen total (${granTotalM3.toFixed(6)} m3) supera la capacidad del vehiculo (${vehiculoSel.capacidad_volumen_m3} m3).`);
-                    return;
-                }
-            }
-        }
-
         const payload = {
             ...formData,
             consignatario_id: Number(formData.consignatario_id),
@@ -198,7 +178,6 @@ export default function Egresos() {
         }
     };
 
-    // Cambio de estado: Pendiente a Procesado (validando cantidades)
     const handleConfirmarProcesado = async (pedidoId, detallesPreparados) => {
         try {
             await api.patch(`/egresos/${pedidoId}/status`, {
@@ -212,7 +191,6 @@ export default function Egresos() {
         }
     };
 
-    // Cambio de estado: Procesado a Entregado
     const handleMarcarEntregado = async (pedidoId) => {
         if (!window.confirm("Confirmar entrega al chofer/transportista? Esta accion finalizara el egreso.")) return;
         try {
@@ -256,7 +234,6 @@ export default function Egresos() {
             header: 'Estado',
             align: 'center',
             render: (p) => {
-                // Si llegara un estado desconocido, se muestra en gris con su texto
                 const st = STATUS_CONFIG[p.status] || { label: p.status, variant: 'neutral' };
                 return <Badge variant={st.variant}>{st.label}</Badge>;
             },
@@ -265,12 +242,10 @@ export default function Egresos() {
             key: 'acciones',
             header: 'Acciones',
             align: 'right',
-            // Según el estado del pedido se muestran acciones distintas
             render: (p) => (
                 <div className="flex items-center justify-end gap-1">
                     {p.status === 'pendiente' && (
                         <>
-                            {/* Editar y eliminar son íconos discretos; la acción que avanza el estado es el botón azul */}
                             <button
                                 onClick={() => handleEditar(p)}
                                 title="Editar pedido"
@@ -331,7 +306,6 @@ export default function Egresos() {
                                     <ListFilter className="w-4 h-4" />
                                     Ver listado
                                 </Button>
-                                {/* form="egreso-form" conecta este botón con el formulario de abajo, aunque esté fuera de él */}
                                 <Button type="submit" form="egreso-form" variant="primary" disabled={loading}>
                                     {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                                     {pedidoEditando ? `Actualizar pedido #${pedidoEditando.id}` : 'Guardar pedido'}
@@ -355,7 +329,6 @@ export default function Egresos() {
                         productos={productos}
                         detalles={detalles}
                         setDetalles={setDetalles}
-                        vehiculoSeleccionado={vehiculoSeleccionado}
                     />
                 </form>
             ) : (
@@ -408,7 +381,6 @@ export default function Egresos() {
                 </>
             )}
 
-            {/* Modal de validación del picking / preparación */}
             {pedidoAValidar && (
                 <ValidarPreparacionModal
                     isOpen={!!pedidoAValidar}

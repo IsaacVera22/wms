@@ -2,7 +2,6 @@ import { Section } from '../ui/Section';
 import { Field, Input, Select } from '../ui/Field';
 
 export default function IngresoHeaderForm({ formData, onChange, entidades, vehiculos }) {
-    // Entidades activas según su rol
     const proveedores = entidades.filter(e => e.activo && e.roles.some(r => r.nombre === 'proveedor'));
     const transportistas = entidades.filter(e => e.activo && e.roles.some(r => r.nombre === 'transporte'));
     const choferes = entidades.filter(e => e.activo && e.roles.some(r => r.nombre === 'chofer'));
@@ -73,7 +72,6 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
 
             {!formData.modalidad_ingreso ? null : (
                 formData.modalidad_ingreso === 'compra_local' ? (
-                    // Compra local: solo la remisión
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <Field label="Nro. remisión">
                             <Input name="nro_remision" value={formData.nro_remision} onChange={onChange}
@@ -81,7 +79,6 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
                         </Field>
                     </div>
                 ) : (
-                    // Importación: guía, despacho y contenedor, en un recuadro suave para marcar el cambio
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-3 bg-surface-alt rounded-control">
                         <Field label="Guía de transporte">
                             <Input name="guia_transporte" value={formData.guia_transporte} onChange={onChange}

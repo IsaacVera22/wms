@@ -1,8 +1,7 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from fastapi import HTTPException, status
 
-from app.models.models import Inventario, Ubicacion, Producto
+from app.models.models import Inventario, Ubicacion
 from app.schemas.schemas import TransferenciaStockRequest
 
 
@@ -12,11 +11,10 @@ def ejecutar_transferencia_stock(
 ) -> dict:
     """
     Realiza una transferencia de stock entre dos ubicaciones (origen -> destino).
-    Aplica las siguientes validaciones ACID:
+    Valida únicamente:
     1. Existencia y suficiencia de stock en la ubicación de origen.
     2. Existencia de la ubicación de destino.
-    3. Validación estricta de Capacidad de Peso (kg) y Volumen (m3) disponible en destino.
-    4. Descuento en origen e incremento/creación en destino.
+    Sin validaciones de capacidad (peso/volumen).
     """
     try:
         # 1. Validar que la ubicación de origen y el stock existan
@@ -40,63 +38,12 @@ def ejecutar_transferencia_stock(
                 detail="La ubicación de destino especificada no existe."
             )
 
-        # 3. Obtener especificaciones físicas del producto a mover
-        producto = db.query(Producto).filter(Producto.id == transferencia.producto_id).first()
-        if not producto:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="El producto especificado no existe."
-            )
-
-        # Calcular peso y volumen a transferir
-        volumen_a_mover = float(producto.volumen_m3) * transferencia.cantidad
-        peso_a_mover = float(producto.peso_kg) * transferencia.cantidad
-
-        # Validación independiente de peso y volumen (cuarentena omite restricciones)
-        peso_cap = ub_destino.capacidad_peso_kg
-        vol_cap = ub_destino.capacidad_volumen_m3
-        peso_limit = (not ub_destino.es_cuarentena) and peso_cap is not None and float(peso_cap) > 0
-        vol_limit = (not ub_destino.es_cuarentena) and vol_cap is not None and float(vol_cap) > 0
-
-        if peso_limit or vol_limit:
-            # A. Calcular ocupación actual de la ubicación destino
-            peso_actual_destino, volumen_actual_destino = (
-                db.query(
-                    func.coalesce(func.sum(Inventario.cantidad * Producto.peso_kg), 0),
-                    func.coalesce(func.sum(Inventario.cantidad * Producto.volumen_m3), 0),
-                )
-                .select_from(Inventario)
-                .join(Producto, Inventario.producto_id == Producto.id)
-                .filter(Inventario.ubicacion_id == ub_destino.id)
-                .one()
-            )
-            peso_actual_destino = float(peso_actual_destino)
-            volumen_actual_destino = float(volumen_actual_destino)
-
-            # B. Validar capacidad de peso disponible
-            if peso_limit and (peso_actual_destino + peso_a_mover) > float(peso_cap):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Excede la capacidad de peso de la ubicación destino ({ub_destino.codigo_ubicacion}). "
-                           f"Disponible: {float(peso_cap) - peso_actual_destino:.2f} kg, "
-                           f"Requerido: {peso_a_mover:.2f} kg."
-                )
-
-            # C. Validar capacidad de volumen disponible
-            if vol_limit and (volumen_actual_destino + volumen_a_mover) > float(vol_cap):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Excede la capacidad volumétrica de la ubicación destino ({ub_destino.codigo_ubicacion}). "
-                           f"Disponible: {float(vol_cap) - volumen_actual_destino:.4f} m³, "
-                           f"Requerido: {volumen_a_mover:.4f} m³."
-                )
-
-        # 4. Operación en Ubicación de Origen: Restar stock
+        # 3. Operación en Ubicación de Origen: Restar stock
         stock_origen.cantidad -= transferencia.cantidad
         if stock_origen.cantidad == 0:
             db.delete(stock_origen)
 
-        # 5. Operación en Ubicación de Destino: Sumar o crear registro
+        # 4. Operación en Ubicación de Destino: Sumar o crear registro
         stock_destino = db.query(Inventario).filter(
             Inventario.ubicacion_id == transferencia.ubicacion_destino_id,
             Inventario.producto_id == transferencia.producto_id,

@@ -8,7 +8,8 @@ import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { Input } from '../ui/Field';
+import { Input } from '../ui/Field'; // <-- Quitamos Select de aquí
+import { ColumnFilter } from '../ui/ColumnFilter'; // <-- Importamos el embudo
 import { VehiculoModal } from './VehiculoModal';
 
 const TIPO_CONFIG = {
@@ -18,14 +19,25 @@ const TIPO_CONFIG = {
     motocicleta: { label: 'Motocicleta', variant: 'warning' },
 };
 
+const opcionesTipo = [
+    { value: 'todos', label: 'Todos los tipos' },
+    { value: 'camion', label: 'Camión' },
+    { value: 'furgoneta', label: 'Furgoneta' },
+    { value: 'automovil', label: 'Automóvil' },
+    { value: 'motocicleta', label: 'Motocicleta' },
+];
+
 export function VehiculosList() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [vehiculoEditar, setVehiculoEditar] = useState(null);
+    const [filtroTipo, setFiltroTipo] = useState('todos');
 
     const {
         items: vehiculos, total, loading, pagina, setPagina,
         busqueda, setBusqueda, recargar, pageSize,
-    } = usePaginatedList('/maestros/vehiculos');
+    } = usePaginatedList('/maestros/vehiculos', {
+        params: { tipo: filtroTipo === 'todos' ? undefined : filtroTipo }, 
+    });
 
     const handleOpenModal = (vehiculo = null) => {
         setVehiculoEditar(vehiculo);
@@ -55,25 +67,20 @@ export function VehiculosList() {
         { key: 'marca_modelo', header: 'Marca / modelo' },
         {
             key: 'tipo',
-            header: 'Tipo',
+            // <-- Aquí agregamos el embudo (ColumnFilter) al encabezado
+            header: (
+                <ColumnFilter 
+                    label="Tipo" 
+                    value={filtroTipo} 
+                    onChange={setFiltroTipo} 
+                    options={opcionesTipo} 
+                />
+            ),
             render: (v) => {
                 const conf = TIPO_CONFIG[v.tipo?.toLowerCase()] || { label: v.tipo, variant: 'neutral' };
-                return <Badge variant={conf.variant}>{conf.label}</Badge>;
+                return <Badge variant={conf.variant} icon={null}>{conf.label}</Badge>; 
             },
         },
-        {
-            key: 'peso',
-            header: 'Cap. peso (kg)',
-            align: 'right',
-            render: (v) => (v.capacidad_peso_kg ? `${v.capacidad_peso_kg} kg` : '-'),
-        },
-        {
-            key: 'volumen',
-            header: 'Cap. vol. (m³)',
-            align: 'right',
-            render: (v) => (v.capacidad_volumen_m3 ? `${v.capacidad_volumen_m3} m³` : '-'),
-        },
-        
         {
             key: 'acciones',
             header: 'Acciones',
@@ -98,17 +105,18 @@ export function VehiculosList() {
                 title="Maestro de vehículos"
                 description="Gestión e inventario de la flota vehicular autorizada."
                 actions={
-                        <Button variant="primary" onClick={() => handleOpenModal()}>
-                            <Plus className="w-4 h-4" />
-                            Nuevo vehículo
-                        </Button>
-                        }
+                    <Button variant="primary" onClick={() => handleOpenModal()}>
+                        <Plus className="w-4 h-4" />
+                        Nuevo vehículo
+                    </Button>
+                }
             />
 
+            {/* Tarjeta de búsqueda limpia, sin el Select */}
             <Card className="p-3 flex items-center justify-between gap-3">
                 <Input
                     icon={Search}
-                    placeholder="Buscar por matrícula, marca o tipo..."
+                    placeholder="Buscar por matrícula o marca/modelo..."
                     value={busqueda}
                     onChange={(e) => setBusqueda(e.target.value)}
                     className="max-w-sm w-full"

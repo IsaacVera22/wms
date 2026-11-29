@@ -24,10 +24,15 @@ def stock_resumen(db: Session, busqueda: str | None = None, page: int = 1, page_
             Producto.codigo,
             Producto.descripcion,
             func.sum(Inventario.cantidad).label("cantidad"),
+            Producto.volumen_m3,   # NUEVO: volumen unitario del producto
+            Producto.peso_kg,      # NUEVO: peso unitario del producto
         )
         .select_from(Inventario)
         .join(Producto, Producto.id == Inventario.producto_id)
-        .group_by(Producto.id, Producto.codigo, Producto.descripcion)
+        .group_by(
+            Producto.id, Producto.codigo, Producto.descripcion,
+            Producto.volumen_m3, Producto.peso_kg,
+        )
         .having(func.sum(Inventario.cantidad) > 0)
     )
     return _paginar(
@@ -44,6 +49,8 @@ def stock_detalle(db: Session, busqueda: str | None = None, page: int = 1, page_
             Inventario.lote,
             Ubicacion.codigo_ubicacion.label("ubicacion"),
             Inventario.fecha_ingreso,
+            Producto.volumen_m3,   # NUEVO: volumen unitario del producto
+            Producto.peso_kg,      # NUEVO: peso unitario del producto
         )
         .select_from(Inventario)
         .join(Producto, Producto.id == Inventario.producto_id)

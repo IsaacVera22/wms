@@ -1,40 +1,72 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Search } from 'lucide-react';
 import { Section } from '../ui/Section';
-import { Field, Input, Select } from '../ui/Field';
+import { Field, Input } from '../ui/Field';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { DataTable } from '../ui/DataTable';
+import BuscadorProductoModal from '../ui/BuscadorProductoModal';
 
-export default function IngresoItemsTable({
-    productos,
-    detalles,
-    setDetalles
-}) {
-    const [nuevoItem, setNuevoItem] = useState({ producto_id: '', cantidad: 1, lote: '' });
+export default function IngresoItemsTable({ productos, proveedorId, detalles, setDetalles }) {
+    const [nuevoItem, setNuevoItem] = useState({ codigo: '', cantidad: 1, lote: '' });
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
-    const productoInfo = productos.find(p => p.id === Number(nuevoItem.producto_id));
+    const sinProveedor = !proveedorId;
+
+    const handleSelectProducto = (producto) => {
+        setNuevoItem(prev => ({ ...prev, codigo: producto.codigo }));
+        setIsModalOpen(false);
+    };
+
+    const handleKeyDown = (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if (sinProveedor) return;
+
+        const productoEncontrado = productos.find(
+            p => p.codigo.toLowerCase() === nuevoItem.codigo.trim().toLowerCase()
+        );
+        if (productoEncontrado) {
+            setNuevoItem(prev => ({ ...prev, codigo: productoEncontrado.codigo }));
+        } else {
+            setIsModalOpen(true);
+        }
+    };
 
     const handleAgregar = (e) => {
         e?.preventDefault();
 
-        if (!nuevoItem.producto_id || !productoInfo || Number(nuevoItem.cantidad) <= 0) return;
+        if (sinProveedor) {
+            alert('Primero selecciona un proveedor en los datos generales.');
+            return;
+        }
+
+        const productoInfo = productos.find(p => p.codigo === nuevoItem.codigo);
+
+        if (!productoInfo) {
+            alert('Debes seleccionar un producto válido primero.');
+            return;
+        }
+        if (Number(nuevoItem.cantidad) <= 0) {
+            alert('La cantidad debe ser mayor a 0.');
+            return;
+        }
 
         const volUnitario = Number(productoInfo.volumen_m3);
         const pesoUnitario = Number(productoInfo.peso_kg) || 0;
 
         const nuevoDetalle = {
-            producto_id: Number(nuevoItem.producto_id),
+            producto_id: productoInfo.id,
             codigo: productoInfo.codigo,
             descripcion: productoInfo.descripcion,
             cantidad: Number(nuevoItem.cantidad),
             lote: nuevoItem.lote.trim() || null,
             volumen_total_m3: parseFloat((volUnitario * nuevoItem.cantidad).toFixed(6)),
-            peso_total_kg: parseFloat((pesoUnitario * nuevoItem.cantidad).toFixed(2))
+            peso_total_kg: parseFloat((pesoUnitario * nuevoItem.cantidad).toFixed(2)),
         };
 
         setDetalles([...detalles, nuevoDetalle]);
-        setNuevoItem({ producto_id: '', cantidad: 1, lote: '' });
+        setNuevoItem({ codigo: '', cantidad: 1, lote: '' });
     };
 
     const handleEliminar = (index) => {
@@ -45,7 +77,6 @@ export default function IngresoItemsTable({
     const granTotalKg = detalles.reduce((acc, curr) => acc + curr.peso_total_kg, 0).toFixed(2);
     const granTotalCant = detalles.reduce((acc, curr) => acc + curr.cantidad, 0);
 
-    // Dentro del componente porque 'Eliminar' necesita handleEliminar
     const columns = [
         { key: 'codigo', header: 'Código', render: (d) => <span className="font-mono font-medium">{d.codigo}</span> },
         { key: 'descripcion', header: 'Descripción' },
@@ -57,13 +88,10 @@ export default function IngresoItemsTable({
             key: 'accion',
             header: 'Acción',
             align: 'center',
-            // El segundo argumento (i) es la posición de la fila: los detalles no tienen id propio
             render: (_, i) => (
                 <button
-                    type="button" // para que no envíe el formulario
+                    type="button"
                     onClick={() => handleEliminar(i)}
-                    title="Quitar ítem"
-                    aria-label="Quitar ítem"
                     className="p-1 text-muted hover:text-danger transition-colors"
                 >
                     <Trash2 className="w-4 h-4" />
@@ -73,22 +101,31 @@ export default function IngresoItemsTable({
     ];
 
     return (
-        <Section
-            title="2. Detalle de ítems a ingresar"
-            aside={<Badge variant="warning">Destino automático: cuarentena</Badge>}
-        >
-            {/* Mini formulario para agregar un ítem; las clases md:col-span-N reparten 12 columnas */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 bg-surface-alt rounded-control">
-                <Field label="Producto" className="md:col-span-5">
-                    <Select
-                        value={nuevoItem.producto_id}
-                        onChange={(e) => setNuevoItem({ ...nuevoItem, producto_id: e.target.value })}
-                    >
-                        <option value="">Seleccionar código / descripción</option>
-                        {productos.map(p => (
-                            <option key={p.id} value={p.id}>[{p.codigo}] {p.descripcion}{p.proveedor ? ` — ${p.proveedor.razon_social_nombre}` : ''}</option>
-                        ))}
-                    </Select>
+        <Section title="2. Detalle de ítems a ingresar" aside={<Badge variant="warning">Destino automático: cuarentena</Badge>}>
+            {sinProveedor && (
+                <div className="p-3 mb-2 text-sm rounded-control bg-surface-alt border border-border text-muted">
+                    Selecciona un <strong>proveedor</strong> en los datos generales para habilitar la carga de productos.
+                </div>
+            )}
+
+            <div className={`grid grid-cols-1 md:grid-cols-12 gap-3 p-3 bg-surface-alt rounded-control ${sinProveedor ? 'opacity-50 pointer-events-none select-none' : ''}`}>
+                <Field label="Producto (Código)" className="md:col-span-5">
+                    <div className="flex gap-2">
+                        <Input
+                            placeholder="Escribe el código y presiona Enter"
+                            value={nuevoItem.codigo}
+                            onChange={(e) => setNuevoItem({ ...nuevoItem, codigo: e.target.value })}
+                            onKeyDown={handleKeyDown}
+                            className="flex-1"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setIsModalOpen(true)}
+                            className="px-3 py-2 bg-white border border-border rounded-control hover:bg-surface-alt transition-colors text-muted hover:text-primary"
+                        >
+                            <Search className="w-4 h-4" />
+                        </button>
+                    </div>
                 </Field>
 
                 <Field label="Lote (opcional)" className="md:col-span-2">
@@ -109,7 +146,6 @@ export default function IngresoItemsTable({
                 </Field>
 
                 <div className="md:col-span-3 flex items-end">
-                    {/* Secundario: el botón con color es "Guardar recepción" (uno solo por pantalla) */}
                     <Button onClick={handleAgregar} className="w-full">
                         <Plus className="w-4 h-4" />
                         Agregar ítem
@@ -133,6 +169,14 @@ export default function IngresoItemsTable({
                         </tr>
                     )
                 }
+            />
+
+            <BuscadorProductoModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                productos={productos}
+                proveedorId={proveedorId}
+                onSelect={handleSelectProducto}
             />
         </Section>
     );

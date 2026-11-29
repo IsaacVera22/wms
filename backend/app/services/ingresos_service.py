@@ -11,8 +11,9 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
     """
     Ejecuta una transacción ACID que:
     1. Registra la cabecera de Ingreso (proveedor, transporte, etc.).
-    2. Registra el detalle por ítem.
+    2. Registra el detalle por ítem (con volumen_total_m3 y peso_total_kg).
     3. Suma/crea stock en la ubicación física de CUARENTENA.
+    Sin validaciones de capacidad.
     """
     try:
         # 1. Obtener ID de la ubicación de CUARENTENA
@@ -37,17 +38,15 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
             nro_factura=clean_str(ingreso_data.nro_factura),
             nro_remision=clean_str(ingreso_data.nro_remision),
             guia_transporte=clean_str(ingreso_data.guia_transporte),
-            despacho=clean_str(ingreso_data.despacho),            
+            despacho=clean_str(ingreso_data.despacho),
             nro_contenedor=clean_str(ingreso_data.nro_contenedor),
             usuario_ingreso_id=usuario.id
         )
         db.add(nuevo_ingreso)
         db.flush()  # Asigna ID a nuevo_ingreso sin hacer commit final todavía
 
-        # 3. Validar productos y calcular totales
+        # 3. Validar productos y calcular totales por ítem
         items_procesados = []
-        total_peso = 0.0
-        total_vol = 0.0
         for item in ingreso_data.detalles:
             prod = db.query(Producto).filter(Producto.id == item.producto_id).first()
             if not prod:
@@ -61,43 +60,10 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
             lote = clean_str(item.lote)
 
             items_procesados.append((item, prod, vol_total, peso_total, lote))
-            total_peso += peso_total
-            total_vol += float(vol_total)
-
-        # 3b. Validar capacidad de la ubicación destino (cuarentena)
-        peso_cap = ub_cuarentena.capacidad_peso_kg
-        vol_cap = ub_cuarentena.capacidad_volumen_m3
-        peso_limit = peso_cap is not None and float(peso_cap) > 0
-        vol_limit = vol_cap is not None and float(vol_cap) > 0
-        if peso_limit or vol_limit:
-            peso_actual, vol_actual = (
-                db.query(
-                    func.coalesce(func.sum(Inventario.cantidad * Producto.peso_kg), 0),
-                    func.coalesce(func.sum(Inventario.cantidad * Producto.volumen_m3), 0),
-                )
-                .select_from(Inventario)
-                .join(Producto, Inventario.producto_id == Producto.id)
-                .filter(Inventario.ubicacion_id == ub_cuarentena.id)
-                .one()
-            )
-            peso_actual = float(peso_actual)
-            vol_actual = float(vol_actual)
-            if peso_limit and (peso_actual + total_peso) > float(peso_cap):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Excede la capacidad de peso de la ubicación destino ({ub_cuarentena.codigo_ubicacion or 'CUARENTENA'}). "
-                           f"Disponible: {float(peso_cap) - peso_actual:.2f} kg, Requerido: {total_peso:.2f} kg."
-                )
-            if vol_limit and (vol_actual + total_vol) > float(vol_cap):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Excede la capacidad volumétrica de la ubicación destino ({ub_cuarentena.codigo_ubicacion or 'CUARENTENA'}). "
-                           f"Disponible: {float(vol_cap) - vol_actual:.4f} m³, Requerido: {total_vol:.4f} m³."
-                )
 
         # 4. Iterar Detalles: insertar y impactar inventario
         for item, prod, vol_total, peso_total, lote in items_procesados:
-            # A. Insertar Detalle de Ingreso
+            # A. Insertar Detalle de Ingreso (mantiene tracking de m3 y peso)
             detalle = IngresoDetalle(
                 ingreso_id=nuevo_ingreso.id,
                 producto_id=item.producto_id,
@@ -139,6 +105,7 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error en la transacción de ingreso: {str(e)}"
         )
+
 
 def obtener_reporte_ingresos(
     db: Session,

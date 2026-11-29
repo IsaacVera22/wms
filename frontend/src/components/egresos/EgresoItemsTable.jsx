@@ -1,32 +1,53 @@
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Search } from 'lucide-react';
 import { Section } from '../ui/Section';
-import { Field, Input, Select } from '../ui/Field';
+import { Field, Input } from '../ui/Field'; // Quitamos Select
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { DataTable } from '../ui/DataTable';
-import CapacityMetric from '../ui/CapacityMetric';
+import BuscadorProductoModal from '../ui/BuscadorProductoModal'; // <-- NUEVO IMPORT
 
-export default function EgresoItemsTable({
-    productos,
-    detalles,
-    setDetalles,
-    vehiculoSeleccionado
-}) {
-    const [nuevoItem, setNuevoItem] = useState({ producto_id: '', cantidad: 1 });
+export default function EgresoItemsTable({ productos, detalles, setDetalles }) {
+    const [nuevoItem, setNuevoItem] = useState({ codigo: '', cantidad: 1 });
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
-    const productoInfo = productos.find(p => p.id === Number(nuevoItem.producto_id));
+    const handleSelectProducto = (producto) => {
+        setNuevoItem(prev => ({ ...prev, codigo: producto.codigo }));
+        setIsModalOpen(false);
+    };
+
+    const handleKeyDown = (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const productoEncontrado = productos.find(
+                p => p.codigo.toLowerCase() === nuevoItem.codigo.trim().toLowerCase()
+            );
+            if (productoEncontrado) {
+                setNuevoItem(prev => ({ ...prev, codigo: productoEncontrado.codigo }));
+            } else {
+                setIsModalOpen(true);
+            }
+        }
+    };
 
     const handleAgregar = (e) => {
         e?.preventDefault();
+        const productoInfo = productos.find(p => p.codigo === nuevoItem.codigo);
 
-        if (!nuevoItem.producto_id || nuevoItem.cantidad <= 0) return;
+        if (!productoInfo) {
+            alert("Debes seleccionar un producto válido primero.");
+            return;
+        }
+        if (Number(nuevoItem.cantidad) <= 0) {
+            alert("La cantidad debe ser mayor a 0.");
+            return;
+        }
 
         const volUnitario = Number(productoInfo.volumen_m3);
         const pesoUnitario = Number(productoInfo.peso_kg) || 0;
 
         const nuevoDetalle = {
-            producto_id: Number(nuevoItem.producto_id),
+            producto_id: productoInfo.id,
             codigo: productoInfo.codigo,
             descripcion: productoInfo.descripcion,
             cantidad: Number(nuevoItem.cantidad),
@@ -35,7 +56,7 @@ export default function EgresoItemsTable({
         };
 
         setDetalles([...detalles, nuevoDetalle]);
-        setNuevoItem({ producto_id: '', cantidad: 1 });
+        setNuevoItem({ codigo: '', cantidad: 1 });
     };
 
     const handleEliminar = (index) => {
@@ -60,8 +81,6 @@ export default function EgresoItemsTable({
                 <button
                     type="button"
                     onClick={() => handleEliminar(i)}
-                    title="Quitar ítem"
-                    aria-label="Quitar ítem"
                     className="p-1 text-muted hover:text-danger transition-colors"
                 >
                     <Trash2 className="w-4 h-4" />
@@ -71,21 +90,26 @@ export default function EgresoItemsTable({
     ];
 
     return (
-        <Section
-            title="2. Detalle de ítems a despachar"
-            aside={<Badge variant="info">Salida de depósito</Badge>}
-        >
+        <Section title="2. Detalle de ítems a despachar" aside={<Badge variant="info">Salida de depósito</Badge>}>
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 bg-surface-alt rounded-control">
-                <Field label="Producto" className="md:col-span-7">
-                    <Select
-                        value={nuevoItem.producto_id}
-                        onChange={(e) => setNuevoItem({ ...nuevoItem, producto_id: e.target.value })}
-                    >
-                        <option value="">Seleccionar código / descripción</option>
-                        {productos.map(p => (
-                            <option key={p.id} value={p.id}>[{p.codigo}] {p.descripcion}{p.proveedor ? ` — ${p.proveedor.razon_social_nombre}` : ''}</option>
-                        ))}
-                    </Select>
+                
+                <Field label="Producto (Código)" className="md:col-span-7">
+                    <div className="flex gap-2">
+                        <Input
+                            placeholder="Escribe el código y presiona Enter"
+                            value={nuevoItem.codigo}
+                            onChange={(e) => setNuevoItem({ ...nuevoItem, codigo: e.target.value })}
+                            onKeyDown={handleKeyDown}
+                            className="flex-1"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setIsModalOpen(true)}
+                            className="px-3 py-2 bg-white border border-border rounded-control hover:bg-surface-alt transition-colors text-muted hover:text-primary"
+                        >
+                            <Search className="w-4 h-4" />
+                        </button>
+                    </div>
                 </Field>
 
                 <Field label="Cantidad" className="md:col-span-2">
@@ -123,19 +147,12 @@ export default function EgresoItemsTable({
                 }
             />
 
-            {/* Métrica de capacidad del vehículo */}
-            {vehiculoSeleccionado && (
-                <CapacityMetric
-                    titulo="Capacidad del vehículo"
-                    nombreContenedor={vehiculoSeleccionado.matricula}
-                    capacidadPeso={vehiculoSeleccionado.capacidad_peso_kg}
-                    capacidadVol={vehiculoSeleccionado.capacidad_volumen_m3}
-                    ocupadoPeso={0}
-                    ocupadoVol={0}
-                    aMoverPeso={granTotalKg}
-                    aMoverVol={granTotalM3}
-                />
-            )}
+            <BuscadorProductoModal 
+                isOpen={isModalOpen} 
+                onClose={() => setIsModalOpen(false)} 
+                productos={productos} 
+                onSelect={handleSelectProducto} 
+            />
         </Section>
     );
 }

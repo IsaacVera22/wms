@@ -52,7 +52,7 @@ def listar_entidades(
     if rol:
         query = query.join(Entidad.roles).filter(RolEntidad.nombre == rol.lower())
 
-    cond = _buscar(q, Entidad.razon_social_nombre, Entidad.ruc_ci, Entidad.email)
+    cond = _buscar(q, Entidad.razon_social_nombre, Entidad.ruc_ci)
     if cond is not None:
         query = query.filter(cond)
 
@@ -388,13 +388,20 @@ def actualizar_ubicacion(
 @router.get("/vehiculos", response_model=Union[Page[VehiculoOut], List[VehiculoOut]])
 def listar_vehiculos(
     q: Optional[str] = Query(None, max_length=100),
+    tipo: Optional[str] = Query(None), # <-- ¡FALTA ESTA LÍNEA!
     page: Optional[int] = Query(None, ge=1),
     page_size: int = Query(20, ge=1, le=20),
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user)
 ):
     query = db.query(Vehiculo)
-    cond = _buscar(q, Vehiculo.matricula, Vehiculo.marca_modelo, Vehiculo.tipo)
+
+    # Filtro por tipo
+    if tipo:
+        query = query.filter(Vehiculo.tipo == tipo)
+        
+    # Búsqueda por texto (solo matrícula y marca/modelo)
+    cond = _buscar(q, Vehiculo.matricula, Vehiculo.marca_modelo)
     if cond is not None:
         query = query.filter(cond)
 

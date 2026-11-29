@@ -137,14 +137,12 @@ class ProductoOut(ProductoBase):
 
 
 # ---------------------------------------------------------
-# VEHÍCULOS
+# VEHÍCULOS (sin capacidad)
 # ---------------------------------------------------------
 class VehiculoBase(BaseModel):
     tipo: str = Field(..., pattern="^(camion|furgoneta|automovil|motocicleta)$")
     matricula: str = Field(..., min_length=1, description="Matricula del vehiculo")
     marca_modelo: str = Field(..., min_length=1, description="Marca y modelo del vehiculo")
-    capacidad_peso_kg: Optional[float] = Field(None, ge=0, description="Capacidad en kg (>= 0)")
-    capacidad_volumen_m3: Optional[float] = Field(None, ge=0, description="Capacidad en m3 (>= 0)")
 
     @field_validator('matricula', 'marca_modelo')
     @classmethod
@@ -166,14 +164,12 @@ class VehiculoOut(VehiculoBase):
 
 
 # ---------------------------------------------------------
-# UBICACIONES
+# UBICACIONES (sin capacidad)
 # ---------------------------------------------------------
 class UbicacionBase(BaseModel):
     rack: str
     modulo: int
     nivel: int
-    capacidad_peso_kg: float
-    capacidad_volumen_m3: float
     es_cuarentena: Optional[bool] = False
 
 class UbicacionCreate(UbicacionBase):
@@ -392,6 +388,8 @@ class StockResumenOut(BaseModel):
     codigo: str
     descripcion: str
     cantidad: int
+    volumen_m3: float
+    peso_kg: float
     model_config = ConfigDict(from_attributes=True)
 
 class StockDetalleOut(BaseModel):
@@ -403,6 +401,8 @@ class StockDetalleOut(BaseModel):
     lote: Optional[str] = None
     ubicacion: str
     fecha_ingreso: datetime
+    volumen_m3: float
+    peso_kg: float
 
 class KardexItemOut(BaseModel):
     fecha: datetime

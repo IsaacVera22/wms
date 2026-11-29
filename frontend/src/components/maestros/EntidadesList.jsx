@@ -81,11 +81,17 @@ export function EntidadesList() {
     }
   };
 
-  const columns = [
+const columns = [
     {
       key: 'ruc_ci',
       header: 'RUC / C.I.',
       render: (ent) => <span className="font-mono">{ent.ruc_ci}</span>
+    },
+    {
+      key: 'razon_social_nombre',
+      header: 'Nombre / Razón Social',
+      // Truncamos un poco el texto por si hay nombres muy largos
+      render: (ent) => <span className="font-medium max-w-xs truncate block" title={ent.razon_social_nombre}>{ent.razon_social_nombre}</span>
     },
     {
       key: 'roles',
@@ -102,14 +108,19 @@ export function EntidadesList() {
       ),
     },
     {
-      key: 'contacto',
-      header: 'Contacto',
-      render: (ent) => (
-        <>
-          <div>{ent.telefono || '-'}</div>
-          <div className="text-xs text-muted">{ent.email || ''}</div>
-        </>
-      ),
+      key: 'telefono',
+      header: 'Teléfono',
+      render: (ent) => <span className="text-sm">{ent.telefono || '-'}</span>
+    },
+    {
+      key: 'email',
+      header: 'Email',
+      render: (ent) => <span className="text-sm text-muted">{ent.email || '-'}</span>
+    },
+    {
+      key: 'direccion',
+      header: 'Dirección',
+      render: (ent) => <span className="text-sm max-w-[200px] truncate block" title={ent.direccion}>{ent.direccion || '-'}</span>
     },
     {
       key: 'estado',
@@ -166,7 +177,7 @@ export function EntidadesList() {
       <Card className="p-3 flex items-center justify-between gap-3">
         <Input
           icon={Search}
-          placeholder="Buscar por RUC/CI, nombre o email..."
+          placeholder="Buscar por RUC/CI o nombre..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           className="max-w-sm w-full"

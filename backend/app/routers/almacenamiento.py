@@ -38,7 +38,7 @@ def listar_inventario(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user)
 ):
-    """Consulta paginada de existencias, con totales de capacidad sobre todo el filtro."""
+    """Consulta paginada de existencias, con totales de peso y volumen sobre todo el filtro."""
     base = (
         db.query(
             Inventario.id,
@@ -81,5 +81,5 @@ def transferir_stock(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user)
 ):
-    """Mueve existencias de una ubicacion a otra validando peso y volumen."""
+    """Mueve existencias de una ubicacion a otra (sin validacion de capacidad)."""
     return ejecutar_transferencia_stock(transferencia_data, db)

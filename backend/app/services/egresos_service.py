@@ -6,9 +6,11 @@ from app.schemas.schemas import PedidoEgresoCreate, PedidoEgresoUpdate
 import traceback
 from datetime import datetime, time
 
+
 def obtener_stock_disponible(producto_id: int, db: Session) -> int:
     stock_total = db.query(func.coalesce(func.sum(Inventario.cantidad), 0)).filter(Inventario.producto_id == producto_id).scalar()
     return int(stock_total)
+
 
 def descontar_inventario(producto_id: int, cantidad: int, detalle, db: Session):
     """Descuento de stock FIFO"""
@@ -44,6 +46,7 @@ def descontar_inventario(producto_id: int, cantidad: int, detalle, db: Session):
             detail=f"Stock insuficiente para el producto ID {producto_id}. Faltan {restante} unidades"
         )
 
+
 def devolver_inventario(detalle, db: Session, cantidad: int = None):
     """Devuelve stock a su ubicacion y lote de origen. Sin cantidad, devuelve todo."""
     restante = cantidad if cantidad is not None else sum(a.cantidad for a in detalle.asignaciones)
@@ -64,6 +67,7 @@ def devolver_inventario(detalle, db: Session, cantidad: int = None):
         restante -= dev
         if a.cantidad == 0:
             detalle.asignaciones.remove(a)
+
 
 def validar_y_calcular_detalles(detalles_data, db: Session):
     detalles_procesados = []
@@ -93,46 +97,10 @@ def validar_y_calcular_detalles(detalles_data, db: Session):
         })
     return detalles_procesados
 
-def validar_capacidad_vehiculo(vehiculo_id: int, detalles: list, db: Session):
-    if not vehiculo_id:
-        return
-
-    vehiculo = db.query(Vehiculo).filter(Vehiculo.id == vehiculo_id).first()
-    if not vehiculo:
-        raise HTTPException(status_code=404, detail="Vehiculo no encontrado.")
-
-    total_peso_kg = 0.0
-    total_volumen_m3 = 0.0
-
-    for d in detalles:
-        producto_id = d.producto_id if isinstance(d, dict) else d.producto_id
-        cantidad = d.cantidad if isinstance(d, dict) else d.cantidad
-
-        prod = db.query(Producto).filter(Producto.id == producto_id).first()
-        if prod:
-            total_peso_kg += float(prod.peso_kg or 0) * cantidad
-
-            total_volumen_m3 += float(prod.volumen_m3) * cantidad
-
-    if vehiculo.capacidad_peso_kg is not None and vehiculo.capacidad_peso_kg > 0:
-        if total_peso_kg > vehiculo.capacidad_peso_kg:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Exceso de carga en peso. El pedido suma {total_peso_kg: .2f} kg pero el vehiculo soporta maximo {vehiculo.capacidad_peso_kg: .2f} kg."
-            )
-
-    if vehiculo.capacidad_volumen_m3 is not None and vehiculo.capacidad_volumen_m3 > 0:
-        if total_volumen_m3 > vehiculo.capacidad_volumen_m3:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Exceso de carga en volumen. El pedido suma {total_volumen_m3: .4f} m3 pero el vehiculo soporta maximo {vehiculo.capacidad_volumen_m3: .4f} m3."
-            )
 
 def crear_pedido_egreso(pedido_data: PedidoEgresoCreate, usuario: Usuario, db: Session) -> PedidoEgreso:
     try:
         detalles_calculados = validar_y_calcular_detalles(pedido_data.detalles, db)
-
-        validar_capacidad_vehiculo(pedido_data.vehiculo_id, pedido_data.detalles, db)
 
         nuevo_pedido = PedidoEgreso(
             nro_factura=pedido_data.nro_factura,
@@ -167,6 +135,7 @@ def crear_pedido_egreso(pedido_data: PedidoEgresoCreate, usuario: Usuario, db: S
             detail=f"Error al registrar pedido: {str(e)}"
         )
 
+
 def actualizar_pedido_egreso(pedido_id: int, pedido_data: PedidoEgresoUpdate, db: Session) -> PedidoEgreso:
     pedido = db.query(PedidoEgreso).filter(PedidoEgreso.id == pedido_id).first()
     if not pedido:
@@ -176,13 +145,6 @@ def actualizar_pedido_egreso(pedido_id: int, pedido_data: PedidoEgresoUpdate, db
         raise HTTPException(status_code=400, detail="Solo se pueden editar pedidos en estado 'pendiente'.")
 
     try:
-
-        vehiculo_a_validar = pedido_data.vehiculo_id if pedido_data.vehiculo_id is not None else pedido.vehiculo_id
-        detalles_a_validar = pedido_data.detalles if pedido_data.detalles is not None else pedido.detalles
-
-        if detalles_a_validar:
-            validar_capacidad_vehiculo(vehiculo_a_validar, detalles_a_validar, db)
-
         # Extraer campos modificados
         data_dict = pedido_data.model_dump(exclude_unset=True)
         detalles_data = data_dict.pop('detalles', None)
@@ -198,7 +160,7 @@ def actualizar_pedido_egreso(pedido_id: int, pedido_data: PedidoEgresoUpdate, db
                 devolver_inventario(det, db)
                 db.delete(det)
             db.flush()
-            
+
             # Recalcular y descontar los nuevos
             detalles_calculados = validar_y_calcular_detalles(pedido_data.detalles, db)
             for d in detalles_calculados:
@@ -216,6 +178,7 @@ def actualizar_pedido_egreso(pedido_id: int, pedido_data: PedidoEgresoUpdate, db
             raise e
         raise HTTPException(status_code=500, detail=str(e))
 
+
 def eliminar_pedido_egreso(pedido_id: int, db: Session):
     pedido = db.query(PedidoEgreso).filter(PedidoEgreso.id == pedido_id).first()
     if not pedido:
@@ -228,6 +191,7 @@ def eliminar_pedido_egreso(pedido_id: int, db: Session):
 
     db.delete(pedido)
     db.commit()
+
 
 def cambiar_status_pedido(pedido_id: int, nuevo_status: str, detalles_preparados: list, db: Session) -> PedidoEgreso:
     pedido = db.query(PedidoEgreso).filter(PedidoEgreso.id == pedido_id).first()
@@ -258,7 +222,7 @@ def cambiar_status_pedido(pedido_id: int, nuevo_status: str, detalles_preparados
 
                 if det and cant is not None and cant != det.cantidad:
                     devolver_inventario(det, db, det.cantidad - cant)
-                    
+
                     if cant == 0:
                         db.delete(det)
                         continue
@@ -279,7 +243,7 @@ def cambiar_status_pedido(pedido_id: int, nuevo_status: str, detalles_preparados
                     status_code=400,
                     detail="No se preparo ningun item. Si no se va a despachar nada, elimine el pedido."
                 )
-        
+
         pedido.status = "procesado"
 
     # Transicion de Procesado a Entregado
@@ -298,6 +262,7 @@ def cambiar_status_pedido(pedido_id: int, nuevo_status: str, detalles_preparados
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Error al cambiar de estado: {str(e)}")
+
 
 def obtener_reporte_egresos(
         db: Session,

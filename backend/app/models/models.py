@@ -70,8 +70,8 @@ class Producto(Base):
     proveedor = relationship("Entidad", foreign_keys=[proveedor_id])
 
     __table_args__ = (
-    UniqueConstraint("codigo", name="uq_producto_codigo"),
-)
+        UniqueConstraint("codigo", name="uq_producto_codigo"),
+    )
 
 
 class Vehiculo(Base):
@@ -81,8 +81,7 @@ class Vehiculo(Base):
     tipo = Column(String(30), nullable=False)
     matricula = Column(String(20), unique=True, nullable=False)
     marca_modelo = Column(String(100), nullable=False)
-    capacidad_peso_kg = Column(Numeric(10, 2), nullable=True)
-    capacidad_volumen_m3 = Column(Numeric(14, 6), nullable=True)
+    # capacidad_peso_kg y capacidad_volumen_m3 eliminadas intencionalmente
 
     __table_args__ = (
         CheckConstraint("tipo IN ('camion', 'furgoneta', 'automovil', 'motocicleta')", name="chk_vehiculo_tipo"),
@@ -102,8 +101,7 @@ class Ubicacion(Base):
         Computed("rack || '-' || modulo::text || '-' || nivel::text", persisted=True),
         unique=True,
     )
-    capacidad_peso_kg = Column(Numeric(10, 2), nullable=False)
-    capacidad_volumen_m3 = Column(Numeric(14, 6), nullable=False)
+    # capacidad_peso_kg y capacidad_volumen_m3 eliminadas intencionalmente
     es_cuarentena = Column(Boolean, default=False)
 
 
@@ -116,7 +114,7 @@ class Ingreso(Base):
     empresa_transporte_id = Column(Integer, ForeignKey("entidades.id"))
     chofer_id = Column(Integer, ForeignKey("entidades.id"))
     vehiculo_id = Column(Integer, ForeignKey("vehiculos.id"))
-    modalidad_ingreso = Column(String(50), nullable=False) # 'compra_local' o 'importacion'
+    modalidad_ingreso = Column(String(50), nullable=False)  # 'compra_local' o 'importacion'
     orden_compra = Column(String(50))
     nro_factura = Column(String(50))
     nro_remision = Column(String(50))
@@ -154,7 +152,7 @@ class Inventario(Base):
     cantidad = Column(Integer, nullable=False)
     fecha_ingreso = Column(DateTime, server_default=func.now())
     producto = relationship("Producto")
-    
+
     __table_args__ = (
         UniqueConstraint("producto_id", "ubicacion_id", "lote", name="uq_prod_ubic_lote"),
         CheckConstraint("cantidad >= 0", name="chk_inventario_cantidad_positiva"),
@@ -201,6 +199,7 @@ class PedidoEgresoDetalle(Base):
     pedido_egreso = relationship("PedidoEgreso", back_populates="detalles")
     producto = relationship("Producto")
     asignaciones = relationship("PedidoEgresoAsignacion", cascade="all, delete-orphan")
+
 
 class PedidoEgresoAsignacion(Base):
     __tablename__ = "pedido_egreso_asignaciones"

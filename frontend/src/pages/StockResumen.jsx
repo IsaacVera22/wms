@@ -12,6 +12,26 @@ const columns = [
     { key: "codigo", header: "Código", render: (d) => <span className="font-medium">{d.codigo}</span> },
     { key: "descripcion", header: "Descripción" },
     { key: "cantidad", header: "Cantidad", align: "right" },
+    {
+        key: "volumen",
+        header: "Volumen total",
+        align: "right",
+        render: (d) => (
+            <span className="text-[#b45309]">
+                {(Number(d.cantidad) * Number(d.volumen_m3)).toFixed(6)} m³
+            </span>
+        ),
+    },
+    {
+        key: "peso",
+        header: "Peso total",
+        align: "right",
+        render: (d) => (
+            <span className="text-[#1d4ed8]">
+                {(Number(d.cantidad) * Number(d.peso_kg)).toFixed(2)} kg
+            </span>
+        ),
+    },
 ];
 
 export default function StockResumen() {

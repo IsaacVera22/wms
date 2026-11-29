@@ -21,7 +21,6 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
                 </Field>
             </div>
 
-            {/* Ficha del consignatario elegido (debería existir siempre, porque el maestro la exige) */}
             {consignatarioSel && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-surface-alt rounded-control text-sm">
                     <div>

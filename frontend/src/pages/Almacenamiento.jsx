@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Boxes, Package, Search } from 'lucide-react';
+import { Boxes, Package, Search, Scale, Warehouse, ArrowRight } from 'lucide-react';
 import api from '../api/axios';
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { Pagination } from '../components/ui/Pagination';
@@ -8,37 +8,116 @@ import { Section } from '../components/ui/Section';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import { Field, Input, Select } from '../components/ui/Field';
-import CapacityMetric from '../components/ui/CapacityMetric';
+import BuscadorStockModal from '../components/ui/BuscadorStockModal'; // <-- IMPORTAMOS EL MODAL
+
+// --- Tarjeta 1: Ocupación actual del destino ---
+function OcupacionActual({ codigoUbicacion, pesoKg, volM3, loading }) {
+  return (
+    <div className="p-3 bg-surface-alt rounded-control text-sm space-y-1">
+      <div className="flex items-center gap-1.5 font-medium text-primary-text mb-1">
+        <Warehouse className="w-4 h-4" />
+        Ocupación actual · {codigoUbicacion || '—'}
+      </div>
+      {loading ? (
+        <p className="text-xs text-muted">Cargando ocupación…</p>
+      ) : (
+        <>
+          <p className="flex justify-between">
+            <span className="text-muted">Volumen en destino</span>
+            <span className="font-medium text-[#b45309]">{Number(volM3).toFixed(6)} m³</span>
+          </p>
+          <p className="flex justify-between">
+            <span className="text-muted">Peso en destino</span>
+            <span className="font-medium text-[#1d4ed8]">{Number(pesoKg).toFixed(2)} kg</span>
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+// --- Tarjeta 2: Resumen del movimiento ---
+function ResumenMovimiento({ cantidad, pesoUnitario, volUnitario, codigo, descripcion }) {
+  const cant = Number(cantidad) || 0;
+  const pesoTotal = (Number(pesoUnitario) || 0) * cant;
+  const volTotal = (Number(volUnitario) || 0) * cant;
+
+  return (
+    <div className="p-3 bg-surface-alt rounded-control text-sm space-y-1">
+      <div className="flex items-center gap-1.5 font-medium text-primary-text mb-1">
+        <Scale className="w-4 h-4" />
+        Resumen del movimiento
+      </div>
+      <p className="flex justify-between">
+        <span className="text-muted">Producto</span>
+        <span className="font-mono">{codigo} — {descripcion}</span>
+      </p>
+      <p className="flex justify-between">
+        <span className="text-muted">Unidades a mover</span>
+        <span className="font-medium">{cant}</span>
+      </p>
+      <p className="flex justify-between">
+        <span className="text-muted">Volumen total</span>
+        <span className="font-medium text-[#b45309]">{volTotal.toFixed(6)} m³</span>
+      </p>
+      <p className="flex justify-between">
+        <span className="text-muted">Peso total</span>
+        <span className="font-medium text-[#1d4ed8]">{pesoTotal.toFixed(2)} kg</span>
+      </p>
+    </div>
+  );
+}
+
+// --- Tarjeta 3: Proyección después del movimiento ---
+function Proyeccion({ codigoUbicacion, pesoActual, volActual, pesoMover, volMover }) {
+  const pesoProyectado = (Number(pesoActual) || 0) + (Number(pesoMover) || 0);
+  const volProyectado = (Number(volActual) || 0) + (Number(volMover) || 0);
+
+  return (
+    <div className="p-3 bg-surface-alt rounded-control text-sm space-y-1">
+      <div className="flex items-center gap-1.5 font-medium text-primary-text mb-1">
+        <ArrowRight className="w-4 h-4" />
+        Proyección tras el movimiento · {codigoUbicacion || '—'}
+      </div>
+      <p className="flex justify-between">
+        <span className="text-muted">Volumen proyectado</span>
+        <span className="font-medium text-[#b45309]">{volProyectado.toFixed(6)} m³</span>
+      </p>
+      <p className="flex justify-between">
+        <span className="text-muted">Peso proyectado</span>
+        <span className="font-medium text-[#1d4ed8]">{pesoProyectado.toFixed(2)} kg</span>
+      </p>
+    </div>
+  );
+}
 
 export default function Almacenamiento() {
-  // Cargas maestras
   const [ubicaciones, setUbicaciones] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Campos del formulario
   const [ubicacionOrigenId, setUbicacionOrigenId] = useState('');
   const [ubicacionDestinoId, setUbicacionDestinoId] = useState('');
   const [cantidad, setCantidad] = useState('');
 
-  // Datos calculados/autocompletados del item seleccionado
   const [itemSeleccionado, setItemSeleccionado] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false); // <-- NUEVO ESTADO PARA EL MODAL
 
-  // Estados de interfaz
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Inventario paginado: origen alimenta el selector; destino solo aporta los totales de capacidad
+  // Inventario paginado del origen (para buscar/seleccionar la existencia)
   const origen = usePaginatedList('/almacenamiento/inventario', {
     params: { ubicacion_id: ubicacionOrigenId || undefined },
     enabled: Boolean(ubicacionOrigenId),
   });
+
+  // Inventario paginado del destino (solo lo usamos por sus `totales`)
   const destino = usePaginatedList('/almacenamiento/inventario', {
     params: { ubicacion_id: ubicacionDestinoId || undefined },
     enabled: Boolean(ubicacionDestinoId),
   });
 
-  // Carga inicial de ubicaciones (el inventario se carga bajo demanda)
   const cargarDatos = async () => {
     try {
       setLoading(true);
@@ -56,10 +135,8 @@ export default function Almacenamiento() {
     Promise.resolve().then(() => cargarDatos());
   }, []);
 
-  // El backend ya filtra por ubicación de origen
   const stockDisponibleEnOrigen = origen.items;
 
-  // Al cambiar la ubicación de origen, reseteamos el producto y destino
   const handleOrigenChange = (e) => {
     const origId = e.target.value;
     setUbicacionOrigenId(origId);
@@ -67,7 +144,6 @@ export default function Almacenamiento() {
     setCantidad('');
   };
 
-  // Al presionar Enter en el buscador de código/lote, selecciona la existencia coincidente
   const handleBuscarYSeleccionar = (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
@@ -93,7 +169,14 @@ export default function Almacenamiento() {
     }
   };
 
-  // Enviar transferencia al backend
+  // Seleccionar desde el modal
+  const handleSelectFromModal = (item) => {
+    setItemSeleccionado(item);
+    setCantidad('');
+    setErrorMsg('');
+    origen.setBusqueda(item.producto?.codigo || '');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
@@ -127,13 +210,12 @@ export default function Almacenamiento() {
       const res = await api.post('/almacenamiento/transferencia', payload);
       setSuccessMsg(res.data?.message || 'Transferencia realizada con éxito.');
 
-      // Limpiar formulario y recargar datos actualizados
       setUbicacionOrigenId('');
       setUbicacionDestinoId('');
       setCantidad('');
       setItemSeleccionado(null);
 
-      await cargarDatos(); // los hooks vuelven a consultar al elegir nueva ubicación
+      await cargarDatos();
     } catch (err) {
       const msg = err.response?.data?.detail || 'Error al procesar la transferencia.';
       setErrorMsg(msg);
@@ -142,63 +224,34 @@ export default function Almacenamiento() {
     }
   };
 
-  // Helper para mostrar el nombre/código de una ubicación
   const getCodigoUbicacion = (ub) => ub.codigo_ubicacion;
 
   const cantNum = Number(cantidad) || 0;
-  
   const pesoUnitario = Number(itemSeleccionado?.producto?.peso_kg || 0);
   const volUnitarioM3 = Number(itemSeleccionado?.producto?.volumen_m3 || 0);
+  const pesoMover = pesoUnitario * cantNum;
+  const volMover = volUnitarioM3 * cantNum;
 
-  const pesoTotalMover = pesoUnitario * cantNum;
-  const volTotalMover = volUnitarioM3 * cantNum;
+  const pesoActualDestino = Number(destino.totales?.peso_kg || 0);
+  const volActualDestino = Number(destino.totales?.volumen_m3 || 0);
 
   const destSeleccionado = ubicaciones.find((u) => String(u.id) === String(ubicacionDestinoId));
 
-  // Totales calculados en BD sobre todo el inventario del destino (no solo la página)
-  const pesoOcupadoDestino = Number(destino.totales?.peso_kg || 0);
-  const volOcupadoDestino = Number(destino.totales?.volumen_m3 || 0);
-
-  const capPesoTotal = destSeleccionado ? Number(destSeleccionado.capacidad_peso_kg || 0) : 0;
-  const capVolTotal = destSeleccionado ? Number(destSeleccionado.capacidad_volumen_m3 || 0) : 0;
-
-  const pesoRestanteDestino = Math.max(0, capPesoTotal - pesoOcupadoDestino);
-  const volRestanteDestino = Math.max(0, capVolTotal - volOcupadoDestino);
-
-
-  const excedeCapacidad = destSeleccionado && !destSeleccionado.es_cuarentena && (
-    volRestanteDestino <= 0 ||
-    pesoRestanteDestino <= 0 ||
-    (cantNum > 0 && (volTotalMover > volRestanteDestino || pesoTotalMover > pesoRestanteDestino))
-  );
-
-  // Espacio que quedaría restante tras aplicar la transferencia seleccionada (calculado en CapacityMetric)
-
-  const pctOcupacionPesoTras =
-    capPesoTotal > 0 ? ((pesoOcupadoDestino + pesoTotalMover) / capPesoTotal) * 100 : 0;
-  const pctOcupacionVolTras =
-    capVolTotal > 0 ? ((volOcupadoDestino + volTotalMover) / capVolTotal) * 100 : 0;
-
-  const cabeTransferencia = Boolean(
-    destSeleccionado && cantNum > 0 &&
-    pesoTotalMover <= pesoRestanteDestino &&
-    volTotalMover <= volRestanteDestino
-  );
+  const hayMovimientoValido = Boolean(itemSeleccionado && cantNum > 0);
+  const hayDestino = Boolean(destSeleccionado);
 
   return (
     <div className="space-y-4 max-w-6xl mx-auto">
       <PageHeader
         icon={Boxes}
         title="Almacenamiento y asignación de ubicaciones"
-        description="Reubique mercaderías validando la capacidad máxima de peso (kg) y volumen (m³) en destino."
+        description="Reubique mercaderías entre ubicaciones del depósito."
       />
 
-      {/* Cada Alert se dibuja solo si su mensaje tiene texto */}
       <Alert>{errorMsg}</Alert>
       <Alert variant="success">{successMsg}</Alert>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Dos secciones lado a lado en pantallas medianas; una debajo de otra en el celular */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* --- ORIGEN --- */}
           <Section title="1. Ubicación y producto de origen">
@@ -219,17 +272,28 @@ export default function Almacenamiento() {
             </Field>
 
             <Field label="Código / producto en origen" required>
-              <Input
-                icon={Search}
-                placeholder="Buscar código o lote..."
-                value={origen.busqueda}
-                onChange={(e) => origen.setBusqueda(e.target.value)}
-                onKeyDown={handleBuscarYSeleccionar}
-                disabled={!ubicacionOrigenId || submitting}
-                className="mb-2"
-              />
+              <div className="flex gap-2 mb-2">
+                <Input
+                  placeholder="Buscar código o lote y presionar Enter..."
+                  value={origen.busqueda}
+                  onChange={(e) => origen.setBusqueda(e.target.value)}
+                  onKeyDown={handleBuscarYSeleccionar}
+                  disabled={!ubicacionOrigenId || submitting}
+                  className="flex-1"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(true)}
+                  disabled={!ubicacionOrigenId || submitting}
+                  className="px-3 py-2 bg-white border border-border rounded-control hover:bg-surface-alt transition-colors text-muted hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                  title="Buscar en el stock disponible"
+                >
+                  <Search className="w-4 h-4" />
+                </button>
+              </div>
+              
               <p className="text-[10px] text-muted">
-                Escribe el código o lote y presiona <span className="font-mono">Enter</span> para seleccionar la existencia.
+                Escribe el código o lote y presiona <span className="font-mono">Enter</span>, o usa la lupa.
               </p>
               <Pagination
                 page={origen.pagina}
@@ -239,7 +303,6 @@ export default function Almacenamiento() {
               />
             </Field>
 
-            {/* Datos autocompletados del producto elegido */}
             {itemSeleccionado && (
               <div className="p-3 bg-surface-alt rounded-control text-sm space-y-1">
                 <div className="flex items-center gap-1.5 font-medium text-primary-text">
@@ -275,7 +338,7 @@ export default function Almacenamiento() {
             </Field>
           </Section>
 
-          {/* --- DESTINO Y VALIDACIÓN --- */}
+          {/* --- DESTINO --- */}
           <Section title="2. Ubicación de destino">
             <Field label="Ubicación de destino" required>
               <Select
@@ -289,54 +352,65 @@ export default function Almacenamiento() {
                   <option
                     key={ub.id}
                     value={ub.id}
-                    disabled={String(ub.id) === String(ubicacionOrigenId)} // no se puede mover a la misma ubicación
+                    disabled={String(ub.id) === String(ubicacionOrigenId)}
                   >
-                    {getCodigoUbicacion(ub)} (Máx: {ub.capacidad_peso_kg} kg / {ub.capacidad_volumen_m3} m³)
+                    {getCodigoUbicacion(ub)}
                   </option>
                 ))}
               </Select>
             </Field>
 
-            {/* Capacidad y resumen se muestran en el panel inferior */}
+            <div className="space-y-3">
+              {hayDestino && (
+                <OcupacionActual
+                  codigoUbicacion={destSeleccionado?.codigo_ubicacion}
+                  pesoKg={pesoActualDestino}
+                  volM3={volActualDestino}
+                  loading={destino.loading}
+                />
+              )}
+
+              {hayMovimientoValido && (
+                <ResumenMovimiento
+                  cantidad={cantNum}
+                  pesoUnitario={pesoUnitario}
+                  volUnitario={volUnitarioM3}
+                  codigo={itemSeleccionado.producto?.codigo || ''}
+                  descripcion={itemSeleccionado.producto?.descripcion || ''}
+                />
+              )}
+
+              {hayDestino && hayMovimientoValido && (
+                <Proyeccion
+                  codigoUbicacion={destSeleccionado?.codigo_ubicacion}
+                  pesoActual={pesoActualDestino}
+                  volActual={volActualDestino}
+                  pesoMover={pesoMover}
+                  volMover={volMover}
+                />
+              )}
+            </div>
           </Section>
         </div>
-
-        {/* Panel inferior: validación de transferencia */}
-        <Section title="¿Cabe la transferencia?" className="p-4 border rounded-control bg-surface">
-          <CapacityMetric
-            titulo="Capacidad de destino"
-            nombreContenedor={destSeleccionado?.codigo_ubicacion}
-            capacidadPeso={capPesoTotal}
-            capacidadVol={capVolTotal}
-            ocupadoPeso={pesoOcupadoDestino}
-            ocupadoVol={volOcupadoDestino}
-            aMoverPeso={pesoTotalMover}
-            aMoverVol={volTotalMover}
-          />
-
-          {/* --- Banda de veredicto única --- */}
-          <div className={`p-3 rounded-control border flex items-center gap-3 ${
-            cabeTransferencia ? 'bg-success-light border-success/50' : 'bg-danger-light border-danger/50'
-          }`}>
-            <div className={`w-2 h-2 rounded-full ${cabeTransferencia ? 'bg-success-600' : 'bg-danger-600'}`} />
-            <span className={`text-sm font-medium ${cabeTransferencia ? 'text-success-800' : 'text-danger-800'}`}>
-              {cabeTransferencia
-                ? `La transferencia cabe en el destino (peso: ${pctOcupacionPesoTras.toFixed(0)} %, volumen: ${pctOcupacionVolTras.toFixed(0)} % ocupado).`
-                : `No cabe: excede la capacidad del destino. Ajusta la cantidad o elige otra ubicación.`}
-            </span>
-          </div>
-        </Section>
 
         <div className="flex justify-end">
           <Button
             type="submit"
             variant="primary"
-            disabled={submitting || loading || !itemSeleccionado || cantNum <= 0 || excedeCapacidad}
+            disabled={submitting || loading || !itemSeleccionado || cantNum <= 0}
           >
-            {submitting ? 'Validando y guardando...' : 'Confirmar reubicación'}
+            {submitting ? 'Guardando...' : 'Confirmar reubicación'}
           </Button>
         </div>
       </form>
+
+      {/* MODAL DE BÚSQUEDA DE STOCK */}
+      <BuscadorStockModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        items={stockDisponibleEnOrigen}
+        onSelect={handleSelectFromModal}
+      />
     </div>
   );
 }

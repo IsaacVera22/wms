@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { usePaginatedList } from '../../hooks/usePaginatedList';
 import { Pagination } from '../ui/Pagination';
 import api from '../../api/axios';
-import { MapPin, Plus, Search, ShieldAlert, Edit2 } from 'lucide-react';
+import { MapPin, Plus, Search, Edit2 } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
@@ -70,28 +70,17 @@ export function UbicacionesList() {
         { key: 'modulo', header: 'Modulo', align: 'center' },
         { key: 'nivel', header: 'Nivel', align: 'center' },
         {
-            key: 'peso',
-            header: 'Cap. peso (kg)',
-            align: 'right',
-            render: (ub) =>
-                Number(ub.capacidad_peso_kg).toLocaleString('es-PY', { minimumFractionDigits: 2 }),
-        },
-        {
-            key: 'volumen',
-            header: 'Cap. volumen (m3)',
-            align: 'right',
-            render: (ub) => Number(ub.capacidad_volumen_m3).toFixed(6),
-        },
-        {
             key: 'tipo',
             header: 'Tipo',
             align: 'center',
-            render: (ub) =>
-                ub.es_cuarentena ? (
-                    <Badge variant="warning" icon={ShieldAlert}>Cuarentena</Badge>
-                ) : (
-                    <Badge variant="success">Estandar</Badge>
-                ),
+            render: (ub) => (
+                <Badge 
+                    variant={ub.es_cuarentena ? 'warning' : 'success'} 
+                    icon={null} // <-- Esto desactiva el check y el escudo
+                >
+                    {ub.es_cuarentena ? 'Cuarentena' : 'Estandar'}
+                </Badge>
+            ),
         },
         {
             key: 'acciones',
@@ -115,13 +104,13 @@ export function UbicacionesList() {
             <PageHeader
                 icon={MapPin}
                 title="Layout de ubicaciones"
-                description="Administracion de posiciones fisicas del deposito, estanterias y capacidades."
+                description="Administracion de posiciones fisicas del deposito y estanterias."
                 actions={
-                        <Button variant="primary" onClick={() => handleOpenModal()}>
-                            <Plus className="w-4 h-4" />
-                            Nueva ubicacion
-                        </Button>
-                        }
+                    <Button variant="primary" onClick={() => handleOpenModal()}>
+                        <Plus className="w-4 h-4" />
+                        Nueva ubicacion
+                    </Button>
+                }
             />
 
             <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">

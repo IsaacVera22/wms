@@ -65,6 +65,8 @@ wms_lite/
 │   │   │   ├── ui/
 │   │   │   │   ├── Alert.jsx
 │   │   │   │   ├── Badge.jsx
+│   │   │   │   ├── BuscadorProductoModal.jsx
+│   │   │   │   ├── BuscadorStockModal.jsx
 │   │   │   │   ├── Button.jsx
 │   │   │   │   ├── Card.jsx
 │   │   │   │   ├── ColumnFilter.jsx

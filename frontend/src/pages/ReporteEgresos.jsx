@@ -101,7 +101,8 @@ export default function ReporteEgresos() {
                 const res = await api.get('/maestros/entidades', {
                     params: { rol: 'consignatario', solo_activas: true, page_size: 20 }
                 });
-                setConsignatarios(res.data.items || []);
+                const data = Array.isArray(res?.data) ? res.data : (res?.data?.items || []);
+                setConsignatarios(data);
             } catch (err) {
                 console.error("Error al cargar consignatarios:", err);
             }
