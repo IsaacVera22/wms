@@ -1,0 +1,469 @@
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy import or_
+from sqlalchemy.orm import Session, joinedload, selectinload
+from typing import List, Optional, Union
+
+from app.database import get_db
+from app.models.models import Entidad, RolEntidad, Producto, Ubicacion, Usuario, Vehiculo
+from app.schemas.schemas import (
+    EntidadCreate, EntidadOut,
+    ProductoCreate, ProductoOut,
+    UbicacionCreate, UbicacionOut,
+    VehiculoCreate, VehiculoUpdate, VehiculoOut,
+    Page,
+)
+from app.core.security import get_current_user
+
+router = APIRouter(prefix="/maestros", tags=["Maestros y Configuración"])
+
+def _buscar(q: Optional[str], *columnas):
+    """Condición OR con ILIKE sobre varias columnas (escapa % y _)."""
+    if q and q.strip():
+        return or_(*[c.icontains(q.strip(), autoescape=True) for c in columnas])
+    return None
+
+
+def _paginar(query, order_by: list, page: int, page_size: int):
+    total = query.count()
+    items = query.order_by(*order_by).offset((page - 1) * page_size).limit(page_size).all()
+    return {"items": items, "total": total, "page": page, "page_size": page_size}
+
+# ---------------------------------------------------------
+# ENTIDADES Y ROLES (Unificado)
+# ---------------------------------------------------------
+@router.get("/entidades", response_model=Union[Page[EntidadOut], List[EntidadOut]])
+def listar_entidades(
+    rol: Optional[str] = Query(None, description="Filtrar por nombre de rol (ej: proveedor, transporte, chofer, consignatario)"),
+    solo_activas: bool = Query(True, description="Por defecto devuelve solo entidades activas."),
+    activo: Optional[bool] = Query(None, description="Estado exacto; tiene prioridad sobre solo_activas"),
+    q: Optional[str] = Query(None, max_length=100),
+    page: Optional[int] = Query(None, ge=1, description="Si se envía, la respuesta es paginada"),
+    page_size: int = Query(20, ge=1, le=20),
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    query = db.query(Entidad).options(selectinload(Entidad.roles))
+
+    if activo is not None:
+        query = query.filter(Entidad.activo == activo)
+    elif solo_activas:
+        query = query.filter(Entidad.activo == True)
+
+    if rol:
+        query = query.join(Entidad.roles).filter(RolEntidad.nombre == rol.lower())
+
+    cond = _buscar(q, Entidad.razon_social_nombre, Entidad.ruc_ci, Entidad.email)
+    if cond is not None:
+        query = query.filter(cond)
+
+    if page is None:
+        return query.all()
+    return _paginar(query, [Entidad.razon_social_nombre, Entidad.id], page, page_size)
+
+
+@router.post("/entidades", response_model=EntidadOut, status_code=status.HTTP_201_CREATED)
+def crear_entidad(
+    entidad_data: EntidadCreate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """
+    Crea una nueva entidad y le asocia los roles indicados.
+    """
+    # 1. Verificar si el RUC/CI ya existe
+    existe = db.query(Entidad).filter(Entidad.ruc_ci == entidad_data.ruc_ci).first()
+    if existe:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El RUC o C.I. ingresado ya se encuentra registrado."
+        )
+
+    # 2. Buscar y validar los roles solicitados en la base de datos
+    roles_db = db.query(RolEntidad).filter(RolEntidad.nombre.in_([r.lower() for r in entidad_data.roles])).all()
+    if not roles_db:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ninguno de los roles especificados es válido."
+        )
+
+    # 3. Crear la entidad sin el campo roles en el constructor
+    datos = entidad_data.model_dump(exclude={"roles"})
+    nueva_entidad = Entidad(**datos)
+    nueva_entidad.roles = roles_db
+
+    db.add(nueva_entidad)
+    db.commit()
+    db.refresh(nueva_entidad)
+    return nueva_entidad
+
+@router.get("/entidades/{entidad_id}", response_model=EntidadOut)
+def obtener_entidad(
+    entidad_id: int,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+
+    """Obtiene el detalle de una entidad especifica por su ID."""
+    entidad = db.query(Entidad).filter(Entidad.id == entidad_id).first()
+    if not entidad:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La entidad especificada no existe."
+        )
+    return entidad
+
+@router.put("/entidades/{entidad_id}", response_model=EntidadOut)
+def actualizar_entidad(
+    entidad_id: int,
+    entidad_data: EntidadCreate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Actualiza la informacion de una entidad y actualiza sus roles asignados."""
+    entidad = db.query(Entidad).filter(Entidad.id == entidad_id).first()
+    if not entidad:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La entidad especificada no existe."
+        )
+    
+    if entidad.ruc_ci != entidad_data.ruc_ci:
+        existe_ruc = db.query(Entidad).filter(
+            Entidad.ruc_ci == entidad_data.ruc_ci,
+            Entidad.id != entidad_id
+        ).first()
+        if existe_ruc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El RUC o CI ingresado ya pertenece a otra entidad."
+            )
+    
+    roles_db = db.query(RolEntidad).filter(
+        RolEntidad.nombre.in_([r.lower() for r in entidad_data.roles])
+    ).all()
+    if not roles_db:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ninguno de los roles especificados es valido."
+        )
+    
+    datos = entidad_data.model_dump(exclude={"roles"})
+    for clave, valor in datos.items():
+        setattr(entidad, clave, valor)
+    
+    entidad.roles = roles_db
+
+    db.commit()
+    db.refresh(entidad)
+    return entidad
+
+@router.patch("/entidades/{entidad_id}/desactivar", response_model=EntidadOut)
+def alternar_estado_entidad(
+    entidad_id: int,
+    activo: bool = Query(..., description="Estado activo true/false"),
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """
+    Desactiva o activa una entidad en lugar de eliminarla para preservar el historial.
+    """
+    entidad = db.query(Entidad).filter(Entidad.id == entidad_id).first()
+    if not entidad:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La entidad especificada no existe."
+        )
+    
+    entidad.activo = activo
+    db.commit()
+    db.refresh(entidad)
+    return entidad
+
+# ---------------------------------------------------------
+# PRODUCTOS / SKUs
+# ---------------------------------------------------------
+def validar_proveedor(proveedor_id: int, db: Session) -> Entidad:
+    """Verifica que la entidad exista y tenga el rol 'proveedor'."""
+    proveedor = db.query(Entidad).filter(Entidad.id == proveedor_id).first()
+    if not proveedor or not any(r.nombre == "proveedor" for r in proveedor.roles):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El proveedor especificado no existe o no tiene el rol 'proveedor'."
+        )
+    return proveedor
+
+
+@router.get("/productos", response_model=Union[Page[ProductoOut], List[ProductoOut]])
+def listar_productos(
+    busqueda: Optional[str] = Query(None, description="Filtrar productos por código o descripción"),
+    proveedor_id: Optional[int] = Query(None, description="Filtrar productos por proveedor"),
+    page: Optional[int] = Query(None, ge=1),
+    page_size: int = Query(20, ge=1, le=20),
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    query = db.query(Producto).options(joinedload(Producto.proveedor))
+    if proveedor_id:
+        query = query.filter(Producto.proveedor_id == proveedor_id)
+    cond = _buscar(busqueda, Producto.codigo, Producto.descripcion)
+    if cond is not None:
+        query = query.filter(cond)
+
+    orden = [Producto.creado_en.desc(), Producto.id.desc()]
+    if page is None:
+        return query.order_by(*orden).all()
+    return _paginar(query, orden, page, page_size)
+
+
+@router.post("/productos", response_model=ProductoOut, status_code=status.HTTP_201_CREATED)
+def crear_producto(
+    producto_data: ProductoCreate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Crea un nuevo artículo o SKU para el almacén."""
+    validar_proveedor(producto_data.proveedor_id, db)
+
+    existe = db.query(Producto).filter(
+        Producto.codigo == producto_data.codigo
+    ).first()
+
+    if existe:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El código SKU ya existe."
+        )
+
+    datos = producto_data.model_dump()
+
+    nuevo_producto = Producto(**datos)
+    db.add(nuevo_producto)
+    db.commit()
+    db.refresh(nuevo_producto)
+    return nuevo_producto
+
+@router.put("/productos/{producto_id}", response_model=ProductoOut)
+def actualizar_producto(
+    producto_id: int,
+    producto_data: ProductoCreate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Actualiza la informacion de un producto existente."""
+    validar_proveedor(producto_data.proveedor_id, db)
+
+    producto = db.query(Producto).filter(Producto.id == producto_id).first()
+    if not producto:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El producto especificado no existe."
+        )
+
+    if producto.codigo != producto_data.codigo:
+        existe = db.query(Producto).filter(
+            Producto.codigo == producto_data.codigo,
+            Producto.id != producto_id
+        ).first()
+        if existe:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Ya existe otro producto con este código."
+            )
+
+    datos = producto_data.model_dump()
+    for clave, valor in datos.items():
+        setattr(producto, clave, valor)
+
+    db.commit()
+    db.refresh(producto)
+    return producto
+
+# ---------------------------------------------------------
+# UBICACIONES
+# ---------------------------------------------------------
+@router.get("/ubicaciones/racks", response_model=List[str])
+def listar_racks(
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Racks existentes, para el filtro (con paginación ya no se pueden deducir de la página)."""
+    return [r for (r,) in db.query(Ubicacion.rack).distinct().order_by(Ubicacion.rack).all()]
+
+
+@router.get("/ubicaciones", response_model=Union[Page[UbicacionOut], List[UbicacionOut]])
+def listar_ubicaciones(
+    q: Optional[str] = Query(None, max_length=100),
+    rack: Optional[str] = Query(None, max_length=10),
+    page: Optional[int] = Query(None, ge=1),
+    page_size: int = Query(20, ge=1, le=20),
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    query = db.query(Ubicacion)
+    if rack:
+        query = query.filter(Ubicacion.rack == rack)
+    cond = _buscar(q, Ubicacion.codigo_ubicacion, Ubicacion.rack)
+    if cond is not None:
+        query = query.filter(cond)
+
+    if page is None:
+        return query.all()
+    return _paginar(query, [Ubicacion.rack, Ubicacion.modulo, Ubicacion.nivel, Ubicacion.id], page, page_size)
+
+@router.post("/ubicaciones", response_model=UbicacionOut, status_code=status.HTTP_201_CREATED)
+def crear_ubicacion(
+    ubicacion_data: UbicacionCreate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Indexa una nueva ubicación física en el depósito."""
+    existe = db.query(Ubicacion).filter(
+        Ubicacion.rack == ubicacion_data.rack.upper(),
+        Ubicacion.modulo == ubicacion_data.modulo,
+        Ubicacion.nivel == ubicacion_data.nivel
+    ).first()
+
+    if existe:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La combinación de Rack, Módulo y Nivel ya existe."
+        )
+
+    datos = ubicacion_data.model_dump()
+    datos["rack"] = datos["rack"].upper()
+    
+    nueva_ub = Ubicacion(**datos)
+    db.add(nueva_ub)
+    db.commit()
+    db.refresh(nueva_ub)
+    return nueva_ub
+
+@router.put("/ubicaciones/{ubicacion_id}", response_model=UbicacionOut)
+def actualizar_ubicacion(
+    ubicacion_id: int,
+    ubicacion_data: UbicacionCreate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Actualiza una ubicación física existente."""
+    ubicacion = db.query(Ubicacion).filter(Ubicacion.id == ubicacion_id).first()
+    if not ubicacion:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La ubicación especificada no existe."
+        )
+
+    if ubicacion.es_cuarentena:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La ubicación de cuarentena no se puede modificar."
+        )
+
+    datos = ubicacion_data.model_dump()
+    datos["rack"] = datos["rack"].upper()
+
+    existe = db.query(Ubicacion).filter(
+        Ubicacion.rack == datos["rack"],
+        Ubicacion.modulo == datos["modulo"],
+        Ubicacion.nivel == datos["nivel"],
+        Ubicacion.id != ubicacion_id
+    ).first()
+    if existe:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La combinación de Rack, Módulo y Nivel ya existe."
+        )
+
+    for clave, valor in datos.items():
+        setattr(ubicacion, clave, valor)
+
+    db.commit()
+    db.refresh(ubicacion)
+    return ubicacion
+
+# ---------------------------------------------------------
+# VEHICULOS
+# ---------------------------------------------------------
+
+@router.get("/vehiculos", response_model=Union[Page[VehiculoOut], List[VehiculoOut]])
+def listar_vehiculos(
+    q: Optional[str] = Query(None, max_length=100),
+    page: Optional[int] = Query(None, ge=1),
+    page_size: int = Query(20, ge=1, le=20),
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    query = db.query(Vehiculo)
+    cond = _buscar(q, Vehiculo.matricula, Vehiculo.marca_modelo, Vehiculo.tipo)
+    if cond is not None:
+        query = query.filter(cond)
+
+    orden = [Vehiculo.id.desc()]
+    if page is None:
+        return query.order_by(*orden).all()
+    return _paginar(query, orden, page, page_size)
+
+@router.post("/vehiculos", response_model=VehiculoOut, status_code=status.HTTP_201_CREATED)
+def crear_vehiculo(
+    vehiculo_data: VehiculoCreate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Registra un nuevo vehiculo en el sistema."""
+    matricula_limpia = vehiculo_data.matricula.strip().upper()
+
+    existe = db.query(Vehiculo).filter(Vehiculo.matricula == matricula_limpia).first()
+    if existe:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ya existe un vehiculo registrado con esta matricula."
+        )
+
+    datos = vehiculo_data.model_dump()
+    datos["matricula"] = matricula_limpia
+    datos["marca_modelo"] = datos["marca_modelo"].strip()
+
+    nuevo_vehiculo = Vehiculo(**datos)
+    db.add(nuevo_vehiculo)
+    db.commit()
+    db.refresh(nuevo_vehiculo)
+    return nuevo_vehiculo
+
+@router.put("/vehiculos/{vehiculo_id}", response_model=VehiculoOut)
+def actualizar_vehiculo(
+    vehiculo_id: int,
+    vehiculo_data: VehiculoUpdate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Actualiza la informacion de un vehiculo existente"""
+    vehiculo = db.query(Vehiculo).filter(Vehiculo.id == vehiculo_id).first()
+    if not vehiculo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El vehiculo especificado no existe."
+        )
+
+    matricula_limpia = vehiculo_data.matricula.strip().upper()
+
+    if vehiculo.matricula != matricula_limpia:
+        existe = db.query(Vehiculo).filter(
+            Vehiculo.matricula == matricula_limpia,
+            Vehiculo.id != vehiculo_id
+        ).first()
+        if existe:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Ya existe otro vehiculo registrado con esta matricula."
+            )
+
+    datos = vehiculo_data.model_dump()
+    datos["matricula"] = matricula_limpia
+    datos["marca_modelo"] = datos["marca_modelo"].strip()
+
+    for clave, valor in datos.items():
+        setattr(vehiculo, clave, valor)
+
+    db.commit()
+    db.refresh(vehiculo)
+    return vehiculo

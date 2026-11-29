@@ -1,0 +1,18 @@
+# Secretos y variables de entorno
+.env
+*.env
+backend/.env
+backend/app/.env
+
+# Dependencias de Python y virtualenvs
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Dependencias de Frontend
+node_modules/
+dist/
+build/
+
+.vscode/

@@ -1,0 +1,78 @@
+import { Card } from './Card';
+
+const align = { left: 'text-left', center: 'text-center', right: 'text-right' };
+
+export function DataTable({
+  columns,
+  rows,
+  rowKey = 'id',
+  loading = false,
+  loadingText = 'Cargando...',
+  emptyText = 'No hay registros.',
+  footer = null, // filas <tr> extra al pie, por ejemplo los totales
+  flat = false,  // true = sin tarjeta propia, para usarla dentro de una Section
+  nowrap = false,
+  pagination = null, // nodo opcional bajo la tabla, p. ej. <Pagination />
+}) {
+  const tabla = (
+    <div className="overflow-x-auto">
+      <table className={`w-full text-sm ${nowrap ? 'whitespace-nowrap' : ''}`}>
+        <thead>
+          <tr className="bg-surface-alt border-b border-border">
+            {columns.map((col) => (
+              <th
+                key={col.key}
+                className={`px-4 py-3 text-xs font-medium text-table-head ${align[col.align || 'left']}`}
+              >
+                {col.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {loading ? (
+            <tr>
+              <td colSpan={columns.length} className="py-10 text-center text-muted">{loadingText}</td>
+            </tr>
+          ) : rows.length === 0 ? (
+            <tr>
+              <td colSpan={columns.length} className="py-10 text-center text-muted">{emptyText}</td>
+            </tr>
+          ) : (
+            rows.map((row, i) => (
+              <tr
+                key={row[rowKey] ?? i}
+                className="border-b border-row-border last:border-0 hover:bg-surface-hover transition-colors"
+              >
+                {columns.map((col, colIndex) => (
+                  <td
+                    key={col.key}
+                    className={`px-4 py-3 ${align[col.align || 'left']} ${colIndex === 0 ? 'font-medium' : ''}`}
+                  >
+                    {col.render ? col.render(row, i) : row[col.key]}
+                    {/* render recibe también la posición (i) de la fila */}
+                  </td>
+                ))}
+              </tr>
+            ))
+          )}
+        </tbody>
+        {footer && (
+          <tfoot className="bg-surface-alt border-t border-border font-medium">{footer}</tfoot>
+          // si footer es false o null, no se dibuja nada
+        )}
+      </table>
+    </div>
+  );
+
+  if (flat) {
+    return (
+      <div className="border border-border rounded-card overflow-hidden">
+        {tabla}
+        {pagination}
+      </div>
+    );
+  }
+
+  return <Card className="overflow-hidden">{tabla}{pagination}</Card>;
+}

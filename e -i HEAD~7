@@ -1,0 +1,47 @@
+[33mdf823f2[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;32mbackup-main[m[33m)[m .
+[33m6aa33a0[m .
+[33m848816b[m .
+[33mfd4fc3b[m update varios
+[33m8634176[m frontend
+[33mc1913c7[m paginacion
+[33m7cbe227[m 23-11
+[33mc988c55[m updates
+[33m2b0f0ea[m actualizaciones varias
+[33mbba3ed3[m remove customer
+[33m13e735a[m actualizaciones frontend
+[33md65602b[m actualizaciones frontend
+[33mc611d1a[m actualizaciones varias frontend
+[33mf6983e3[m continuan actualizaciones frontend
+[33md0cd1c6[m actualizaciones frontend
+[33m5bf3811[m actualizaciones varias
+[33md81863c[m actualizaciones varias
+[33m7fa6e7e[m actualizacion varias
+[33ma18481a[m actualizaciones varias
+[33m91d639a[m actualizaciones reportes egresos
+[33mc3da28e[m arreglos varios en los reportes de stock
+[33mee26612[m actualizaciones stock detalle y resumido
+[33m23bd83c[m actualizacion luego de mucho
+[33m8a4ee8f[m upgrades 31/08/26
+[33mf455fd4[m actualizaciones egreso 25/08
+[33m367d6b0[m reescritura frontend egresos 24/08
+[33m38a3370[m reconstruccion desde cero egresos 23/08
+[33m6ccd225[m inicio implementacion egreso 20/08/2026
+[33ma565570[m arreglo funcion almacenamiento 19/08/26
+[33m04fe480[m actualizaciones almacenamiento 18/08
+[33ma270c64[m actualizaciones ingresos y maestros 16/08
+[33m7e4d647[m adicion pantalla ingresos 13/08
+[33mbecf634[m fin creacion maestro vehiculos 12/08
+[33m04655be[m actualizaciones 11/08
+[33mfba7583[m reactualizaciones 10/08
+[33maf30352[m actualizaciones varias 10/08
+[33m8f6a77e[m actualizaciones varias 09-08
+[33mffcd309[m actualizaciones 06-08
+[33md4f8d46[m actualizaciones ultimas 05-08
+[33m8035484[m actualizaciones 05-08
+[33mc9ebc47[m actualizaciones
+[33m76c7b92[m actualizaciones varias
+[33m4a14b04[m actualizaciones varias
+[33m5ce9acd[m actualizaciones varias
+[33m78e5df2[m actualizaciones varias
+[33m6af7c5d[m Chore: remover configuraciones de vscode del repositorio
+[33mac5f5dd[m Initial commit: backend FastAPI y frontend React configurados

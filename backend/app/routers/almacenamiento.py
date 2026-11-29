@@ -1,0 +1,85 @@
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session, joinedload
+
+from app.database import get_db
+from app.models.models import Inventario, Producto, Usuario, Ubicacion
+from app.schemas.schemas import InventarioPage, TransferenciaStockRequest
+from app.core.security import get_current_user
+from app.services.almacenamiento_service import ejecutar_transferencia_stock
+
+router = APIRouter(prefix="/almacenamiento", tags=["Inventario y Almacenamiento"])
+
+@router.get("/ubicaciones")
+def listar_ubicaciones(
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    return db.query(Ubicacion).all()
+
+def _filtrar_inventario(query, ubicacion_id, q):
+    if ubicacion_id is not None:
+        query = query.filter(Inventario.ubicacion_id == ubicacion_id)
+    if q and q.strip():
+        termino = q.strip()
+        query = query.filter(or_(
+            Producto.codigo.icontains(termino, autoescape=True),
+            Inventario.lote.icontains(termino, autoescape=True),
+        ))
+    return query
+
+
+@router.get("/inventario", response_model=InventarioPage)
+def listar_inventario(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=20),
+    ubicacion_id: int | None = Query(None),
+    q: str | None = Query(None, max_length=100),
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Consulta paginada de existencias, con totales de capacidad sobre todo el filtro."""
+    base = (
+        db.query(
+            Inventario.id,
+            Inventario.cantidad,
+            Producto.peso_kg,
+            Producto.volumen_m3,
+        )
+        .join(Producto, Producto.id == Inventario.producto_id)
+    )
+    base = _filtrar_inventario(base, ubicacion_id, q)
+    sub = base.subquery()
+
+    total = db.scalar(select(func.count()).select_from(sub)) or 0
+    sumas = db.execute(
+        select(
+            func.coalesce(func.sum(sub.c.cantidad * sub.c.peso_kg), 0),
+            func.coalesce(func.sum(sub.c.cantidad * sub.c.volumen_m3), 0),
+        )
+    ).one()
+
+    query = (
+        db.query(Inventario)
+        .join(Producto, Producto.id == Inventario.producto_id)
+        .options(joinedload(Inventario.producto))
+    )
+    query = _filtrar_inventario(query, ubicacion_id, q)
+    items = query.order_by(Inventario.id).offset((page - 1) * page_size).limit(page_size).all()
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "totales": {"peso_kg": float(sumas[0] or 0), "volumen_m3": float(sumas[1] or 0)},
+    }
+
+@router.post("/transferencia")
+def transferir_stock(
+    transferencia_data: TransferenciaStockRequest,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Mueve existencias de una ubicacion a otra validando peso y volumen."""
+    return ejecutar_transferencia_stock(transferencia_data, db)

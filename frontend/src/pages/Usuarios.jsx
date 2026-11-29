@@ -1,0 +1,328 @@
+import { useState } from 'react';
+import { usePaginatedList } from '../hooks/usePaginatedList';
+import api from '../api/axios';
+import { Users, UserPlus, Edit2, Search, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Modal } from '../components/ui/Modal';
+import { Button } from '../components/ui/Button';
+import { Alert } from '../components/ui/Alert';
+import { Card } from '../components/ui/Card';
+import { PageHeader } from '../components/ui/PageHeader';
+import { DataTable } from '../components/ui/DataTable';
+import { ColumnFilter } from '../components/ui/ColumnFilter';
+import { Field, Input, Select } from '../components/ui/Field';
+import { useAuth } from '../context/AuthContext';
+import { Pagination } from '../components/ui/Pagination';
+
+const opcionesRol = [
+  { value: 'todos', label: 'Todos los roles' },
+  { value: 'admin', label: 'Administradores' },
+  { value: 'usuario', label: 'Usuarios' },
+];
+
+const opcionesEstado = [
+  { value: 'todos', label: 'Todos los estados' },
+  { value: 'activos', label: 'Activos' },
+  { value: 'inactivos', label: 'Inactivos' },
+];
+
+export default function Usuarios() {
+  const { user: currentUser } = useAuth();
+  const [errorModal, setErrorModal] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [usuarioEditar, setUsuarioEditar] = useState(null);
+  const [filtroEstado, setFiltroEstado] = useState('todos');
+  const [filtroRol, setFiltroRol] = useState('todos');
+  const [formData, setFormData] = useState({
+    nombre: '',
+    apellido: '',
+    username: '',
+    password: '',
+    confirmPassword: '',
+    rol: 'usuario',
+    activo: true,
+  });
+
+  const {
+    items: usuarios, setItems: setUsuarios, total, loading,
+    pagina, setPagina, busqueda, setBusqueda, recargar, pageSize,
+  } = usePaginatedList('/usuarios', {
+    params: {
+      rol: filtroRol === 'todos' ? undefined : filtroRol,
+      activo: filtroEstado === 'todos' ? undefined : filtroEstado === 'activos',
+    },
+  });
+
+  const handleOpenModal = (user = null) => {
+    setErrorModal('');
+    if (user) {
+      setUsuarioEditar(user);
+      setFormData({
+        nombre: user.nombre || '',
+        apellido: user.apellido || '',
+        username: user.username || '',
+        password: '',
+        confirmPassword: '',
+        rol: user.rol || 'usuario',
+        activo: user.activo ?? true,
+      });
+    } else {
+      setUsuarioEditar(null);
+      setFormData({
+        nombre: '',
+        apellido: '',
+        username: '',
+        password: '',
+        confirmPassword: '',
+        rol: 'usuario',
+        activo: true,
+      });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setUsuarioEditar(null);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrorModal('');
+
+    if (formData.password !== formData.confirmPassword) {
+      setErrorModal('Las contraseñas no coinciden. Por favor, verificalas.');
+      return;
+    }
+
+    try {
+      if (usuarioEditar) {
+        const updatePayload = { ...formData };
+        delete updatePayload.confirmPassword;
+        if (!updatePayload.password) delete updatePayload.password;
+
+        await api.put(`/usuarios/${usuarioEditar.id}`, updatePayload);
+      } else {
+        if (!formData.password) {
+          setErrorModal('La contraseña es obligatoria para nuevos usuarios.');
+          return;
+        }
+        const createPayload = { ...formData };
+        delete createPayload.confirmPassword;
+
+        await api.post('/usuarios', createPayload);
+      }
+
+      handleCloseModal();
+      recargar({ silent: true });
+    } catch (err) {
+      setErrorModal(
+        err.response?.data?.detail || 'Error al guardar los datos del usuario.'
+      );
+    }
+  };
+
+  const handleToggleEstado = async (user) => {
+    if (user.id === currentUser?.id) return;
+    const nuevoEstado = !user.activo;
+    setUsuarios((prev) =>
+      prev.map((u) => (u.id === user.id ? { ...u, activo: nuevoEstado } : u))
+    );
+
+    try {
+      await api.patch(`/usuarios/${user.id}/estado?activo=${nuevoEstado}`);
+      recargar({ silent: true });
+    } catch (err) {
+      console.error('Error al cambiar estado:', err);
+      setUsuarios((prev) =>
+        prev.map((u) => (u.id === user.id ? { ...u, activo: user.activo } : u))
+      );
+      alert(err.response?.data?.detail || 'No se pudo cambiar el estado del usuario. Revisa tu conexión.');
+    }
+  };
+
+  const setCampo = (campo, valor) => setFormData((prev) => ({ ...prev, [campo]: valor }));
+
+  const clavesNoCoinciden =
+    formData.password && formData.confirmPassword && formData.password !== formData.confirmPassword;
+
+  const columns = [
+    {
+      key: 'usuario',
+      header: 'Nombre / usuario',
+      render: (u) => (
+        <div className="flex flex-col">
+          <span className="font-medium">{u.nombre} {u.apellido}</span>
+          <span className="text-xs font-mono text-primary-text">@{u.username}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'rol',
+      header: <ColumnFilter label="Rol" value={filtroRol} onChange={setFiltroRol} options={opcionesRol} />,
+      render: (u) => (
+        <span className="text-sm">{u.rol === 'admin' ? 'Administrador' : 'Usuario'}</span>
+      ),
+    },
+    {
+      key: 'estado',
+      header: <ColumnFilter label="Estado" value={filtroEstado} onChange={setFiltroEstado} options={opcionesEstado} />,      align: 'center',
+      render: (u) => {
+        const esPropio = u.id === currentUser?.id;
+        return (
+          <span
+            className={`group relative inline-flex ${esPropio ? 'cursor-not-allowed' : ''}`}
+          >
+            <button
+              onClick={() => handleToggleEstado(u)}
+              disabled={esPropio}
+              title={!esPropio ? (u.activo ? 'Desactivar' : 'Activar') : undefined}
+              className={`inline-flex items-center gap-1 ${esPropio ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}
+            >
+              {u.activo ? (
+                <ToggleRight className="w-6 h-6 text-success" />
+              ) : (
+                <ToggleLeft className="w-6 h-6 text-muted" />
+              )}
+              <span className={`text-xs font-medium ${u.activo ? 'text-success' : 'text-muted'}`}>
+                {u.activo ? 'Activo' : 'Inactivo'}
+              </span>
+            </button>
+
+            {esPropio && (
+              <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs text-white opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                No puedes desactivar tu propio usuario.
+              </span>
+            )}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'acciones',
+      header: 'Acciones',
+      align: 'right',
+      render: (u) => (
+        <button
+          onClick={() => handleOpenModal(u)}
+          title="Editar usuario"
+          aria-label="Editar usuario"
+          className="p-1.5 text-muted hover:text-primary-text hover:bg-surface-alt rounded-control transition-colors"
+        >
+          <Edit2 className="w-4 h-4" />
+        </button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        icon={Users}
+        title="Gestión de usuarios"
+        description="Mantenimiento de usuarios del sistema."
+        actions={
+          <Button variant="primary" onClick={() => handleOpenModal()}>
+            <UserPlus className="w-4 h-4" />
+            Crear usuario
+          </Button>
+        }
+      />
+
+      <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
+        <Input
+          icon={Search}
+          placeholder="Buscar por usuario o nombre..."
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          className="sm:w-80"
+        />
+        <span className="text-xs text-muted sm:ml-auto">Total registros: {total}</span>
+      </Card>
+
+      <DataTable
+        columns={columns}
+        rows={usuarios}
+        loading={loading}
+        loadingText="Cargando registros..."
+        emptyText="No existen registros para mostrar."
+        pagination={
+          <Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />
+        }
+      />
+
+      <Modal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title={usuarioEditar ? 'Editar usuario' : 'Crear usuario'}
+        size="md"
+        closeOnBackdrop={false}
+        footer={
+          <>
+            <Button onClick={handleCloseModal}>Cancelar</Button>
+            <Button type="submit" form="usuario-form" variant="primary">
+              {usuarioEditar ? 'Guardar cambios' : 'Crear usuario'}
+            </Button>
+          </>
+        }
+      >
+        {/* Sin noValidate: se mantiene la validación nativa del navegador (los 'required') */}
+        <form id="usuario-form" onSubmit={handleSubmit} className="space-y-4">
+          <Alert>{errorModal}</Alert>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Nombre" required>
+              <Input required value={formData.nombre} onChange={(e) => setCampo('nombre', e.target.value)} />
+            </Field>
+            <Field label="Apellido" required>
+              <Input required value={formData.apellido} onChange={(e) => setCampo('apellido', e.target.value)} />
+            </Field>
+          </div>
+
+          <Field label="Nombre de usuario (login)" required>
+            <Input required value={formData.username} onChange={(e) => setCampo('username', e.target.value)} />
+          </Field>
+
+          <Field label="Rol" required>
+            <Select
+              value={formData.rol}
+              onChange={(e) => setCampo('rol', e.target.value)}
+              disabled={usuarioEditar?.id === currentUser?.id}
+              title={usuarioEditar?.id === currentUser?.id ? 'No puedes cambiar tu propio rol' : undefined}
+            >
+              <option value="usuario">Usuario</option>
+              <option value="admin">Administrador</option>
+            </Select>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={`Contraseña${usuarioEditar ? ' (opcional)' : ''}`} required={!usuarioEditar}>
+              <Input
+                type="password"
+                required={!usuarioEditar} // al editar, dejarla vacía mantiene la actual
+                value={formData.password}
+                onChange={(e) => setCampo('password', e.target.value)}
+                placeholder={usuarioEditar ? '••••••••' : 'Clave'}
+              />
+            </Field>
+
+            {/* error= muestra el mensaje debajo; invalid= pinta el campo en rojo */}
+            <Field
+              label={`Confirmar contraseña${usuarioEditar ? ' (opcional)' : ''}`}
+              required={!usuarioEditar}
+              error={clavesNoCoinciden ? 'Las contraseñas no coinciden' : null}
+            >
+              <Input
+                type="password"
+                required={!usuarioEditar || formData.password.length > 0}
+                invalid={!!clavesNoCoinciden}
+                value={formData.confirmPassword}
+                onChange={(e) => setCampo('confirmPassword', e.target.value)}
+                placeholder={usuarioEditar ? '••••••••' : 'Repetir clave'}
+              />
+            </Field>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

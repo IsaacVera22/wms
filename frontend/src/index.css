@@ -1,0 +1,233 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Sistema de diseño · tema único (azul, gris, blanco y naranja)
+   ============================================================ */
+@theme {
+  --font-sans: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+
+  /* Escala tipográfica: base 14px, títulos 17px, cifras KPI 24px */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 17px;
+  --text-xl: 24px;
+  --text-2xl: 28px;
+
+  /* Radios contenidos: contenedores 6px, tarjetas y controles 4px */
+  --radius-container: 6px;
+  --radius-card: 4px;
+  --radius-control: 4px;
+  --radius-pill: 4px;
+
+  /* Semánticos de estado */
+  --color-success: #166534;
+  --color-success-light: #dcfce7;
+  --color-warning: #92400e;
+  --color-warning-light: #fef3c7;
+  --color-danger: #991b1b;
+  --color-danger-light: #fee2e2;
+  --color-info: #075985;
+  --color-info-light: #e0f2fe;
+  --color-purple: #5b21b6;
+  --color-purple-light: #ede9fe;
+  --color-teal: #115e59;
+  --color-teal-light: #ccfbf1;
+
+  /* Semáforo de egresos */
+  --color-traffic-red: #d92d20;
+  --color-traffic-yellow: #e8a200;
+  --color-traffic-green: #2e9b4f;
+}
+
+/* ============================================================
+   Tokens semánticos
+   Las utilidades de Tailwind apuntan a estas variables, por eso
+   el sistema se mantiene coherente en toda la aplicación.
+   ============================================================ */
+@theme inline {
+  --color-app-bg: var(--fondo-app);
+  --color-surface: var(--superficie);
+  --color-surface-alt: var(--superficie-alt);
+  --color-surface-hover: var(--superficie-hover);
+  --color-border: var(--borde);
+  --color-row-border: var(--borde-suave);
+  --color-app-text: var(--texto);
+  --color-text-soft: var(--texto-suave);
+  --color-table-head: var(--texto-medio);
+  --color-muted: var(--texto-suave);
+
+  --color-primary: var(--acento);
+  --color-primary-hover: var(--acento-hover);
+  --color-primary-light: var(--acento-suave);
+  --color-primary-text: var(--acento-fuerte);
+  --color-accent: var(--acento);
+  --color-accent-2: var(--acento-2);
+  --color-on-accent: var(--boton-texto);
+
+  --color-sidebar-bg: var(--sidebar-fondo);
+  --color-sidebar-text: var(--sidebar-texto);
+  --color-sidebar-border: var(--sidebar-borde);
+  --color-sidebar-header: var(--sidebar-header);
+  --color-sidebar-header-border: var(--sidebar-borde);
+  --color-sidebar-active-bg: var(--item-activo-fondo);
+  --color-sidebar-active-text: var(--item-activo-texto);
+  --color-logo-text: var(--logo-texto);
+  --color-logo-ray: var(--logo-ray);
+}
+
+:root {
+  --fondo-app: #f4f6f8;
+  --superficie: #ffffff;
+  --superficie-alt: #f8fafc;
+  --superficie-hover: #f1f5f9;
+  --borde: #e5e7eb;
+  --borde-suave: #eef1f4;
+  --texto: #111827;
+  --texto-medio: #4b5563;
+  --texto-suave: #6b7280;
+
+  /* Azul primario: rellenos, foco y enlaces.
+     El tono fuerte asegura contraste sobre fondos claros. */
+  --acento: #2563eb;
+  --acento-hover: #1d4ed8;
+  --acento-fuerte: #1d4ed8;
+  --acento-suave: #eff6ff;
+  /* Naranja de acento: marcadores, trazos y series de egresos. */
+  --acento-2: #f97316;
+  --boton-texto: #ffffff;
+
+  --sidebar-fondo: #ffffff;
+  --sidebar-texto: #374151;
+  --sidebar-texto-fuerte: #1d4ed8;
+  --sidebar-borde: #e5e7eb;
+  --sidebar-header: #ffffff;
+  --sidebar-hover: #f3f4f6;
+  --item-activo-fondo: #eff6ff;
+  --item-activo-texto: #1d4ed8;
+  --logo-texto: #111827;
+  --logo-ray: #2563eb;
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+@layer base {
+  html {
+    font-size: 16px;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--fondo-app);
+    color: var(--texto);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    letter-spacing: 0.006em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+
+  ::selection {
+    background: var(--acento-suave);
+    color: var(--texto);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+  }
+}
+
+/* ============================================================
+   Navegación lateral
+   ============================================================ */
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  color: var(--sidebar-texto);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-item:hover {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-texto-fuerte);
+}
+
+.sidebar-item-open {
+  color: var(--sidebar-texto-fuerte);
+}
+
+.sidebar-subitem {
+  padding-left: 30px;
+  font-size: 12.5px;
+}
+
+.logo-text {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.sidebar-item-active {
+  background: var(--item-activo-fondo);
+  color: var(--item-activo-texto);
+  border-radius: 4px;
+}
+
+/* ============================================================
+   Tarjetas KPI
+   ============================================================ */
+.kpi-card {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radius-card);
+  padding: 12px 14px;
+}
+
+.kpi-label {
+  color: var(--texto-suave);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.kpi-value {
+  color: var(--texto);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* ============================================================
+   Regla global: ningún peso mayor a 500
+   ============================================================ */
+.font-semibold,
+.font-bold,
+.font-extrabold,
+.font-black,
+b,
+strong {
+  font-weight: 500;
+}
