@@ -1,0 +1,33 @@
+Mejora la tipografía de toda la aplicación miniWMS (React + Vite) para que se vea más nítida y con mayor contraste. Actualmente la negrita se ve borrosa y los textos grises (etiquetas, placeholders, breadcrumb, subtítulos) apenas se leen.
+
+Haz lo siguiente:
+
+1. FUENTE
+- Revisa cómo se carga la fuente actual. Si solo se carga un peso, carga los pesos reales (400, 500, 600, 700) o la versión variable de Inter (wght 400..700), idealmente instalada localmente con @fontsource-variable/inter para no depender de Google Fonts.
+- Define el font-family global: 'Inter Variable', 'Inter', system-ui, 'Segoe UI', sans-serif.
+- Agrega font-synthesis: none en body para evitar negritas falsas.
+- Activa en body: -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility.
+
+2. PESOS
+- Reemplaza los font-weight 700/800 por 600 en títulos de sección, etiquetas y botones.
+- Etiquetas de campos: 500. Títulos de página: 600. Texto normal: 400.
+
+3. COLORES DE TEXTO (crea variables CSS en :root y reemplaza los grises claros)
+- --text: #111827 (títulos, valores de inputs y selects)
+- --text-label: #374151 (etiquetas de formulario)
+- --text-muted: #4b5563 (subtítulos, breadcrumb, textos secundarios)
+- --placeholder: #6b7280 (placeholders, mínimo permitido)
+- Sidebar (fondo oscuro): ítems inactivos #cbd5e1, activos #ffffff.
+- Ningún texto sobre fondo blanco puede ser más claro que #6b7280.
+
+4. TAMAÑOS
+- Base 14px, etiquetas 13–14px, nunca menos de 13px.
+- Texto de inputs y selects 14px con color var(--text).
+- line-height 1.5 para texto corrido.
+
+5. VERIFICACIÓN
+- Revisa todas las pantallas (Ingresos, Egresos, Stock, Maestros, Tablero, UI Kit) y modo claro/oscuro si existe.
+- Que todo el texto cumpla contraste WCAG AA (4.5:1).
+- No cambies layout, colores de marca ni estructura de componentes; solo tipografía y colores de texto.
+
+Al terminar, lista los archivos modificados y los valores anteriores vs nuevos.

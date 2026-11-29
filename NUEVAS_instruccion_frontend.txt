@@ -1,6 +1,0 @@
-Azul Marino #0F1C2E (sidebar)
-Azul Rey #1D428A (sidebar)
-Naranja #FF4D00 (botones y detalles)
-Blanco #FFFFFF (contenido dentro de recuadros)
-Gris claro #F5F5F5 (fondos)
-tipografia inter

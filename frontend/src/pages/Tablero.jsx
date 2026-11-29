@@ -73,7 +73,7 @@ export default function Tablero() {
 
       <Section
         title="Últimos documentos"
-        aside={<Link to="/reportes/ingresos" className="text-sm text-primary-text hover:underline">Ver reportes</Link>}
+        aside={<Link to="/reportes/ingresos" className="text-sm text-primary-text hover:underline font-semibold">Ver reportes</Link>}
       >
         <DataTable flat columns={columnas} rows={documentos} />
       </Section>

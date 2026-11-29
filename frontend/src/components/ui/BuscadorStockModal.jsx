@@ -35,10 +35,10 @@ export default function BuscadorStockModal({ isOpen, onClose, items, onSelect })
                         <table className="w-full text-sm text-left">
                             <thead className="bg-surface-alt border-b border-border sticky top-0">
                                 <tr>
-                                    <th className="px-4 py-2 font-medium">Código</th>
-                                    <th className="px-4 py-2 font-medium">Descripción</th>
-                                    <th className="px-4 py-2 font-medium">Lote</th>
-                                    <th className="px-4 py-2 font-medium text-right">Stock</th>
+                                    <th className="px-4 py-2 font-bold">Código</th>
+                                    <th className="px-4 py-2 font-bold">Descripción</th>
+                                    <th className="px-4 py-2 font-bold">Lote</th>
+                                    <th className="px-4 py-2 font-bold text-right">Stock</th>
                                     <th className="px-4 py-2"></th>
                                 </tr>
                             </thead>
@@ -50,10 +50,10 @@ export default function BuscadorStockModal({ isOpen, onClose, items, onSelect })
                                 ) : (
                                     filtrados.map(item => (
                                         <tr key={item.id || `${item.producto_id}-${item.lote}`} className="hover:bg-surface-alt transition-colors group">
-                                            <td className="px-4 py-2 font-mono font-medium">{item.producto?.codigo}</td>
+                                            <td className="px-4 py-2 font-mono font-normal">{item.producto?.codigo}</td>
                                             <td className="px-4 py-2">{item.producto?.descripcion}</td>
                                             <td className="px-4 py-2 font-mono">{item.lote || '-'}</td>
-                                            <td className="px-4 py-2 text-right font-medium">{item.cantidad}</td>
+                                            <td className="px-4 py-2 text-right font-normal">{item.cantidad}</td>
                                             <td className="px-4 py-2 text-right">
                                                 <Button 
                                                     type="button"

@@ -39,7 +39,7 @@ export function MultiFilter({ label, options, selected, onChange }) {
           <div className="flex items-center justify-between px-1 pb-2 mb-1 border-b border-border">
             <span className="text-xs text-muted">Filtrar por {label.toLowerCase()}</span>
             {activo && (
-              <button type="button" onClick={() => onChange([])} className="text-xs text-primary-text hover:underline">
+              <button type="button" onClick={() => onChange([])} className="text-xs text-primary-text hover:underline font-semibold">
                 Limpiar
               </button>
             )}

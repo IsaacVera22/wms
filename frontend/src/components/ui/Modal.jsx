@@ -27,7 +27,7 @@ export function Modal({ isOpen, onClose, title, children, footer, size = 'md', c
                 className={`w-full ${sizes[size]} max-h-[90vh] flex flex-col bg-surface border border-border rounded-container`}
             >
                 <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
-                    <h2 className="text-lg font-medium">{title}</h2>
+                    <h2 className="text-lg font-semibold">{title}</h2>
                     <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1 text-muted hover:text-app-text rounded-control">
                         <X className="w-4 h-4" />
                     </button>

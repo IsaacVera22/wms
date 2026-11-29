@@ -14,7 +14,7 @@ export function FieldError({ children }) {
 export function Field({ label, required, error, className = '', children }) {
     return (
         <label className={`block ${className}`}>
-            <span className="block text-xs font-medium text-muted mb-1.5">
+            <span className="block text-xs font-medium text-muted mb-1.5 tracking-[0.05em]">
                 {label}
                 {required && ' *'}
             </span>

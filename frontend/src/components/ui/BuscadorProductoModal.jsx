@@ -39,9 +39,9 @@ export default function BuscadorProductoModal({ isOpen, onClose, productos, prov
                         <table className="w-full text-sm text-left">
                             <thead className="bg-surface-alt border-b border-border sticky top-0">
                                 <tr>
-                                    <th className="px-4 py-2 font-medium">Código</th>
-                                    <th className="px-4 py-2 font-medium">Descripción</th>
-                                    {!proveedorId && <th className="px-4 py-2 font-medium">Proveedor</th>}
+                                    <th className="px-4 py-2 font-bold">Código</th>
+                                    <th className="px-4 py-2 font-bold">Descripción</th>
+                                    {!proveedorId && <th className="px-4 py-2 font-bold">Proveedor</th>}
                                     <th className="px-4 py-2"></th>
                                 </tr>
                             </thead>
@@ -57,7 +57,7 @@ export default function BuscadorProductoModal({ isOpen, onClose, productos, prov
                                 ) : (
                                     filtrados.map(p => (
                                         <tr key={p.id} className="hover:bg-surface-alt transition-colors group">
-                                            <td className="px-4 py-2 font-mono font-medium">{p.codigo}</td>
+                                            <td className="px-4 py-2 font-mono font-normal">{p.codigo}</td>
                                             <td className="px-4 py-2">{p.descripcion}</td>
                                             {!proveedorId && (
                                                 <td className="px-4 py-2 text-muted truncate max-w-[150px]">

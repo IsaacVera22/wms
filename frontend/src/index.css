@@ -135,8 +135,20 @@
   h4,
   h5,
   h6 {
+    font-family: var(--font-sans);
     font-weight: 500;
     letter-spacing: 0;
+  }
+
+  h1 {
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  h2,
+  h3 {
+    font-weight: 600;
   }
 
   table {
@@ -186,7 +198,7 @@
 
 .logo-text {
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: 0.01em;
 }
 
@@ -194,6 +206,7 @@
   background: var(--item-activo-fondo);
   color: var(--item-activo-texto);
   border-radius: 4px;
+  font-weight: 700;
 }
 
 /* ============================================================
@@ -221,13 +234,25 @@
 }
 
 /* ============================================================
-   Regla global: ningún peso mayor a 500
+   Regla global: pesos tipográficos estandarizados
    ============================================================ */
-.font-semibold,
-.font-bold,
-.font-extrabold,
-.font-black,
 b,
 strong {
-  font-weight: 500;
+  font-weight: 700;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+.font-extrabold {
+  font-weight: 800;
+}
+
+.font-black {
+  font-weight: 900;
 }
