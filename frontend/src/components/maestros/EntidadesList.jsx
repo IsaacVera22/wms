@@ -95,7 +95,14 @@ const columns = [
     },
     {
       key: 'roles',
-      header: <ColumnFilter label="Roles" value={filtroRol} onChange={setFiltroRol} options={opcionesRol} />,
+      header: (
+        <ColumnFilter
+          label="Roles"
+          value={filtroRol}
+          onChange={setFiltroRol}
+          options={opcionesRol}
+        />
+      ),
       render: (ent) => (
         <div className="flex flex-wrap gap-1">
           {ent.roles?.map((rol) => (
@@ -124,7 +131,14 @@ const columns = [
     },
     {
       key: 'estado',
-      header: <ColumnFilter label="Estado" value={filtroEstado} onChange={setFiltroEstado} options={opcionesEstado} />,
+      header: (
+        <ColumnFilter
+          label="Estado"
+          value={filtroEstado}
+          onChange={setFiltroEstado}
+          options={opcionesEstado}
+        />
+      ),
       align: 'center',
       render: (ent) => (
         <button
@@ -137,7 +151,7 @@ const columns = [
           ) : (
             <ToggleLeft className="w-6 h-6 text-muted" />
           )}
-          <span className={`text-xs font-medium ${ent.activo ? 'text-success' : 'text-muted'}`}>
+          <span className={`text-sm font-medium ${ent.activo ? 'text-success' : 'text-muted'}`}>
             {ent.activo ? 'Activo' : 'Inactivo'}
           </span>
         </button>
@@ -174,15 +188,15 @@ const columns = [
                 }
       />
 
-      <Card className="p-3 flex items-center justify-between gap-3">
+      <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
         <Input
           icon={Search}
           placeholder="Buscar por RUC/CI o nombre..."
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          className="max-w-sm w-full"
+          className="sm:w-80"
         />
-        <span className="text-xs text-muted">Total registros: {total}</span>
+        <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
       </Card>
 
       <DataTable

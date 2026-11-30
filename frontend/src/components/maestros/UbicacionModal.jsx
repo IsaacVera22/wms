@@ -110,7 +110,7 @@ export const UbicacionModal = ({ isOpen, onClose, onSave, ubicacionEditar }) => 
                 <Alert>{error}</Alert>
 
                 <div className="flex items-center justify-between px-3 py-2 bg-primary-light rounded-control">
-                    <span className="text-xs text-muted">Código generado</span>
+                    <span className="text-sm text-muted">Código generado</span>
                     <span className="font-mono font-medium text-primary-text">{codigoVistaPrevia}</span>
                 </div>
 

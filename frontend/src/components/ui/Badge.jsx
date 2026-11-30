@@ -22,7 +22,7 @@ export function Badge({ variant = 'neutral', icon, children }) {
     const Icon = icon === undefined ? iconos[variant] : icon;
 
     return (
-        <span className={`inline-flex items-center gap-1 rounded-control px-2.5 py-0.5 text-xs font-medium ${variants[variant]}`}>
+        <span className={`inline-flex items-center gap-1 rounded-control px-2.5 py-0.5 text-sm font-medium ${variants[variant]}`}>
             {Icon && <Icon className="w-3 h-3 shrink-0" />}
             {children}
         </span>

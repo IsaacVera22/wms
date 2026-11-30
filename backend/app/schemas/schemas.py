@@ -387,6 +387,7 @@ class ReporteEgresoItemOut(BaseModel):
 class StockResumenOut(BaseModel):
     codigo: str
     descripcion: str
+    proveedor: str
     cantidad: int
     volumen_m3: float
     peso_kg: float
@@ -397,6 +398,7 @@ class StockDetalleOut(BaseModel):
     id: int
     codigo: str
     descripcion: str
+    proveedor: str
     cantidad: int
     lote: Optional[str] = None
     ubicacion: str

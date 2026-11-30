@@ -31,15 +31,15 @@ export function MultiFilter({ label, options, selected, onChange }) {
       >
         <Filter className="w-4 h-4" />
         {label}
-        {activo && <span className="text-xs">({selected.length})</span>}
+        {activo && <span className="text-sm">({selected.length})</span>}
       </button>
 
       {abierto && (
         <div className="absolute left-0 top-full mt-1 z-20 min-w-52 p-2 bg-surface border border-border rounded-card">
           <div className="flex items-center justify-between px-1 pb-2 mb-1 border-b border-border">
-            <span className="text-xs text-muted">Filtrar por {label.toLowerCase()}</span>
+            <span className="text-sm text-muted">Filtrar por {label.toLowerCase()}</span>
             {activo && (
-              <button type="button" onClick={() => onChange([])} className="text-xs text-primary-text hover:underline font-semibold">
+              <button type="button" onClick={() => onChange([])} className="text-sm text-primary-text hover:underline font-semibold">
                 Limpiar
               </button>
             )}

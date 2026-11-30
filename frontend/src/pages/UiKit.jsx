@@ -177,7 +177,7 @@ export default function UiKit() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-4 p-3 bg-surface-alt rounded-control border border-border">
             <div>
-              <span className="text-xs text-muted block mb-1.5">ColumnFilter en tabla:</span>
+              <span className="text-sm text-muted block mb-1.5">ColumnFilter en tabla:</span>
               <ColumnFilter
                 label="Estado"
                 value={columnFilterVal}
@@ -186,7 +186,7 @@ export default function UiKit() {
               />
             </div>
             <div>
-              <span className="text-xs text-muted block mb-1.5">MultiFilter desplegable:</span>
+              <span className="text-sm text-muted block mb-1.5">MultiFilter desplegable:</span>
               <MultiFilter
                 label="Ubicaciones"
                 options={multiFilterOptions}

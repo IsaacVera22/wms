@@ -1,5 +1,5 @@
 const inputBase =
-    'w-full py-2 text-base border rounded-control outline-none transition-colors focus:ring-2 disabled:bg-surface-alt disabled:text-muted';
+    'w-full py-2 text-base text-app-text border rounded-control outline-none transition-colors focus:ring-2 disabled:bg-surface-alt disabled:text-muted';
 
 const estadoClase = (invalid) =>
     invalid
@@ -8,13 +8,13 @@ const estadoClase = (invalid) =>
 
 export function FieldError({ children }) {
     if (!children) return null;
-    return <p className="mt-1 text-xs text-danger">{children}</p>;
+    return <p className="mt-1 text-sm text-danger">{children}</p>;
 }
 
 export function Field({ label, required, error, className = '', children }) {
     return (
         <label className={`block ${className}`}>
-            <span className="block text-xs font-medium text-muted mb-1.5 tracking-[0.05em]">
+            <span className="block text-sm font-medium text-label mb-1.5 tracking-[0.05em]">
                 {label}
                 {required && ' *'}
             </span>

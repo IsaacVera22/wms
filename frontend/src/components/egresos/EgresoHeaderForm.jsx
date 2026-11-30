@@ -24,11 +24,11 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
             {consignatarioSel && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-surface-alt rounded-control text-sm">
                     <div>
-                        <span className="block text-xs text-muted">Dirección de entrega</span>
+                        <span className="block text-sm text-muted">Dirección de entrega</span>
                         <p className="font-medium">{consignatarioSel.direccion || 'Sin dirección registrada'}</p>
                     </div>
                     <div>
-                        <span className="block text-xs text-muted">Teléfono / contacto</span>
+                        <span className="block text-sm text-muted">Teléfono / contacto</span>
                         <p className="font-medium">{consignatarioSel.telefono || 'Sin teléfono registrado'}</p>
                     </div>
                 </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { usePaginatedList } from '../../hooks/usePaginatedList';
 import { Pagination } from '../ui/Pagination';
 import api from '../../api/axios';
@@ -8,11 +8,13 @@ import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { Input, Select } from '../ui/Field';
+import { Input } from '../ui/Field';
+import { ColumnFilter } from '../ui/ColumnFilter';
 import { UbicacionModal } from './UbicacionModal';
 
 export function UbicacionesList() {
     const [filtroRack, setFiltroRack] = useState('todos');
+    const [filtroTipo, setFiltroTipo] = useState('todos');
     const [racks, setRacks] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [ubicacionEditar, setUbicacionEditar] = useState(null);
@@ -21,7 +23,10 @@ export function UbicacionesList() {
         items: ubicaciones, total, loading, pagina, setPagina,
         busqueda, setBusqueda, recargar, pageSize,
     } = usePaginatedList('/maestros/ubicaciones', {
-        params: { rack: filtroRack === 'todos' ? undefined : filtroRack },
+        params: {
+            rack: filtroRack === 'todos' ? undefined : filtroRack,
+            es_cuarentena: filtroTipo === 'todos' ? undefined : filtroTipo === 'cuarentena',
+        },
     });
 
     const cargarRacks = useCallback(async () => {
@@ -34,7 +39,7 @@ export function UbicacionesList() {
     }, []);
 
     useEffect(() => {
-        cargarRacks();
+        Promise.resolve().then(() => cargarRacks());
     }, [cargarRacks]);
 
     const handleOpenModal = (ub = null) => {
@@ -66,12 +71,33 @@ export function UbicacionesList() {
                 </span>
             ),
         },
-        { key: 'rack', header: 'Rack' },
+        { key: 'rack', header: (
+            <ColumnFilter
+                label="Rack"
+                value={filtroRack}
+                onChange={setFiltroRack}
+                options={[
+                    { value: 'todos', label: 'Todos los racks' },
+                    ...racks.map((r) => ({ value: r, label: `Rack ${r}` }))
+                ]}
+            />
+        ) },
         { key: 'modulo', header: 'Modulo', align: 'center' },
         { key: 'nivel', header: 'Nivel', align: 'center' },
         {
             key: 'tipo',
-            header: 'Tipo',
+            header: (
+                <ColumnFilter
+                    label="Tipo"
+                    value={filtroTipo}
+                    onChange={setFiltroTipo}
+                    options={[
+                        { value: 'todos', label: 'Todos los tipos' },
+                        { value: 'cuarentena', label: 'Cuarentena' },
+                        { value: 'estandar', label: 'Estandar' },
+                    ]}
+                />
+            ),
             align: 'center',
             render: (ub) => (
                 <Badge 
@@ -121,17 +147,7 @@ export function UbicacionesList() {
                     onChange={(e) => setBusqueda(e.target.value)}
                     className="sm:w-72"
                 />
-                <Select
-                    value={filtroRack}
-                    onChange={(e) => setFiltroRack(e.target.value)}
-                    className="sm:w-48"
-                >
-                    <option value="todos">Todos los racks</option>
-                    {racks.map((r) => (
-                        <option key={r} value={r}>Rack {r}</option>
-                    ))}
-                </Select>
-                <span className="text-xs text-muted sm:ml-auto">
+                <span className="text-sm text-muted sm:ml-auto">
                     Total posiciones: {total}
                 </span>
             </Card>

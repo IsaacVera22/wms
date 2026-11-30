@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FileText } from 'lucide-react';
+import { FileText, Search } from 'lucide-react';
 import api from '../api/axios';
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -8,6 +8,7 @@ import { Badge } from '../components/ui/Badge';
 import { DataTable } from '../components/ui/DataTable';
 import { Field, Input, Select } from '../components/ui/Field';
 import { Pagination } from '../components/ui/Pagination';
+import BuscadorProductoModal from '../components/ui/BuscadorProductoModal';
 
 const aISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const hoy = new Date();
@@ -43,7 +44,7 @@ const columns = [
         key: 'transporte',
         header: 'Transp. / chofer / vehículo',
         render: (r) => (
-            <div className="text-xs">
+            <div className="text-sm">
                 <div>{r.empresa_transporte || 'S/T'}</div>
                 <div className="text-muted">{r.chofer || 'S/C'} | {r.vehiculo || 'S/V'}</div>
             </div>
@@ -62,7 +63,7 @@ const columns = [
         key: 'docs',
         header: 'Doc. referencia',
         render: (r) => (
-            <div className="text-xs">
+            <div className="text-sm">
                 <div><span className="text-muted">Fact:</span> {r.nro_factura}</div>
                 <div><span className="text-muted">Rem:</span> {r.nro_remision}</div>
             </div>
@@ -84,6 +85,21 @@ export default function ReporteEgresos() {
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     // Los filtros solo se aplican al pulsar Consultar
     const [filtrosAplicados, setFiltrosAplicados] = useState(FILTROS_INICIALES);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [productosHistoricos, setProductosHistoricos] = useState([]);
+
+    const abrirBuscador = async () => {
+        if (productosHistoricos.length === 0) {
+            try {
+                const res = await api.get('/maestros/productos', { params: { con_existencia: true } });
+                const data = Array.isArray(res.data) ? res.data : (res.data.items || []);
+                setProductosHistoricos(data);
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        setIsModalOpen(true);
+    };
 
     const {
         items: reporteData,
@@ -162,7 +178,23 @@ export default function ReporteEgresos() {
                 </Field>
                 <Field label="Nro. factura"><Input placeholder="Ej: 001-001" {...prop('nro_factura')} /></Field>
                 <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
-                <Field label="Código / SKU"><Input placeholder="Ej: PROD-01" {...prop('codigo')} /></Field>
+                <Field label="Código / SKU">
+                    <div className="flex gap-2">
+                        <Input
+                            placeholder="Ej: PROD-01"
+                            {...prop('codigo')}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleBuscar(e); } }}
+                            className="flex-1"
+                        />
+                        <button
+                            type="button"
+                            onClick={abrirBuscador}
+                            className="px-3 py-2 bg-white border border-border rounded-control hover:bg-surface-alt transition-colors text-muted hover:text-primary"
+                        >
+                            <Search className="w-4 h-4" />
+                        </button>
+                    </div>
+                </Field>
             </FilterPanel>
 
             <DataTable
@@ -190,6 +222,15 @@ export default function ReporteEgresos() {
                         onPageChange={setPagina}
                     />
                 }
+            />
+            <BuscadorProductoModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                productos={productosHistoricos}
+                onSelect={(producto) => {
+                    setFiltros(prev => ({ ...prev, codigo: producto.codigo }));
+                    setIsModalOpen(false);
+                }}
             />
         </div>
     );

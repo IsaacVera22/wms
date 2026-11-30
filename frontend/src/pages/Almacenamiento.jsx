@@ -19,7 +19,7 @@ function OcupacionActual({ codigoUbicacion, pesoKg, volM3, loading }) {
         Ocupación actual · {codigoUbicacion || '—'}
       </div>
       {loading ? (
-        <p className="text-xs text-muted">Cargando ocupación…</p>
+        <p className="text-sm text-muted">Cargando ocupación…</p>
       ) : (
         <>
           <p className="flex justify-between">
@@ -156,7 +156,7 @@ export default function Almacenamiento() {
     }
     const item = stockDisponibleEnOrigen.find((i) =>
       (i.producto?.codigo ?? '').toLowerCase().includes(termino) ||
-      (i.lote ?? '').toLowerCase().includes(termino)
+      (i.producto?.descripcion ?? '').toLowerCase().includes(termino)
     );
     if (item) {
       setItemSeleccionado(item);
@@ -292,7 +292,7 @@ export default function Almacenamiento() {
                 </button>
               </div>
               
-              <p className="text-[10px] text-muted">
+              <p className="text-sm text-muted">
                 Escribe el código o lote y presiona <span className="font-mono">Enter</span>, o usa la lupa.
               </p>
               <Pagination

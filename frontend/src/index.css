@@ -4,7 +4,7 @@
    Sistema de diseño · tema único (azul, gris, blanco y naranja)
    ============================================================ */
 @theme {
-  --font-sans: "Inter", "Roboto", "Open Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, "Segoe UI", sans-serif;
 
   /* Escala tipográfica: base 14px, títulos 17px, cifras KPI 24px */
   --text-xs: 12px;
@@ -52,10 +52,11 @@
   --color-surface-hover: var(--superficie-hover);
   --color-border: var(--borde);
   --color-row-border: var(--borde-suave);
-  --color-app-text: var(--texto);
-  --color-text-soft: var(--texto-suave);
-  --color-table-head: var(--texto-medio);
-  --color-muted: var(--texto-suave);
+  --color-app-text: var(--text);
+  --color-text-soft: var(--text-muted);
+  --color-table-head: var(--text-muted);
+  --color-muted: var(--text-muted);
+  --color-label: var(--text-label);
 
   --color-primary: var(--acento);
   --color-primary-hover: var(--acento-hover);
@@ -83,9 +84,11 @@
   --superficie-hover: #f1f5f9;
   --borde: #e5e7eb;
   --borde-suave: #eef1f4;
-  --texto: #111827;
-  --texto-medio: #4b5563;
-  --texto-suave: #6b7280;
+
+  --text: #111827;
+  --text-label: #374151;
+  --text-muted: #4b5563;
+  --placeholder: #6b7280;
 
   /* Naranja vibrante: botones y detalles */
   --acento: #ff4d00;
@@ -98,7 +101,7 @@
 
   /* Azul marino: fondo del sidebar y elementos de navegación */
   --sidebar-fondo: #0f1c2e;
-  --sidebar-texto: #e2e8f0;
+  --sidebar-texto: #cbd5e1;
   --sidebar-texto-fuerte: #ffffff;
   --sidebar-borde: #1e293b;
   --sidebar-header: #0f1c2e;
@@ -120,12 +123,14 @@
   body {
     margin: 0;
     background-color: var(--fondo-app);
-    color: var(--texto);
+    color: var(--text);
     font-family: var(--font-sans);
+    font-synthesis: none;
     font-size: 14px;
-    line-height: 1.6;
+    line-height: 1.5;
     letter-spacing: 0.006em;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
@@ -141,7 +146,7 @@
   }
 
   h1 {
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: -0.02em;
   }
@@ -155,9 +160,19 @@
     border-collapse: collapse;
   }
 
+  input,
+  select,
+  textarea {
+    color: var(--text);
+  }
+
+  ::placeholder {
+    color: var(--placeholder);
+  }
+
   ::selection {
     background: var(--acento-suave);
-    color: var(--texto);
+    color: var(--text);
   }
 
   :focus-visible {
@@ -193,12 +208,12 @@
 
 .sidebar-subitem {
   padding-left: 30px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .logo-text {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 
@@ -206,7 +221,7 @@
   background: var(--item-activo-fondo);
   color: var(--item-activo-texto);
   border-radius: 4px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ============================================================
@@ -220,13 +235,13 @@
 }
 
 .kpi-label {
-  color: var(--texto-suave);
-  font-size: 12.5px;
+  color: var(--text-muted);
+  font-size: 13px;
   font-weight: 500;
 }
 
 .kpi-value {
-  color: var(--texto);
+  color: var(--text);
   font-size: 24px;
   font-weight: 500;
   line-height: 1.1;
@@ -238,7 +253,7 @@
    ============================================================ */
 b,
 strong {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .font-semibold {
@@ -246,11 +261,11 @@ strong {
 }
 
 .font-bold {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .font-extrabold {
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .font-black {

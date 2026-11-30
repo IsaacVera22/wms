@@ -72,5 +72,5 @@ export function usePaginatedList(
     Promise.resolve().then(() => recargar());
   }, [recargar]);
 
-  return { items, setItems, total, totales, loading, pagina, setPagina, busqueda, setBusqueda, recargar, pageSize };
+  return { items, setItems, total, totales, loading, pagina, setPagina, busqueda, setBusqueda, setBusquedaDebounced, recargar, pageSize };
 }

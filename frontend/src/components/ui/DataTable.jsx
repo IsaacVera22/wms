@@ -22,7 +22,7 @@ export function DataTable({
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`px-4 py-3 text-xs font-bold text-table-head ${align[col.align || 'left']}`}
+                className={`px-4 py-3 text-sm font-semibold text-table-head ${align[col.align || 'left']}`}
               >
                 {col.header}
               </th>

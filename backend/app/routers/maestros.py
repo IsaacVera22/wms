@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from typing import List, Optional, Union
 
 from app.database import get_db
-from app.models.models import Entidad, RolEntidad, Producto, Ubicacion, Usuario, Vehiculo
+from app.models.models import Entidad, RolEntidad, Producto, Ubicacion, Usuario, Vehiculo, IngresoDetalle, PedidoEgresoDetalle
 from app.schemas.schemas import (
     EntidadCreate, EntidadOut,
     ProductoCreate, ProductoOut,
@@ -197,6 +197,7 @@ def validar_proveedor(proveedor_id: int, db: Session) -> Entidad:
 def listar_productos(
     busqueda: Optional[str] = Query(None, description="Filtrar productos por código o descripción"),
     proveedor_id: Optional[int] = Query(None, description="Filtrar productos por proveedor"),
+    con_existencia: bool = Query(False, description="Solo productos que hayan tenido movimientos de stock"),
     page: Optional[int] = Query(None, ge=1),
     page_size: int = Query(20, ge=1, le=20),
     db: Session = Depends(get_db),
@@ -205,6 +206,11 @@ def listar_productos(
     query = db.query(Producto).options(joinedload(Producto.proveedor))
     if proveedor_id:
         query = query.filter(Producto.proveedor_id == proveedor_id)
+    if con_existencia:
+        from sqlalchemy import select, union
+        ids_ingreso = select(IngresoDetalle.producto_id)
+        ids_egreso = select(PedidoEgresoDetalle.producto_id)
+        query = query.filter(Producto.id.in_(ids_ingreso.union(ids_egreso)))
     cond = _buscar(busqueda, Producto.codigo, Producto.descripcion)
     if cond is not None:
         query = query.filter(cond)
@@ -294,6 +300,7 @@ def listar_racks(
 def listar_ubicaciones(
     q: Optional[str] = Query(None, max_length=100),
     rack: Optional[str] = Query(None, max_length=10),
+    es_cuarentena: Optional[bool] = Query(None),
     page: Optional[int] = Query(None, ge=1),
     page_size: int = Query(20, ge=1, le=20),
     db: Session = Depends(get_db),
@@ -302,6 +309,8 @@ def listar_ubicaciones(
     query = db.query(Ubicacion)
     if rack:
         query = query.filter(Ubicacion.rack == rack)
+    if es_cuarentena is not None:
+        query = query.filter(Ubicacion.es_cuarentena == es_cuarentena)
     cond = _buscar(q, Ubicacion.codigo_ubicacion, Ubicacion.rack)
     if cond is not None:
         query = query.filter(cond)

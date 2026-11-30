@@ -172,7 +172,7 @@ export const EntidadModal = ({ isOpen, onClose, onSave, entidadEditar }) => {
                 </div>
 
                 <div>
-                    <span className="block text-xs text-muted mb-1">Roles asignados *</span>
+                    <span className="block text-sm text-muted mb-1">Roles asignados *</span>
                     <div className={`flex flex-wrap gap-2 p-2 border rounded-control ${
                         fieldErrors.roles ? 'border-danger bg-danger-light' : 'border-border'
                     }`}>
@@ -181,7 +181,7 @@ export const EntidadModal = ({ isOpen, onClose, onSave, entidadEditar }) => {
                             return (
                                 <label
                                     key={rol.id}
-                                    className={`px-3 py-1.5 rounded-control text-xs font-medium cursor-pointer border transition-colors ${
+                                    className={`px-3 py-1.5 rounded-control text-sm font-medium cursor-pointer border transition-colors ${
                                         isChecked
                                             ? 'bg-primary text-white border-primary'
                                             : 'bg-surface text-app-text border-border hover:bg-surface-hover'

@@ -1,6 +1,6 @@
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
-from app.models.models import Inventario, Producto, Ubicacion
+from app.models.models import Inventario, Producto, Ubicacion, Entidad
 
 def _filtrar(q, busqueda):
     if busqueda and busqueda.strip():
@@ -18,33 +18,40 @@ def _paginar(db, q, page, page_size, orden):
     items = q.order_by(*orden).offset((page - 1) * page_size).limit(page_size).all()
     return {"items": items, "total": total}
 
-def stock_resumen(db: Session, busqueda: str | None = None, page: int = 1, page_size: int = 20):
+def stock_resumen(db: Session, busqueda: str | None = None, page: int = 1, page_size: int = 20, proveedor_id: int | None = None):
     q = (
         db.query(
             Producto.codigo,
             Producto.descripcion,
+            Entidad.razon_social_nombre.label("proveedor"),
             func.sum(Inventario.cantidad).label("cantidad"),
             Producto.volumen_m3,   # NUEVO: volumen unitario del producto
             Producto.peso_kg,      # NUEVO: peso unitario del producto
         )
         .select_from(Inventario)
         .join(Producto, Producto.id == Inventario.producto_id)
+        .join(Entidad, Entidad.id == Producto.proveedor_id)
         .group_by(
             Producto.id, Producto.codigo, Producto.descripcion,
+            Entidad.razon_social_nombre,
             Producto.volumen_m3, Producto.peso_kg,
         )
         .having(func.sum(Inventario.cantidad) > 0)
     )
+    q = _filtrar(q, busqueda)
+    if proveedor_id:
+        q = q.filter(Producto.proveedor_id == proveedor_id)
     return _paginar(
-        db, _filtrar(q, busqueda), page, page_size, (Producto.codigo, Producto.id)
+        db, q, page, page_size, (Producto.codigo, Producto.id)
     )
 
-def stock_detalle(db: Session, busqueda: str | None = None, page: int = 1, page_size: int = 20):
+def stock_detalle(db: Session, busqueda: str | None = None, page: int = 1, page_size: int = 20, proveedor_id: int | None = None):
     q = (
         db.query(
             Inventario.id.label("id"),
             Producto.codigo,
             Producto.descripcion,
+            Entidad.razon_social_nombre.label("proveedor"),
             Inventario.cantidad,
             Inventario.lote,
             Ubicacion.codigo_ubicacion.label("ubicacion"),
@@ -54,10 +61,14 @@ def stock_detalle(db: Session, busqueda: str | None = None, page: int = 1, page_
         )
         .select_from(Inventario)
         .join(Producto, Producto.id == Inventario.producto_id)
+        .join(Entidad, Entidad.id == Producto.proveedor_id)
         .join(Ubicacion, Ubicacion.id == Inventario.ubicacion_id)
         .filter(Inventario.cantidad > 0)
     )
+    q = _filtrar(q, busqueda)
+    if proveedor_id:
+        q = q.filter(Producto.proveedor_id == proveedor_id)
     return _paginar(
-        db, _filtrar(q, busqueda), page, page_size,
+        db, q, page, page_size,
         (Producto.codigo, Inventario.fecha_ingreso, Inventario.id),
     )

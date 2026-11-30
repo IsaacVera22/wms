@@ -152,7 +152,7 @@ export default function Usuarios() {
       render: (u) => (
         <div className="flex flex-col">
           <span className="font-medium">{u.nombre} {u.apellido}</span>
-          <span className="text-xs font-mono text-primary-text">@{u.username}</span>
+          <span className="text-sm font-mono text-primary-text">@{u.username}</span>
         </div>
       ),
     },
@@ -183,13 +183,13 @@ export default function Usuarios() {
               ) : (
                 <ToggleLeft className="w-6 h-6 text-muted" />
               )}
-              <span className={`text-xs font-medium ${u.activo ? 'text-success' : 'text-muted'}`}>
+              <span className={`text-sm font-medium ${u.activo ? 'text-success' : 'text-muted'}`}>
                 {u.activo ? 'Activo' : 'Inactivo'}
               </span>
             </button>
 
             {esPropio && (
-              <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs text-white opacity-0 group-hover:opacity-100 transition-opacity z-10">
+              <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-sm text-white opacity-0 group-hover:opacity-100 transition-opacity z-10">
                 No puedes desactivar tu propio usuario.
               </span>
             )}
@@ -236,7 +236,7 @@ export default function Usuarios() {
           onChange={(e) => setBusqueda(e.target.value)}
           className="sm:w-80"
         />
-        <span className="text-xs text-muted sm:ml-auto">Total registros: {total}</span>
+        <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
       </Card>
 
       <DataTable

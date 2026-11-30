@@ -86,7 +86,7 @@ export function ValidarPreparacionModal({ isOpen, onClose, pedido, onConfirmar }
             }
         >
             <form id="validar-form" onSubmit={handleSubmit} className="space-y-4">
-                <p className="text-xs text-muted">
+                <p className="text-sm text-muted">
                     Verifique que los ítems recolectados coinciden con el pedido antes de procesarlo.
                 </p>
                 <DataTable flat columns={columns} rows={detalles} />

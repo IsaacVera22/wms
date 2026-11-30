@@ -8,8 +8,8 @@ import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { Input } from '../ui/Field'; // <-- Quitamos Select de aquí
-import { ColumnFilter } from '../ui/ColumnFilter'; // <-- Importamos el embudo
+import { Input } from '../ui/Field';
+import { ColumnFilter } from '../ui/ColumnFilter';
 import { VehiculoModal } from './VehiculoModal';
 
 const TIPO_CONFIG = {
@@ -67,13 +67,12 @@ export function VehiculosList() {
         { key: 'marca_modelo', header: 'Marca / modelo' },
         {
             key: 'tipo',
-            // <-- Aquí agregamos el embudo (ColumnFilter) al encabezado
             header: (
-                <ColumnFilter 
-                    label="Tipo" 
-                    value={filtroTipo} 
-                    onChange={setFiltroTipo} 
-                    options={opcionesTipo} 
+                <ColumnFilter
+                    label="Tipo"
+                    value={filtroTipo}
+                    onChange={setFiltroTipo}
+                    options={opcionesTipo}
                 />
             ),
             render: (v) => {
@@ -113,15 +112,15 @@ export function VehiculosList() {
             />
 
             {/* Tarjeta de búsqueda limpia, sin el Select */}
-            <Card className="p-3 flex items-center justify-between gap-3">
+            <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
                 <Input
                     icon={Search}
                     placeholder="Buscar por matrícula o marca/modelo..."
                     value={busqueda}
                     onChange={(e) => setBusqueda(e.target.value)}
-                    className="max-w-sm w-full"
+                    className="sm:w-80"
                 />
-                <span className="text-xs text-muted">Total registros: {total}</span>
+                <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
             </Card>
 
             <DataTable

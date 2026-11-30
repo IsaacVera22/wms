@@ -214,7 +214,7 @@ export default function Egresos() {
             render: (p) => (
                 <div className="font-mono">
                     <div>F: {p.nro_factura}</div>
-                    <div className="text-xs text-muted">R: {p.nro_remision}</div>
+                    <div className="text-sm text-muted">R: {p.nro_remision}</div>
                 </div>
             ),
         },
@@ -224,7 +224,7 @@ export default function Egresos() {
             render: (p) => (
                 <div>
                     <div>{p.chofer?.razon_social_nombre || 'No asignado'}</div>
-                    <div className="text-xs font-mono text-muted">{p.vehiculo?.matricula || '-'}</div>
+                    <div className="text-sm font-mono text-muted">{p.vehiculo?.matricula || '-'}</div>
                 </div>
             ),
         },
@@ -277,7 +277,7 @@ export default function Egresos() {
                     )}
 
                     {p.status === 'entregado' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-white bg-traffic-green rounded-control">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 text-sm font-medium text-white bg-traffic-green rounded-control">
                             <CheckCircle className="w-3.5 h-3.5" />
                             Entregado
                         </span>
@@ -340,14 +340,14 @@ export default function Egresos() {
                                     <CheckCircle className="w-4 h-4" />
                                     Entregas completadas · {hoy}
                                 </h2>
-                                <p className="text-xs text-muted">
+                                <p className="text-sm text-muted">
                                     Entregas del día. Consulta por fecha:{' '}
                                     <Link to="/reportes/egresos" className="text-primary-text underline">
                                         Reporte de egresos
                                     </Link>.
                                 </p>
                             </div>
-                            <span className="text-xs text-muted">Total: {entregasHoy.total} entregas</span>
+                            <span className="text-sm text-muted">Total: {entregasHoy.total} entregas</span>
                         </div>
                     </Card>
 
@@ -360,7 +360,7 @@ export default function Egresos() {
                             onChange={(e) => setBusqueda(e.target.value)}
                             className="sm:w-72"
                         />
-                        <span className="text-xs text-muted">Total: {total} registros</span>
+                        <span className="text-sm text-muted">Total: {total} registros</span>
                     </Card>
 
                     <DataTable

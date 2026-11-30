@@ -39,9 +39,9 @@ export default function BuscadorProductoModal({ isOpen, onClose, productos, prov
                         <table className="w-full text-sm text-left">
                             <thead className="bg-surface-alt border-b border-border sticky top-0">
                                 <tr>
-                                    <th className="px-4 py-2 font-bold">Código</th>
-                                    <th className="px-4 py-2 font-bold">Descripción</th>
-                                    {!proveedorId && <th className="px-4 py-2 font-bold">Proveedor</th>}
+                                    <th className="px-4 py-2 font-semibold">Código</th>
+                                    <th className="px-4 py-2 font-semibold">Descripción</th>
+                                    {!proveedorId && <th className="px-4 py-2 font-semibold">Proveedor</th>}
                                     <th className="px-4 py-2"></th>
                                 </tr>
                             </thead>
@@ -68,7 +68,7 @@ export default function BuscadorProductoModal({ isOpen, onClose, productos, prov
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    className="text-xs py-1 px-2 h-auto"
+                                                    className="text-sm py-1 px-2 h-auto"
                                                     onClick={() => { onSelect(p); onClose(); }}
                                                 >
                                                     Seleccionar

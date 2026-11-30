@@ -10,9 +10,8 @@ export default function BuscadorStockModal({ isOpen, onClose, items, onSelect })
     const filtrados = items.filter(i => {
         const codigo = (i.producto?.codigo || '').toLowerCase();
         const desc = (i.producto?.descripcion || '').toLowerCase();
-        const lote = (i.lote || '').toLowerCase();
         const term = busqueda.toLowerCase();
-        return codigo.includes(term) || desc.includes(term) || lote.includes(term);
+        return codigo.includes(term) || desc.includes(term);
     });
 
     return (
@@ -35,30 +34,32 @@ export default function BuscadorStockModal({ isOpen, onClose, items, onSelect })
                         <table className="w-full text-sm text-left">
                             <thead className="bg-surface-alt border-b border-border sticky top-0">
                                 <tr>
-                                    <th className="px-4 py-2 font-bold">Código</th>
-                                    <th className="px-4 py-2 font-bold">Descripción</th>
-                                    <th className="px-4 py-2 font-bold">Lote</th>
-                                    <th className="px-4 py-2 font-bold text-right">Stock</th>
+                                    <th className="px-4 py-2 font-semibold">Código</th>
+                                    <th className="px-4 py-2 font-semibold">Descripción</th>
+                                    <th className="px-4 py-2 font-semibold">Proveedor</th>
+                                    <th className="px-4 py-2 font-semibold">Lote</th>
+                                    <th className="px-4 py-2 font-semibold text-right">Stock</th>
                                     <th className="px-4 py-2"></th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">
                                 {filtrados.length === 0 ? (
                                     <tr>
-                                        <td colSpan="5" className="px-4 py-8 text-center text-muted">No se encontraron existencias.</td>
+                                        <td colSpan="6" className="px-4 py-8 text-center text-muted">No se encontraron existencias.</td>
                                     </tr>
                                 ) : (
                                     filtrados.map(item => (
                                         <tr key={item.id || `${item.producto_id}-${item.lote}`} className="hover:bg-surface-alt transition-colors group">
                                             <td className="px-4 py-2 font-mono font-normal">{item.producto?.codigo}</td>
                                             <td className="px-4 py-2">{item.producto?.descripcion}</td>
+                                            <td className="px-4 py-2">{item.proveedor || item.producto?.proveedor?.razon_social_nombre || '-'}</td>
                                             <td className="px-4 py-2 font-mono">{item.lote || '-'}</td>
                                             <td className="px-4 py-2 text-right font-normal">{item.cantidad}</td>
                                             <td className="px-4 py-2 text-right">
                                                 <Button 
                                                     type="button"
                                                     variant="ghost" 
-                                                    className="text-xs py-1 px-2 h-auto"
+                                                    className="text-sm py-1 px-2 h-auto"
                                                     onClick={() => { onSelect(item); onClose(); }}
                                                 >
                                                     Seleccionar

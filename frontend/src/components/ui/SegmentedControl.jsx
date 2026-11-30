@@ -11,7 +11,7 @@ export function SegmentedControl({ options, value, onChange, className = '' }) {
             onClick={() => onChange(o.value)}
             aria-pressed={activo} // avisa a los lectores de pantalla cuál está activo
             // Todos llevan borde (transparente si están inactivos) para que no "salten" al cambiar
-            className={`px-3 py-1.5 text-xs font-medium rounded-control border transition-colors ${
+            className={`px-3 py-1.5 text-sm font-medium rounded-control border transition-colors ${
               activo ? 'bg-surface text-primary-text border-border' : 'border-transparent text-muted hover:text-app-text'
             }`}
           >

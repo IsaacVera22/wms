@@ -4,7 +4,8 @@ import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
-import { Input, Select } from '../ui/Field';
+import { Input } from '../ui/Field';
+import { ColumnFilter } from '../ui/ColumnFilter';
 import api from '../../api/axios';
 import { ProductoModal } from './ProductoModal';
 import { usePaginatedList } from '../../hooks/usePaginatedList';
@@ -34,7 +35,7 @@ export function ProductosList() {
     };
 
     useEffect(() => {
-        cargarProveedores();
+        Promise.resolve().then(() => cargarProveedores());
     }, []);
 
     const handleNuevo = () => {
@@ -50,7 +51,18 @@ export function ProductosList() {
     const columns = [
         { key: 'codigo', header: 'Codigo', render: (p) => <span className="font-medium">{p.codigo}</span> },
         { key: 'descripcion', header: 'Descripcion' },
-        { key: 'proveedor', header: 'Proveedor', render: (p) => p.proveedor?.razon_social_nombre || '-' },
+        { key: 'proveedor', header: (
+            <ColumnFilter
+                label="Proveedor"
+                value={proveedorFiltro}
+                onChange={setProveedorFiltro}
+                options={[
+                    { value: '', label: 'Todos los proveedores' },
+                    ...proveedores.map((p) => ({ value: String(p.id), label: p.razon_social_nombre }))
+                ]}
+                defaultValue=""
+            />
+        ), render: (p) => p.proveedor?.razon_social_nombre || '-' },
         { key: 'dimensiones', header: 'Dimensiones', align: 'center', render: (p) => `${p.alto_cm} x ${p.largo_cm} x ${p.ancho_cm}` },
         { key: 'volumen', header: 'Volumen', align: 'center', render: (p) => `${Number(p.volumen_m3).toFixed(6)} m3` },
         { key: 'peso', header: 'Peso', align: 'center', render: (p) => `${p.peso_kg} kg` },
@@ -90,19 +102,7 @@ export function ProductosList() {
                     onChange={(e) => setBusqueda(e.target.value)}
                     className="sm:w-80"
                 />
-                <Select
-                    value={proveedorFiltro}
-                    onChange={(e) => setProveedorFiltro(e.target.value)}
-                    className="sm:w-64"
-                >
-                    <option value="">Todos los proveedores</option>
-                    {proveedores.map((p) => (
-                        <option key={p.id} value={p.id}>
-                            {p.razon_social_nombre}
-                        </option>
-                    ))}
-                </Select>
-                <span className="text-xs text-muted sm:ml-auto">
+                <span className="text-sm text-muted sm:ml-auto">
                     Total registros: {total}
                 </span>
             </Card>

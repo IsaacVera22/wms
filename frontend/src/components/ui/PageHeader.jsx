@@ -11,7 +11,7 @@ export function PageHeader({ icon: Icon, title, description, actions }) {
                 )}
                 <div className="min-w-0">
                     <div className="flex items-center min-w-0">
-                        <h2 className="text-lg font-bold leading-[1.2] tracking-[-0.02em] truncate">{title}</h2>
+                        <h2 className="text-lg font-semibold leading-[1.2] tracking-[-0.02em] truncate">{title}</h2>
                     </div>
                     {description && <p className="text-sm text-muted mt-1">{description}</p>}
                 </div>
