@@ -72,15 +72,18 @@ export default function Egresos() {
 
     const cargarMaestros = async () => {
         try {
-            const [resEnt, resVeh, resProd] = await Promise.all([
-                api.get('/maestros/entidades', { params: { solo_activas: true, page_size: 20 } }),
-                api.get('/maestros/vehiculos', { params: { page_size: 20 } }),
-                api.get('/maestros/productos', { params: { page_size: 20 } })
-            ]);
-            const unwrap = (res) => Array.isArray(res?.data) ? res.data : (res?.data?.items || []);
-            setEntidades(unwrap(resEnt));
-            setVehiculos(unwrap(resVeh));
-            setProductos(unwrap(resProd));
+        const [resEnt, resVeh, resProd] = await Promise.allSettled([
+            api.get('/maestros/entidades', { params: { solo_activas: true, page_size: 20 } }),
+            api.get('/maestros/vehiculos', { params: { page_size: 20 } }),
+            api.get('/maestros/productos', { params: { solo_con_stock: true } }).catch(() => api.get('/maestros/productos'))
+        ]);
+        const unwrap = (res) => Array.isArray(res?.data) ? res.data : (res?.data?.items || []);
+        if (resEnt.status === 'fulfilled') setEntidades(unwrap(resEnt.value));
+        if (resVeh.status === 'fulfilled') setVehiculos(unwrap(resVeh.value));
+        if (resProd.status === 'fulfilled') setProductos(unwrap(resProd.value));
+        if (resEnt.status === 'rejected' || resVeh.status === 'rejected' || resProd.status === 'rejected') {
+            console.error("Error al cargar maestros:", resEnt.reason || resVeh.reason || resProd.reason);
+        }
         } catch (err) {
             console.error("Error al cargar maestros:", err);
         }

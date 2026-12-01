@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy import or_
+from sqlalchemy import or_, func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 from typing import List, Optional, Union
 
 from app.database import get_db
-from app.models.models import Entidad, RolEntidad, Producto, Ubicacion, Usuario, Vehiculo, IngresoDetalle, PedidoEgresoDetalle
+from app.models.models import Entidad, RolEntidad, Producto, Ubicacion, Usuario, Vehiculo, IngresoDetalle, PedidoEgresoDetalle, Inventario
 from app.schemas.schemas import (
     EntidadCreate, EntidadOut,
     ProductoCreate, ProductoOut,
@@ -198,6 +198,7 @@ def listar_productos(
     busqueda: Optional[str] = Query(None, description="Filtrar productos por código o descripción"),
     proveedor_id: Optional[int] = Query(None, description="Filtrar productos por proveedor"),
     con_existencia: bool = Query(False, description="Solo productos que hayan tenido movimientos de stock"),
+    solo_con_stock: bool = Query(False, description="Solo productos con cantidad disponible mayor a 0"),
     page: Optional[int] = Query(None, ge=1),
     page_size: int = Query(20, ge=1, le=20),
     db: Session = Depends(get_db),
@@ -211,6 +212,13 @@ def listar_productos(
         ids_ingreso = select(IngresoDetalle.producto_id)
         ids_egreso = select(PedidoEgresoDetalle.producto_id)
         query = query.filter(Producto.id.in_(ids_ingreso.union(ids_egreso)))
+    if solo_con_stock:
+        ids_con_stock = (
+            select(Inventario.producto_id)
+            .group_by(Inventario.producto_id)
+            .having(func.sum(Inventario.cantidad) > 0)
+        )
+        query = query.filter(Producto.id.in_(ids_con_stock))
     cond = _buscar(busqueda, Producto.codigo, Producto.descripcion)
     if cond is not None:
         query = query.filter(cond)

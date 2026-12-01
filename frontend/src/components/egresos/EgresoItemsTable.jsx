@@ -1,20 +1,15 @@
 import { useState } from 'react';
-import { Plus, Trash2, Search } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { Section } from '../ui/Section';
-import { Field, Input } from '../ui/Field'; // Quitamos Select
+import { Field, Input } from '../ui/Field';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { DataTable } from '../ui/DataTable';
-import BuscadorProductoModal from '../ui/BuscadorProductoModal'; // <-- NUEVO IMPORT
+import SearchBar from '../ui/SearchBar';
+
 
 export default function EgresoItemsTable({ productos, detalles, setDetalles }) {
     const [nuevoItem, setNuevoItem] = useState({ codigo: '', cantidad: 1 });
-    const [isModalOpen, setIsModalOpen] = useState(false);
-
-    const handleSelectProducto = (producto) => {
-        setNuevoItem(prev => ({ ...prev, codigo: producto.codigo }));
-        setIsModalOpen(false);
-    };
 
     const handleKeyDown = (e) => {
         if (e.key === 'Enter') {
@@ -25,14 +20,14 @@ export default function EgresoItemsTable({ productos, detalles, setDetalles }) {
             if (productoEncontrado) {
                 setNuevoItem(prev => ({ ...prev, codigo: productoEncontrado.codigo }));
             } else {
-                setIsModalOpen(true);
+                alert('Producto no encontrado.');
             }
         }
     };
 
     const handleAgregar = (e) => {
         e?.preventDefault();
-        const productoInfo = productos.find(p => p.codigo === nuevoItem.codigo);
+        const productoInfo = productos.find(p => p.codigo.toLowerCase() === nuevoItem.codigo.trim().toLowerCase());
 
         if (!productoInfo) {
             alert("Debes seleccionar un producto válido primero.");
@@ -94,22 +89,14 @@ export default function EgresoItemsTable({ productos, detalles, setDetalles }) {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 bg-surface-alt rounded-control">
                 
                 <Field label="Producto (Código)" className="md:col-span-7">
-                    <div className="flex gap-2">
-                        <Input
-                            placeholder="Escribe el código y presiona Enter"
-                            value={nuevoItem.codigo}
-                            onChange={(e) => setNuevoItem({ ...nuevoItem, codigo: e.target.value })}
-                            onKeyDown={handleKeyDown}
-                            className="flex-1"
-                        />
-                        <button
-                            type="button"
-                            onClick={() => setIsModalOpen(true)}
-                            className="px-3 py-2 bg-white border border-border rounded-control hover:bg-surface-alt transition-colors text-muted hover:text-primary"
-                        >
-                            <Search className="w-4 h-4" />
-                        </button>
-                    </div>
+                    <SearchBar
+                        value={nuevoItem.codigo}
+                        onChange={(e) => setNuevoItem({ ...nuevoItem, codigo: e.target.value })}
+                        onEnter={handleKeyDown}
+                        onClear={() => setNuevoItem(prev => ({ ...prev, codigo: '' }))}
+                        placeholder="Escribe el código y presiona Enter"
+                        tooltip="Buscar producto"
+                    />
                 </Field>
 
                 <Field label="Cantidad" className="md:col-span-2">
@@ -147,12 +134,6 @@ export default function EgresoItemsTable({ productos, detalles, setDetalles }) {
                 }
             />
 
-            <BuscadorProductoModal 
-                isOpen={isModalOpen} 
-                onClose={() => setIsModalOpen(false)} 
-                productos={productos} 
-                onSelect={handleSelectProducto} 
-            />
         </Section>
     );
 }

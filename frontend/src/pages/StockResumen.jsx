@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
-import { PackageSearch, Search } from "lucide-react";
+import { PackageSearch } from "lucide-react";
+
 import { usePaginatedList } from "../hooks/usePaginatedList";
 import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
 import { DataTable } from "../components/ui/DataTable";
 import { Button } from "../components/ui/Button";
-import { Input, Select } from "../components/ui/Field";
+import { Select } from "../components/ui/Field";
+import SearchBar from "../components/ui/SearchBar";
 import { Pagination } from "../components/ui/Pagination";
-import BuscadorStockModal from "../components/ui/BuscadorStockModal";
+
 import api from "../api/axios";
 
 // Columnas fuera del componente: no dependen de ningún estado
@@ -39,8 +41,7 @@ const columns = [
 ];
 
 export default function StockResumen() {
-    const [codigoBusqueda, setCodigoBusqueda] = useState("");
-    const [isModalOpen, setIsModalOpen] = useState(false);
+
     const [mensaje, setMensaje] = useState("");
     const [proveedorId, setProveedorId] = useState("");
     const [proveedores, setProveedores] = useState([]);
@@ -69,20 +70,13 @@ export default function StockResumen() {
         params: { proveedor_id: proveedorId ? Number(proveedorId) : undefined },
     });
 
-    const itemsStock = datos.map((d) => ({
-        id: d.codigo,
-        producto: { codigo: d.codigo, descripcion: d.descripcion },
-        proveedor: d.proveedor,
-        cantidad: d.cantidad,
-    }));
 
     const ejecutarBusqueda = async (codigo) => {
-        const termino = (codigo ?? codigoBusqueda).trim();
+        const termino = (codigo ?? busqueda).trim();
         if (!termino) {
             setMensaje("Escribe un código para buscar.");
             return;
         }
-        setCodigoBusqueda(termino);
         setMensaje("");
         setBusqueda(termino);
         setBusquedaDebounced(termino);
@@ -100,7 +94,6 @@ export default function StockResumen() {
     };
 
     const limpiar = () => {
-        setCodigoBusqueda("");
         setBusqueda("");
         setBusquedaDebounced("");
         setMensaje("");
@@ -116,28 +109,17 @@ export default function StockResumen() {
             />
 
             <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="flex gap-2 sm:w-80">
-                    <Input
-                        icon={Search}
-                        placeholder="Buscar por código..."
-                        value={codigoBusqueda}
-                        onChange={(e) => setCodigoBusqueda(e.target.value)}
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                                e.preventDefault();
-                                ejecutarBusqueda();
-                            }
-                        }}
+                <div className="flex gap-2 sm:w-96">
+                    <SearchBar
+                        value={busqueda}
+                        onChange={(e) => setBusqueda(e.target.value)}
+                        onEnter={() => ejecutarBusqueda()}
+                        onClear={() => { setBusqueda(''); setBusquedaDebounced(''); setMensaje(''); }}
+                        placeholder="Buscar por código o descripción"
+                        tooltip="Buscar"
+                        showLupa={false}
                         className="flex-1"
                     />
-                    <button
-                        type="button"
-                        onClick={() => setIsModalOpen(true)}
-                        className="px-3 py-2 bg-white border border-border rounded-control hover:bg-surface-alt transition-colors text-muted hover:text-primary"
-                        title="Buscar en el stock disponible"
-                    >
-                        <Search className="w-4 h-4" />
-                    </button>
                 </div>
                 <Select
                     value={proveedorId}
@@ -149,7 +131,7 @@ export default function StockResumen() {
                         <option key={p.id} value={p.id}>{p.razon_social_nombre}</option>
                     ))}
                 </Select>
-                <Button onClick={limpiar} disabled={!codigoBusqueda && !busqueda && !proveedorId}>
+                <Button onClick={limpiar} disabled={!busqueda && !proveedorId}>
                     Limpiar
                 </Button>
                 <span className="text-sm text-muted sm:ml-auto">
@@ -166,7 +148,7 @@ export default function StockResumen() {
                 rows={datos}
                 rowKey="codigo"
                 loading={loading}
-                emptyText="Sin resultados"
+                emptyText={busqueda ? `Sin resultados para «${busqueda}»` : "Sin resultados"}
                 pagination={
                     <Pagination
                         page={pagina}
@@ -177,15 +159,6 @@ export default function StockResumen() {
                 }
             />
 
-            <BuscadorStockModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                items={itemsStock}
-                onSelect={(item) => {
-                    setIsModalOpen(false);
-                    ejecutarBusqueda(item.producto.codigo);
-                }}
-            />
         </div>
     );
 }

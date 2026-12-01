@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Boxes, Package, Search, Scale, Warehouse, ArrowRight } from 'lucide-react';
+import { Boxes, Package, Scale, Warehouse, ArrowRight } from 'lucide-react';
 import api from '../api/axios';
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { Pagination } from '../components/ui/Pagination';
@@ -8,7 +8,7 @@ import { Section } from '../components/ui/Section';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import { Field, Input, Select } from '../components/ui/Field';
-import BuscadorStockModal from '../components/ui/BuscadorStockModal'; // <-- IMPORTAMOS EL MODAL
+import SearchBar from '../components/ui/SearchBar';
 
 // --- Tarjeta 1: Ocupación actual del destino ---
 function OcupacionActual({ codigoUbicacion, pesoKg, volM3, loading }) {
@@ -100,7 +100,6 @@ export default function Almacenamiento() {
   const [cantidad, setCantidad] = useState('');
 
   const [itemSeleccionado, setItemSeleccionado] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false); // <-- NUEVO ESTADO PARA EL MODAL
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -167,14 +166,6 @@ export default function Almacenamiento() {
       setItemSeleccionado(null);
       setCantidad('');
     }
-  };
-
-  // Seleccionar desde el modal
-  const handleSelectFromModal = (item) => {
-    setItemSeleccionado(item);
-    setCantidad('');
-    setErrorMsg('');
-    origen.setBusqueda(item.producto?.codigo || '');
   };
 
   const handleSubmit = async (e) => {
@@ -272,28 +263,21 @@ export default function Almacenamiento() {
             </Field>
 
             <Field label="Código / producto en origen" required>
-              <div className="flex gap-2 mb-2">
-                <Input
-                  placeholder="Buscar código o lote y presionar Enter..."
-                  value={origen.busqueda}
-                  onChange={(e) => origen.setBusqueda(e.target.value)}
-                  onKeyDown={handleBuscarYSeleccionar}
-                  disabled={!ubicacionOrigenId || submitting}
-                  className="flex-1"
-                />
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(true)}
-                  disabled={!ubicacionOrigenId || submitting}
-                  className="px-3 py-2 bg-white border border-border rounded-control hover:bg-surface-alt transition-colors text-muted hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                  title="Buscar en el stock disponible"
-                >
-                  <Search className="w-4 h-4" />
-                </button>
-              </div>
+              <SearchBar
+                value={origen.busqueda}
+                onChange={(e) => origen.setBusqueda(e.target.value)}
+                onEnter={handleBuscarYSeleccionar}
+                onClear={() => { origen.setBusqueda(''); setItemSeleccionado(null); setErrorMsg(''); }}
+                placeholder="Escribe el código y presiona Enter"
+                tooltip="Buscar producto"
+                disabled={!ubicacionOrigenId || submitting}
+                className="mb-2"
+              />
               
               <p className="text-sm text-muted">
-                Escribe el código o lote y presiona <span className="font-mono">Enter</span>, o usa la lupa.
+                {!ubicacionOrigenId
+                  ? 'Selecciona una ubicación de origen para buscar.'
+                  : 'Escribe el código o lote y presiona Enter, o usa la lupa.'}
               </p>
               <Pagination
                 page={origen.pagina}
@@ -404,13 +388,6 @@ export default function Almacenamiento() {
         </div>
       </form>
 
-      {/* MODAL DE BÚSQUEDA DE STOCK */}
-      <BuscadorStockModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        items={stockDisponibleEnOrigen}
-        onSelect={handleSelectFromModal}
-      />
     </div>
   );
 }

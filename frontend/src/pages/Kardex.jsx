@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { ClipboardList, Search } from 'lucide-react';
-import api from '../api/axios';
+import { ClipboardList } from 'lucide-react';
+
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { PageHeader } from '../components/ui/PageHeader';
 import { FilterPanel } from '../components/ui/FilterPanel';
 import { Badge } from '../components/ui/Badge';
 import { DataTable } from '../components/ui/DataTable';
 import { Field, Input } from '../components/ui/Field';
+import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
-import BuscadorProductoModal from '../components/ui/BuscadorProductoModal';
+
 
 const FILTROS_INICIALES = {
     codigo: '',
@@ -53,21 +54,7 @@ export default function Kardex() {
     const [buscado, setBuscado] = useState(false);
     const [filtrosAplicados, setFiltrosAplicados] = useState(null);
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [productosHistoricos, setProductosHistoricos] = useState([]);
 
-    const abrirBuscador = async () => {
-        if (productosHistoricos.length === 0) {
-            try {
-                const res = await api.get('/maestros/productos', { params: { con_existencia: true } });
-                const data = Array.isArray(res.data) ? res.data : (res.data.items || []);
-                setProductosHistoricos(data);
-            } catch (err) {
-                console.error(err);
-            }
-        }
-        setIsModalOpen(true);
-    };
 
     const ejecutarBusqueda = (codigo) => {
         const nuevo = { ...filtros, codigo: codigo ?? filtros.codigo };
@@ -121,22 +108,14 @@ export default function Kardex() {
 
             <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading} columns="md:grid-cols-3">
                 <Field label="Código / SKU" required>
-                    <div className="flex gap-2">
-                        <Input
-                            placeholder="Ej: PROD-01"
-                            required
-                            {...prop('codigo')}
-                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleBuscar(e); } }}
-                            className="flex-1"
-                        />
-                        <button
-                            type="button"
-                            onClick={abrirBuscador}
-                            className="px-3 py-2 bg-white border border-border rounded-control hover:bg-surface-alt transition-colors text-muted hover:text-primary"
-                        >
-                            <Search className="w-4 h-4" />
-                        </button>
-                    </div>
+                    <SearchBar
+                        value={filtros.codigo}
+                        onChange={(e) => setFiltros(prev => ({ ...prev, codigo: e.target.value }))}
+                        onEnter={handleBuscar}
+                        onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
+                        placeholder="Escribe el código y presiona Enter"
+                        tooltip="Buscar producto"
+                    />
                 </Field>
                 <Field label="Fecha desde"><Input type="date" {...prop('fecha_desde')} /></Field>
                 <Field label="Fecha hasta"><Input type="date" {...prop('fecha_hasta')} /></Field>
@@ -150,7 +129,7 @@ export default function Kardex() {
                 loadingText="Consultando movimientos..."
                 emptyText={
                     buscado
-                        ? 'No se encontraron movimientos para el código y las fechas indicadas.'
+                        ? `Sin movimientos para «${filtrosAplicados?.codigo || ''}»`
                         : 'Ingrese un código y presione Consultar para ver sus movimientos.'
                 }
                 pagination={
@@ -161,15 +140,6 @@ export default function Kardex() {
                         onPageChange={setPagina}
                     />
                 }
-            />
-            <BuscadorProductoModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                productos={productosHistoricos}
-                onSelect={(producto) => {
-                    setIsModalOpen(false);
-                    ejecutarBusqueda(producto.codigo);
-                }}
             />
         </div>
     );

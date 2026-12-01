@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { FileText, Search } from 'lucide-react';
-import api from '../api/axios';
+import { FileText } from 'lucide-react';
+
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { PageHeader } from '../components/ui/PageHeader';
 import { FilterPanel } from '../components/ui/FilterPanel';
 import { Badge } from '../components/ui/Badge';
 import { DataTable } from '../components/ui/DataTable';
 import { Field, Input, Select } from '../components/ui/Field';
+import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
-import BuscadorProductoModal from '../components/ui/BuscadorProductoModal';
+
 
 const aISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const hoy = new Date();
@@ -83,21 +84,6 @@ export default function ReporteIngresos() {
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     // Los filtros solo se aplican al pulsar Consultar
     const [filtrosAplicados, setFiltrosAplicados] = useState(FILTROS_INICIALES);
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [productosHistoricos, setProductosHistoricos] = useState([]);
-
-    const abrirBuscador = async () => {
-        if (productosHistoricos.length === 0) {
-            try {
-                const res = await api.get('/maestros/productos', { params: { con_existencia: true } });
-                const data = Array.isArray(res.data) ? res.data : (res.data.items || []);
-                setProductosHistoricos(data);
-            } catch (err) {
-                console.error(err);
-            }
-        }
-        setIsModalOpen(true);
-    };
 
     const {
         items: reporteData,
@@ -153,21 +139,14 @@ export default function ReporteIngresos() {
                 <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
                 <Field label="Despacho"><Input placeholder="Ej: DSP-2026" {...prop('despacho')} /></Field>
                 <Field label="Código / SKU">
-                    <div className="flex gap-2">
-                        <Input
-                            placeholder="Ej: PROD-01"
-                            {...prop('codigo')}
-                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleBuscar(e); } }}
-                            className="flex-1"
-                        />
-                        <button
-                            type="button"
-                            onClick={abrirBuscador}
-                            className="px-3 py-2 bg-white border border-border rounded-control hover:bg-surface-alt transition-colors text-muted hover:text-primary"
-                        >
-                            <Search className="w-4 h-4" />
-                        </button>
-                    </div>
+                    <SearchBar
+                        value={filtros.codigo}
+                        onChange={(e) => setFiltros(prev => ({ ...prev, codigo: e.target.value }))}
+                        onEnter={handleBuscar}
+                        onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
+                        placeholder="Escribe el código y presiona Enter"
+                        tooltip="Buscar producto"
+                    />
                 </Field>
             </FilterPanel>
 
@@ -177,7 +156,7 @@ export default function ReporteIngresos() {
                 rows={reporteData}
                 loading={loading}
                 loadingText="Cargando reporte..."
-                emptyText="No se encontraron registros de ingreso con los filtros aplicados."
+                emptyText={filtrosAplicados.codigo ? `Sin movimientos para «${filtrosAplicados.codigo}»` : "No se encontraron registros de ingreso con los filtros aplicados."}
                 footer={
                     total > 0 && (
                         // colSpan 9 + 3 celdas = las 12 columnas de la tabla
@@ -197,15 +176,6 @@ export default function ReporteIngresos() {
                         onPageChange={setPagina}
                     />
                 }
-            />
-            <BuscadorProductoModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                productos={productosHistoricos}
-                onSelect={(producto) => {
-                    setFiltros(prev => ({ ...prev, codigo: producto.codigo }));
-                    setIsModalOpen(false);
-                }}
             />
         </div>
     );

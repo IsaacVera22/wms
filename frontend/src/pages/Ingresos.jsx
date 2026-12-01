@@ -32,14 +32,17 @@ export default function Ingresos() {
   useEffect(() => {
     const cargarMaestros = async () => {
       try {
-        const [resEnt, resVeh, resProd] = await Promise.all([
+        const [resEnt, resVeh, resProd] = await Promise.allSettled([
           api.get('/maestros/entidades', { params: { solo_activas: true } }),
           api.get('/maestros/vehiculos'),
-          api.get('/maestros/productos'),
+          api.get('/maestros/productos', { params: { solo_con_stock: true } }).catch(() => api.get('/maestros/productos')),
         ]);
-        setEntidades(resEnt.data);
-        setVehiculos(resVeh.data);
-        setProductos(resProd.data);
+        if (resEnt.status === 'fulfilled') setEntidades(resEnt.value.data);
+        if (resVeh.status === 'fulfilled') setVehiculos(resVeh.value.data);
+        if (resProd.status === 'fulfilled') setProductos(resProd.value.data);
+        if (resEnt.status === 'rejected' || resVeh.status === 'rejected' || resProd.status === 'rejected') {
+          console.error('Error al cargar maestros:', resEnt.reason || resVeh.reason || resProd.reason);
+        }
       } catch (err) {
         console.error('Error al cargar maestros:', err);
       }
