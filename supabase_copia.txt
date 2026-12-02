@@ -1,36 +1,60 @@
+-- ============================================================================
+-- WMS Lite - Esquema consolidado de Supabase (PostgreSQL)
+-- Snapshot verificado contra la base real y los modelos actuales.
+--
+-- Incluye:
+--   - Eliminacion de campos de recepcion de ingresos (modalidad_ingreso,
+--     orden_compra, guia_transporte, despacho, nro_contenedor).
+--   - Eliminacion de "lote" en inventario, ingreso_detalles y
+--     pedido_egreso_asignaciones; unicidad de inventario por producto+ubicacion.
+--   - Sin campos de capacidad en vehiculos ni ubicaciones.
+--   - Totales de volumen/peso calculados en el backend y almacenados en detalles.
+--
+-- Uso: ejecutar completo en una base nueva. El usuario admin se crea al
+-- arrancar el backend (init_demo_users) y los roles se re-verifican alli
+-- (init_demo_data), por lo que este script es seguro e idempotente en seeds.
+-- ============================================================================
+
+BEGIN;
+
+-- 1. USUARIOS
 CREATE TABLE usuarios (
     id SERIAL PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
     apellido VARCHAR(100) NOT NULL,
-    username VARCHAR(50) UNIQUE NOT NULL,
+    username VARCHAR(50) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
-    rol VARCHAR(20) NOT NULL DEFAULT 'usuario'
-        CHECK (rol IN ('admin', 'usuario')),
+    rol VARCHAR(20) NOT NULL DEFAULT 'usuario',
     activo BOOLEAN NOT NULL DEFAULT TRUE,
-    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT usuarios_username_key UNIQUE (username),
+    CONSTRAINT usuarios_rol_check CHECK (rol IN ('admin', 'usuario'))
 );
 
+-- 2. ENTIDADES Y ROLES
 CREATE TABLE entidades (
     id SERIAL PRIMARY KEY,
-    ruc_ci VARCHAR(20) UNIQUE NOT NULL,
+    ruc_ci VARCHAR(20) NOT NULL,
     razon_social_nombre VARCHAR(150) NOT NULL,
     direccion TEXT,
     telefono VARCHAR(50),
     email VARCHAR(100),
     activo BOOLEAN NOT NULL DEFAULT TRUE,
-    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT entidades_ruc_ci_key UNIQUE (ruc_ci)
 );
 
 CREATE TABLE roles_entidad (
     id SERIAL PRIMARY KEY,
-    nombre VARCHAR(50) UNIQUE NOT NULL
+    nombre VARCHAR(50) NOT NULL,
+    CONSTRAINT roles_entidad_nombre_key UNIQUE (nombre)
 );
 
 INSERT INTO roles_entidad (nombre) VALUES
-('proveedor'),
-('transporte'),
-('chofer'),
-('consignatario');
+    ('proveedor'),
+    ('transporte'),
+    ('chofer'),
+    ('consignatario');
 
 CREATE TABLE entidad_roles (
     entidad_id INT NOT NULL REFERENCES entidades(id) ON DELETE CASCADE,
@@ -40,19 +64,24 @@ CREATE TABLE entidad_roles (
 
 CREATE INDEX idx_entidad_roles_rol_id ON entidad_roles (rol_id);
 
+-- 3. PRODUCTOS
 CREATE TABLE productos (
     id SERIAL PRIMARY KEY,
     proveedor_id INT NOT NULL REFERENCES entidades(id),
     codigo VARCHAR(50) NOT NULL,
     descripcion TEXT NOT NULL,
-    alto_cm NUMERIC(10,2) NOT NULL CHECK (alto_cm > 0),
-    largo_cm NUMERIC(10,2) NOT NULL CHECK (largo_cm > 0),
-    ancho_cm NUMERIC(10,2) NOT NULL CHECK (ancho_cm > 0),
+    alto_cm NUMERIC(10,2) NOT NULL,
+    largo_cm NUMERIC(10,2) NOT NULL,
+    ancho_cm NUMERIC(10,2) NOT NULL,
     volumen_m3 NUMERIC(14,6) GENERATED ALWAYS AS
         ((alto_cm * largo_cm * ancho_cm) / 1000000.0) STORED,
-    peso_kg NUMERIC(10,2) NOT NULL CHECK (peso_kg > 0),
+    peso_kg NUMERIC(10,2) NOT NULL,
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_producto_codigo UNIQUE (codigo)
+    CONSTRAINT uq_producto_codigo UNIQUE (codigo),
+    CONSTRAINT productos_alto_cm_check CHECK (alto_cm > 0),
+    CONSTRAINT productos_largo_cm_check CHECK (largo_cm > 0),
+    CONSTRAINT productos_ancho_cm_check CHECK (ancho_cm > 0),
+    CONSTRAINT productos_peso_kg_check CHECK (peso_kg > 0)
 );
 
 CREATE INDEX idx_productos_proveedor_id ON productos (proveedor_id);
@@ -63,21 +92,27 @@ CREATE INDEX idx_productos_codigo_pattern
 CREATE INDEX idx_productos_descripcion_pattern
     ON productos (descripcion text_pattern_ops);
 
+-- 4. VEHICULOS
 CREATE TABLE vehiculos (
     id SERIAL PRIMARY KEY,
-    tipo VARCHAR(30) NOT NULL CHECK (tipo IN ('camion', 'furgoneta', 'automovil', 'motocicleta')),
-    matricula VARCHAR(20) UNIQUE NOT NULL,
-    marca_modelo VARCHAR(100) NOT NULL
+    tipo VARCHAR(30) NOT NULL,
+    matricula VARCHAR(20) NOT NULL,
+    marca_modelo VARCHAR(100) NOT NULL,
+    CONSTRAINT vehiculos_matricula_key UNIQUE (matricula),
+    CONSTRAINT vehiculos_tipo_check
+        CHECK (tipo IN ('camion', 'furgoneta', 'automovil', 'motocicleta'))
 );
 
+-- 5. UBICACIONES
 CREATE TABLE ubicaciones (
     id SERIAL PRIMARY KEY,
     rack VARCHAR(10) NOT NULL,
     modulo INT NOT NULL,
     nivel INT NOT NULL,
     codigo_ubicacion VARCHAR(30) GENERATED ALWAYS AS
-        (rack || '-' || modulo::text || '-' || nivel::text) STORED UNIQUE,
-    es_cuarentena BOOLEAN DEFAULT FALSE
+        (rack || '-' || modulo::text || '-' || nivel::text) STORED,
+    es_cuarentena BOOLEAN DEFAULT FALSE,
+    CONSTRAINT ubicaciones_codigo_ubicacion_key UNIQUE (codigo_ubicacion)
 );
 
 INSERT INTO ubicaciones
@@ -85,6 +120,7 @@ INSERT INTO ubicaciones
 VALUES
     ('CUARENTENA', 0, 0, TRUE);
 
+-- 6. INGRESOS
 CREATE TABLE ingresos (
     id SERIAL PRIMARY KEY,
     proveedor_id INT NOT NULL REFERENCES entidades(id),
@@ -104,25 +140,29 @@ CREATE TABLE ingreso_detalles (
     id SERIAL PRIMARY KEY,
     ingreso_id INT NOT NULL REFERENCES ingresos(id) ON DELETE CASCADE,
     producto_id INT NOT NULL REFERENCES productos(id),
-    cantidad INT NOT NULL CHECK (cantidad > 0),
+    cantidad INT NOT NULL,
     volumen_total_m3 NUMERIC(14,6) NOT NULL,
-    peso_total_kg NUMERIC(10,2) NOT NULL
+    peso_total_kg NUMERIC(10,2) NOT NULL,
+    CONSTRAINT ingreso_detalles_cantidad_check CHECK (cantidad > 0)
 );
 
 CREATE INDEX idx_ingreso_detalles_ingreso_id ON ingreso_detalles (ingreso_id);
 CREATE INDEX idx_ingreso_detalles_producto_id ON ingreso_detalles (producto_id);
 
+-- 7. INVENTARIO / STOCK
 CREATE TABLE inventario (
     id SERIAL PRIMARY KEY,
     producto_id INT NOT NULL REFERENCES productos(id),
     ubicacion_id INT NOT NULL REFERENCES ubicaciones(id),
-    cantidad INT NOT NULL CHECK (cantidad >= 0),
+    cantidad INT NOT NULL,
     fecha_ingreso TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_prod_ubic UNIQUE (producto_id, ubicacion_id)
+    CONSTRAINT uq_prod_ubic UNIQUE (producto_id, ubicacion_id),
+    CONSTRAINT inventario_cantidad_check CHECK (cantidad >= 0)
 );
 
 CREATE INDEX idx_inventario_ubicacion_id ON inventario (ubicacion_id);
 
+-- 8. PEDIDOS DE EGRESO
 CREATE TABLE pedidos_egreso (
     id SERIAL PRIMARY KEY,
     nro_factura VARCHAR(50) NOT NULL,
@@ -132,10 +172,11 @@ CREATE TABLE pedidos_egreso (
     chofer_id INT REFERENCES entidades(id),
     vehiculo_id INT REFERENCES vehiculos(id),
     fecha_despacho_requerida DATE NOT NULL,
-    status VARCHAR(20) DEFAULT 'pendiente'
-        CHECK (status IN ('pendiente', 'procesado', 'entregado')),
+    status VARCHAR(20) DEFAULT 'pendiente',
     usuario_egreso_id INT REFERENCES usuarios(id),
-    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pedidos_egreso_status_check
+        CHECK (status IN ('pendiente', 'procesado', 'entregado'))
 );
 
 CREATE INDEX idx_pedidos_egreso_consignatario_id ON pedidos_egreso (consignatario_id);
@@ -146,9 +187,10 @@ CREATE TABLE pedido_egreso_detalles (
     id SERIAL PRIMARY KEY,
     pedido_egreso_id INT NOT NULL REFERENCES pedidos_egreso(id) ON DELETE CASCADE,
     producto_id INT NOT NULL REFERENCES productos(id),
-    cantidad INT NOT NULL CHECK (cantidad > 0),
+    cantidad INT NOT NULL,
     volumen_total_m3 NUMERIC(14,6) NOT NULL,
-    peso_total_kg NUMERIC(10,2) NOT NULL
+    peso_total_kg NUMERIC(10,2) NOT NULL,
+    CONSTRAINT pedido_egreso_detalles_cantidad_check CHECK (cantidad > 0)
 );
 
 CREATE INDEX idx_pedido_egreso_detalles_pedido_id
@@ -172,6 +214,9 @@ CREATE INDEX idx_pedido_egreso_asignaciones_producto_id
 CREATE INDEX idx_pedido_egreso_asignaciones_ubicacion_id
     ON pedido_egreso_asignaciones (ubicacion_id);
 
+COMMIT;
+
+-- Verificacion
 SELECT table_name
 FROM information_schema.tables
 WHERE table_schema = 'public'
