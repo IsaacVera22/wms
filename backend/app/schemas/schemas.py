@@ -200,13 +200,8 @@ class IngresoCreate(BaseModel):
     empresa_transporte_id: Optional[int] = None
     chofer_id: Optional[int] = None
     vehiculo_id: Optional[int] = None
-    modalidad_ingreso: str = Field(..., pattern="^(compra_local|importacion)$")
-    orden_compra: Optional[str] = None
     nro_factura: Optional[str] = None
     nro_remision: Optional[str] = None
-    guia_transporte: Optional[str] = None
-    despacho: Optional[str] = None
-    nro_contenedor: Optional[str] = None
     detalles: List[IngresoDetalleCreate] = Field(..., min_length=1)
 
 class IngresoOut(BaseModel):
@@ -216,13 +211,8 @@ class IngresoOut(BaseModel):
     chofer_id: Optional[int] = None
     vehiculo_id: Optional[int] = None
 
-    modalidad_ingreso: str
-    orden_compra: Optional[str] = None
     nro_factura: Optional[str] = None
     nro_remision: Optional[str] = None
-    guia_transporte: Optional[str] = None
-    despacho: Optional[str] = None
-    nro_contenedor: Optional[str] = None
 
     usuario_ingreso_id: int
     fecha_ingreso: datetime
@@ -345,11 +335,6 @@ class ReporteIngresoItemOut(BaseModel):
     empresa_transporte: Optional[str] = None
     chofer: Optional[str] = None
     vehiculo: Optional[str] = None
-    modalidad_ingreso: str
-    orden_compra: Optional[str] = None
-    guia_transporte: Optional[str] = None
-    despacho: Optional[str] = None
-    nro_contenedor: Optional[str] = None
     nro_factura: Optional[str] = None
     nro_remision: Optional[str] = None
 

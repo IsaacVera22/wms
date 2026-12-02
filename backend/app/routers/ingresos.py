@@ -23,10 +23,8 @@ def listar_ingresos(
 def consultar_reporte_ingresos(
     fecha_desde: Optional[date] = Query(None),
     fecha_hasta: Optional[date] = Query(None),
-    modalidad_ingreso: Optional[str] = Query(None),
     nro_factura: Optional[str] = Query(None),
     nro_remision: Optional[str] = Query(None),
-    despacho: Optional[str] = Query(None),
     codigo: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=20),
@@ -38,10 +36,8 @@ def consultar_reporte_ingresos(
         db=db,
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
-        modalidad_ingreso=modalidad_ingreso,
         nro_factura=nro_factura,
         nro_remision=nro_remision,
-        despacho=despacho,
         codigo=codigo,
         page=page,
         page_size=page_size

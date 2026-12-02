@@ -114,13 +114,8 @@ class Ingreso(Base):
     empresa_transporte_id = Column(Integer, ForeignKey("entidades.id"))
     chofer_id = Column(Integer, ForeignKey("entidades.id"))
     vehiculo_id = Column(Integer, ForeignKey("vehiculos.id"))
-    modalidad_ingreso = Column(String(50), nullable=False)  # 'compra_local' o 'importacion'
-    orden_compra = Column(String(50))
     nro_factura = Column(String(50))
     nro_remision = Column(String(50))
-    guia_transporte = Column(String(50))
-    despacho = Column(String(50))
-    nro_contenedor = Column(String(50))
     usuario_ingreso_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
     fecha_ingreso = Column(DateTime, server_default=func.now())
 

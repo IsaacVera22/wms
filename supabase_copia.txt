@@ -95,15 +95,8 @@ CREATE TABLE ingresos (
     empresa_transporte_id INT REFERENCES entidades(id),
     chofer_id INT REFERENCES entidades(id),
     vehiculo_id INT REFERENCES vehiculos(id),
-
-    modalidad_ingreso VARCHAR(50) NOT NULL
-        CHECK (modalidad_ingreso IN ('compra_local', 'importacion')),
-    orden_compra VARCHAR(50),
     nro_factura VARCHAR(50),
     nro_remision VARCHAR(50),
-    guia_transporte VARCHAR(50),
-    despacho VARCHAR(50),
-    nro_contenedor VARCHAR(50),
     usuario_ingreso_id INT NOT NULL REFERENCES usuarios(id),
     fecha_ingreso TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

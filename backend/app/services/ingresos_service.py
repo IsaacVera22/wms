@@ -33,13 +33,8 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
             empresa_transporte_id=ingreso_data.empresa_transporte_id,
             chofer_id=ingreso_data.chofer_id,
             vehiculo_id=ingreso_data.vehiculo_id,
-            modalidad_ingreso=ingreso_data.modalidad_ingreso,
-            orden_compra=clean_str(ingreso_data.orden_compra),
             nro_factura=clean_str(ingreso_data.nro_factura),
             nro_remision=clean_str(ingreso_data.nro_remision),
-            guia_transporte=clean_str(ingreso_data.guia_transporte),
-            despacho=clean_str(ingreso_data.despacho),
-            nro_contenedor=clean_str(ingreso_data.nro_contenedor),
             usuario_ingreso_id=usuario.id
         )
         db.add(nuevo_ingreso)
@@ -111,10 +106,8 @@ def obtener_reporte_ingresos(
     db: Session,
     fecha_desde=None,
     fecha_hasta=None,
-    modalidad_ingreso=None,
     nro_factura=None,
     nro_remision=None,
-    despacho=None,
     codigo=None,
     page: int = 1,
     page_size: int = 20
@@ -133,11 +126,6 @@ def obtener_reporte_ingresos(
             TransporteAlias.razon_social_nombre.label("empresa_transporte"),
             ChoferAlias.razon_social_nombre.label("chofer"),
             Vehiculo.matricula.label("vehiculo"),
-            Ingreso.modalidad_ingreso,
-            Ingreso.orden_compra,
-            Ingreso.guia_transporte,
-            Ingreso.despacho,
-            Ingreso.nro_contenedor,
             Ingreso.nro_factura,
             Ingreso.nro_remision,
             Producto.codigo,
@@ -160,14 +148,10 @@ def obtener_reporte_ingresos(
         query = query.filter(Ingreso.fecha_ingreso >= datetime.combine(fecha_desde, time.min))
     if fecha_hasta:
         query = query.filter(Ingreso.fecha_ingreso <= datetime.combine(fecha_hasta, time.max))
-    if modalidad_ingreso:
-        query = query.filter(Ingreso.modalidad_ingreso == modalidad_ingreso)
     if nro_factura:
         query = query.filter(Ingreso.nro_factura.ilike(f"%{nro_factura.strip()}%"))
     if nro_remision:
         query = query.filter(Ingreso.nro_remision.ilike(f"%{nro_remision.strip()}%"))
-    if despacho:
-        query = query.filter(Ingreso.despacho.ilike(f"%{despacho.strip()}%"))
     if codigo:
         query = query.filter(Producto.codigo.ilike(f"%{codigo.strip()}%"))
 

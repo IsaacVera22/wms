@@ -18,13 +18,8 @@ export default function Ingresos() {
     empresa_transporte_id: '',
     chofer_id: '',
     vehiculo_id: '',
-    modalidad_ingreso: '',
-    orden_compra: '',
     nro_factura: '',
-    nro_remision: '',
-    guia_transporte: '',
-    despacho: '',
-    nro_contenedor: ''
+    nro_remision: ''
   });
 
   const [detalles, setDetalles] = useState([]);
@@ -62,19 +57,7 @@ export default function Ingresos() {
       setDetalles([]);
     }
 
-    setFormData(prev => {
-      const updated = { ...prev, [name]: value };
-      if (name === 'modalidad_ingreso') {
-        if (value === 'compra_local') {
-          updated.guia_transporte = '';
-          updated.despacho = '';
-          updated.nro_contenedor = '';
-        } else if (value === 'importacion') {
-          updated.nro_remision = '';
-        }
-      }
-      return updated;
-    });
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   // Productos que pertenecen al proveedor seleccionado
@@ -89,10 +72,6 @@ export default function Ingresos() {
 
     if (!formData.proveedor_id) {
       alert('Debes seleccionar un proveedor.');
-      return;
-    }
-    if (!formData.modalidad_ingreso) {
-      alert('Debes seleccionar la modalidad de ingreso.');
       return;
     }
     if (detalles.length === 0) {
@@ -124,13 +103,8 @@ export default function Ingresos() {
         empresa_transporte_id: '',
         chofer_id: '',
         vehiculo_id: '',
-        modalidad_ingreso: '',
-        orden_compra: '',
         nro_factura: '',
         nro_remision: '',
-        guia_transporte: '',
-        despacho: '',
-        nro_contenedor: '',
       });
       setDetalles([]);
     } catch (err) {
@@ -146,7 +120,7 @@ export default function Ingresos() {
       <PageHeader
         icon={ArrowDownLeft}
         title="Recepción de mercadería (inbound)"
-        description="Registra la entrada de stock local o importación."
+        description="Registra la entrada de stock."
         actions={
           <Button type="submit" variant="primary" disabled={loading}>
             {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

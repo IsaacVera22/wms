@@ -51,50 +51,16 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-border">
-                <Field label="Modalidad de ingreso" required>
-                    <Select name="modalidad_ingreso" value={formData.modalidad_ingreso} onChange={onChange} required>
-                        <option value="">Seleccionar modalidad</option>
-                        <option value="compra_local">Compra local</option>
-                        <option value="importacion">Importación</option>
-                    </Select>
-                </Field>
-
-                <Field label="Orden de compra">
-                    <Input name="orden_compra" value={formData.orden_compra} onChange={onChange}
-                        placeholder="Ej: OC-2026-001" />
-                </Field>
-
                 <Field label="Nro. factura">
                     <Input name="nro_factura" value={formData.nro_factura} onChange={onChange}
                         placeholder="Ej: 001-001-000123" />
                 </Field>
-            </div>
 
-            {!formData.modalidad_ingreso ? null : (
-                formData.modalidad_ingreso === 'compra_local' ? (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <Field label="Nro. remisión">
-                            <Input name="nro_remision" value={formData.nro_remision} onChange={onChange}
-                                placeholder="Ej: REM-00982" />
-                        </Field>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-3 bg-surface-alt rounded-control">
-                        <Field label="Guía de transporte">
-                            <Input name="guia_transporte" value={formData.guia_transporte} onChange={onChange}
-                                placeholder="Ej: CRT-991823" />
-                        </Field>
-                        <Field label="Despacho">
-                            <Input name="despacho" value={formData.despacho} onChange={onChange}
-                                placeholder="Ej: DSP-2026-44" />
-                        </Field>
-                        <Field label="Nro. contenedor">
-                            <Input name="nro_contenedor" value={formData.nro_contenedor} onChange={onChange}
-                                placeholder="Ej: MSCU1234567" />
-                        </Field>
-                    </div>
-                )
-            )}
+                <Field label="Nro. de remisión">
+                    <Input name="nro_remision" value={formData.nro_remision} onChange={onChange}
+                        placeholder="Ej: REM-00982" />
+                </Field>
+            </div>
         </Section>
     );
 }

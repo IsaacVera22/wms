@@ -12,8 +12,8 @@ DELETE FROM pedido_egreso_detalles
 WHERE pedido_egreso_id IN (SELECT id FROM pedidos_egreso WHERE nro_factura LIKE 'PAG-FAC-%');
 DELETE FROM pedidos_egreso WHERE nro_factura LIKE 'PAG-FAC-%';
 DELETE FROM inventario WHERE lote LIKE 'PAG-LOTE-%';
-DELETE FROM ingreso_detalles WHERE ingreso_id IN (SELECT id FROM ingresos WHERE orden_compra LIKE 'PAG-OC-%');
-DELETE FROM ingresos WHERE orden_compra LIKE 'PAG-OC-%';
+DELETE FROM ingreso_detalles WHERE ingreso_id IN (SELECT id FROM ingresos WHERE nro_factura LIKE 'PAG-FAC-%');
+DELETE FROM ingresos WHERE nro_factura LIKE 'PAG-FAC-%';
 DELETE FROM productos WHERE codigo LIKE 'PAG-PROD-%';
 DELETE FROM entidad_roles WHERE entidad_id IN (SELECT id FROM entidades WHERE ruc_ci LIKE 'PAG-RUC-%');
 DELETE FROM entidades WHERE ruc_ci LIKE 'PAG-RUC-%';
@@ -91,38 +91,29 @@ BEGIN
     -- 30 ingresos (fechas dentro del mes actual para que aparezcan en el reporte por defecto)
     INSERT INTO ingresos (
         proveedor_id, empresa_transporte_id, chofer_id, vehiculo_id,
-        modalidad_ingreso, orden_compra, nro_factura, nro_remision,
-        guia_transporte, despacho, nro_contenedor, usuario_ingreso_id, fecha_ingreso
+        nro_factura, nro_remision, usuario_ingreso_id, fecha_ingreso
     )
     SELECT
-        (SELECT id FROM entidades WHERE ruc_ci = 'PAG-RUC-001'),
-        (SELECT id FROM entidades WHERE ruc_ci = 'PAG-RUC-002'),
-        (SELECT id FROM entidades WHERE ruc_ci = 'PAG-RUC-003'),
-        (SELECT id FROM vehiculos WHERE matricula = 'PAG-001'),
-        CASE WHEN i % 2 = 0 THEN 'importacion' ELSE 'compra_local' END,
-        'PAG-OC-' || lpad(i::text, 3, '0'),
+        proveedor_id, empresa_transporte_id, chofer_id, vehiculo_id,
         'PAG-FAC-' || lpad(i::text, 3, '0'),
         'PAG-REM-' || lpad(i::text, 3, '0'),
-        'PAG-GUIA-' || lpad(i::text, 3, '0'),
-        'PAG-DESP-' || lpad(i::text, 3, '0'),
-        'PAG-CONT-' || lpad(i::text, 3, '0'),
-        v_usuario,
-        date_trunc('month', CURRENT_DATE) + make_interval(days => ((i - 1) % 28))
-    FROM generate_series(1, 30) i
+        usuario_ingreso_id,
+        now() - (i || ' hours')::interval
+    FROM base
+    CROSS JOIN generate_series(1, 30) AS s(i)
     WHERE NOT EXISTS (
-        SELECT 1 FROM ingresos WHERE orden_compra = 'PAG-OC-' || lpad(i::text, 3, '0')
+        SELECT 1 FROM ingresos WHERE nro_factura = 'PAG-FAC-' || lpad(i::text, 3, '0')
     );
 
-    -- Detalle de ingresos: todos apuntan a PAG-PROD-001 => 30 movimientos para el kardex
-    INSERT INTO ingreso_detalles (ingreso_id, producto_id, cantidad, lote, volumen_total_m3, peso_total_kg)
+INSERT INTO ingreso_detalles (ingreso_id, producto_id, cantidad, lote, volumen_total_m3, peso_total_kg)
     SELECT ing.id, p.id,
-           5 + split_part(ing.orden_compra, '-', 3)::int,
-           'PAG-LOTE-' || split_part(ing.orden_compra, '-', 3),
-           p.volumen_m3 * (5 + split_part(ing.orden_compra, '-', 3)::int),
-           p.peso_kg * (5 + split_part(ing.orden_compra, '-', 3)::int)
+           5 + split_part(ing.nro_factura, '-', 3)::int,
+           'PAG-LOTE-' || split_part(ing.nro_factura, '-', 3),
+           p.volumen_m3 * (5 + split_part(ing.nro_factura, '-', 3)::int),
+           p.peso_kg * (5 + split_part(ing.nro_factura, '-', 3)::int)
     FROM ingresos ing
     JOIN productos p ON p.codigo = 'PAG-PROD-001'
-    WHERE ing.orden_compra LIKE 'PAG-OC-%'
+    WHERE ing.nro_factura LIKE 'PAG-FAC-%'
       AND NOT EXISTS (SELECT 1 FROM ingreso_detalles d WHERE d.ingreso_id = ing.id);
 
     -- 30 pedidos de egreso (3 estados) + detalle => 30 movimientos más para el kardex
@@ -184,6 +175,6 @@ UNION ALL SELECT 'usuarios', count(*) FROM usuarios WHERE username LIKE 'pag_tes
 UNION ALL SELECT 'productos', count(*) FROM productos WHERE codigo LIKE 'PAG-PROD-%'
 UNION ALL SELECT 'vehiculos', count(*) FROM vehiculos WHERE matricula LIKE 'PAG-%'
 UNION ALL SELECT 'ubicaciones', count(*) FROM ubicaciones WHERE codigo_ubicacion LIKE 'PAG-%'
-UNION ALL SELECT 'ingresos', count(*) FROM ingresos WHERE orden_compra LIKE 'PAG-OC-%'
+UNION ALL SELECT 'ingresos', count(*) FROM ingresos WHERE nro_factura LIKE 'PAG-FAC-%'
 UNION ALL SELECT 'pedidos_egreso', count(*) FROM pedidos_egreso WHERE nro_factura LIKE 'PAG-FAC-%'
 UNION ALL SELECT 'inventario', count(*) FROM inventario WHERE lote LIKE 'PAG-LOTE-%';

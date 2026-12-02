@@ -4,9 +4,8 @@ import { FileText } from 'lucide-react';
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { PageHeader } from '../components/ui/PageHeader';
 import { FilterPanel } from '../components/ui/FilterPanel';
-import { Badge } from '../components/ui/Badge';
 import { DataTable } from '../components/ui/DataTable';
-import { Field, Input, Select } from '../components/ui/Field';
+import { Field, Input } from '../components/ui/Field';
 import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
 
@@ -18,10 +17,8 @@ const FILTROS_INICIALES = {
     // Rango por defecto: mes actual
     fecha_desde: aISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
     fecha_hasta: aISO(new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0)),
-    modalidad_ingreso: '',
     nro_factura: '',
     nro_remision: '',
-    despacho: '',
     codigo: ''
 };
 
@@ -41,29 +38,12 @@ const columns = [
         ),
     },
     {
-        key: 'modalidad',
-        header: 'Modalidad',
-        align: 'center',
-        render: (r) =>
-            r.modalidad_ingreso === 'importacion'
-                ? <Badge variant="info">Importación</Badge>
-                : <Badge variant="success">Compra local</Badge>,
-    },
-    {
         key: 'docs',
         header: 'Doc. referencia',
         render: (r) => (
             <div className="text-sm">
                 <div><span className="text-muted">Fact:</span> {r.nro_factura || '-'}</div>
-                {r.modalidad_ingreso === 'compra_local' ? (
-                    <div><span className="text-muted">Rem:</span> {r.nro_remision || '-'}</div>
-                ) : (
-                    <>
-                        <div><span className="text-muted">Guía:</span> {r.guia_transporte || '-'}</div>
-                        <div><span className="text-muted">Desp:</span> {r.despacho || '-'}</div>
-                        {r.nro_contenedor && <div><span className="text-muted">Cont:</span> {r.nro_contenedor}</div>}
-                    </>
-                )}
+                <div><span className="text-muted">Rem:</span> {r.nro_remision || '-'}</div>
             </div>
         ),
     },
@@ -128,16 +108,8 @@ export default function ReporteIngresos() {
             <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading}>
                 <Field label="Fecha desde"><Input type="date" {...prop('fecha_desde')} /></Field>
                 <Field label="Fecha hasta"><Input type="date" {...prop('fecha_hasta')} /></Field>
-                <Field label="Modalidad">
-                    <Select {...prop('modalidad_ingreso')}>
-                        <option value="">Todas</option>
-                        <option value="compra_local">Compra local</option>
-                        <option value="importacion">Importación</option>
-                    </Select>
-                </Field>
                 <Field label="Nro. factura"><Input placeholder="Ej: 001-001" {...prop('nro_factura')} /></Field>
                 <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
-                <Field label="Despacho"><Input placeholder="Ej: DSP-2026" {...prop('despacho')} /></Field>
                 <Field label="Código / SKU">
                     <SearchBar
                         value={filtros.codigo}
@@ -159,9 +131,9 @@ export default function ReporteIngresos() {
                 emptyText={filtrosAplicados.codigo ? `Sin movimientos para «${filtrosAplicados.codigo}»` : "No se encontraron registros de ingreso con los filtros aplicados."}
                 footer={
                     total > 0 && (
-                        // colSpan 9 + 3 celdas = las 12 columnas de la tabla
+                        // colSpan 7 + 3 celdas = las 10 columnas de la tabla
                         <tr>
-                            <td colSpan={9} className="px-4 py-3 text-right">Totales acumulados</td>
+                            <td colSpan={7} className="px-4 py-3 text-right">Totales acumulados</td>
                             <td className="px-4 py-3 text-right">{totalCantidad}</td>
                             <td className="px-4 py-3 text-right">{totalVolumen} m³</td>
                             <td className="px-4 py-3 text-right">{totalPeso} kg</td>
