@@ -67,9 +67,7 @@ CREATE TABLE vehiculos (
     id SERIAL PRIMARY KEY,
     tipo VARCHAR(30) NOT NULL CHECK (tipo IN ('camion', 'furgoneta', 'automovil', 'motocicleta')),
     matricula VARCHAR(20) UNIQUE NOT NULL,
-    marca_modelo VARCHAR(100) NOT NULL,
-    capacidad_peso_kg NUMERIC(10,2),
-    capacidad_volumen_m3 NUMERIC(14,6)
+    marca_modelo VARCHAR(100) NOT NULL
 );
 
 CREATE TABLE ubicaciones (
@@ -79,15 +77,13 @@ CREATE TABLE ubicaciones (
     nivel INT NOT NULL,
     codigo_ubicacion VARCHAR(30) GENERATED ALWAYS AS
         (rack || '-' || modulo::text || '-' || nivel::text) STORED UNIQUE,
-    capacidad_peso_kg NUMERIC(10,2) NOT NULL,
-    capacidad_volumen_m3 NUMERIC(14,6) NOT NULL,
     es_cuarentena BOOLEAN DEFAULT FALSE
 );
 
 INSERT INTO ubicaciones
-    (rack, modulo, nivel, capacidad_peso_kg, capacidad_volumen_m3, es_cuarentena)
+    (rack, modulo, nivel, es_cuarentena)
 VALUES
-    ('CUARENTENA', 0, 0, 999999.00, 999999.000000, TRUE);
+    ('CUARENTENA', 0, 0, TRUE);
 
 CREATE TABLE ingresos (
     id SERIAL PRIMARY KEY,

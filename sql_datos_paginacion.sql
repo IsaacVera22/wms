@@ -81,19 +81,27 @@ BEGIN
     ON CONFLICT (codigo) DO NOTHING;
 
     -- 30 vehículos
-    INSERT INTO vehiculos (tipo, matricula, marca_modelo, capacidad_peso_kg, capacidad_volumen_m3)
+    INSERT INTO vehiculos (tipo, matricula, marca_modelo)
     SELECT 'camion', 'PAG-' || lpad(i::text, 3, '0'),
-           'Vehiculo prueba ' || i, 10000 + i * 100, 100 + i
+           'Vehiculo prueba ' || i
     FROM generate_series(1, 30) i
     ON CONFLICT (matricula) DO NOTHING;
 
     -- 30 ubicaciones
-    INSERT INTO ubicaciones (rack, modulo, nivel, capacidad_peso_kg, capacidad_volumen_m3, es_cuarentena)
-    SELECT 'PAG', i, 1, 5000, 500, FALSE
+    INSERT INTO ubicaciones (rack, modulo, nivel, es_cuarentena)
+    SELECT 'PAG', i, 1, FALSE
     FROM generate_series(1, 30) i
     ON CONFLICT (codigo_ubicacion) DO NOTHING;
 
     -- 30 ingresos (fechas dentro del mes actual para que aparezcan en el reporte por defecto)
+    WITH base AS (
+        SELECT
+            (SELECT id FROM entidades WHERE ruc_ci = 'PAG-RUC-001') AS proveedor_id,
+            (SELECT id FROM entidades WHERE ruc_ci = 'PAG-RUC-002') AS empresa_transporte_id,
+            (SELECT id FROM entidades WHERE ruc_ci = 'PAG-RUC-003') AS chofer_id,
+            (SELECT id FROM vehiculos WHERE matricula = 'PAG-001') AS vehiculo_id,
+            v_usuario AS usuario_ingreso_id
+    )
     INSERT INTO ingresos (
         proveedor_id, empresa_transporte_id, chofer_id, vehiculo_id,
         nro_factura, nro_remision, usuario_ingreso_id, fecha_ingreso

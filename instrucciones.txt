@@ -1,43 +1,37 @@
-En miniWMS (React + Vite en frontend, FastAPI + SQLAlchemy + PostgreSQL en backend), haz dos cambios. Antes de modificar nada, léete los archivos relacionados y muéstrame un plan corto.
+En miniWMS, aplica a la pantalla de Egresos (/egresos), sección "2. Detalle de ítems a despachar", exactamente la misma grilla tipo Excel que ya implementaste en Ingresos. Antes de modificar nada, léete el componente nuevo de Ingresos (IngresoItemsTable.jsx) y el actual de Egresos (EgresoItemsTable.jsx) y muéstrame un plan corto.
 
-PARTE 1: Quitar "Lote" de todo el sistema
-- Busca "lote" (y variantes: lot, batch) en frontend, backend, modelos, schemas, servicios, reportes, kardex, stock, seeds y SQL.
-- ANTES de borrar, avísame si el stock, el kardex o los egresos dependen del lote para agrupar, descontar o validar existencias (por ejemplo, stock por lote o FIFO por lote). Si es así, propón cómo adaptarlo y espera mi confirmación.
-- Elimina la columna de la base de datos con una migración nueva en backend/migrations/ (con su archivo _down), siguiendo el formato de las existentes. Actualiza modelos, schemas, servicios, consultas, UI y seeds.
+Objetivo: máxima reutilización. Si es razonable, extrae la grilla a un componente compartido (por ejemplo components/ui/ItemsGrid.jsx o similar) que usen Ingresos y Egresos, en vez de duplicar código. Que Ingresos siga funcionando igual después del refactor.
 
-PARTE 2: Rehacer "2. Detalle de ítems a ingresar" como grilla tipo Excel
-Reemplaza el formulario actual (campo de producto + lote + cantidad + botón "Agregar ítem") por una grilla editable en IngresoItemsTable.jsx.
-
-Columnas:
+Columnas (mismas que Ingresos):
 1. Código (editable)
 2. Cantidad (editable, entero > 0)
-3. Descripción (solo lectura, se autocompleta)
-4. Volumen (m³) (solo lectura, calculado: volumen unitario × cantidad)
-5. Peso (kg) (solo lectura, calculado: peso unitario × cantidad)
-6. Papelera: botón con ícono Trash2 de lucide-react para borrar esa fila
+3. Descripción (solo lectura, autocompletada)
+4. Volumen (m³) (solo lectura, unitario × cantidad)
+5. Peso (kg) (solo lectura, unitario × cantidad)
+6. Papelera (Trash2 de lucide-react) para borrar la fila
 
-Filas de la grilla:
-- La grilla arranca siempre con 10 filas vacías visibles.
-- Debajo de la grilla, un botón "+ Añadir filas" con un campo numérico al lado (valor por defecto 10, mínimo 1, máximo 500) para agregar esa cantidad de filas vacías al final.
-- Si se pegan más códigos que filas libres, la grilla crece automáticamente para alojarlos todos.
-- Las filas vacías no se validan ni se guardan: solo cuentan las filas con código.
-- Al borrar una fila con la papelera, si quedan menos de 10 filas, se repone una vacía para mantener el mínimo de 10.
+Comportamiento (idéntico a Ingresos):
+- 10 filas vacías por defecto, botón "+ Añadir filas" con campo numérico (por defecto 10, mínimo 1, máximo 500).
+- Enter en Código busca el producto y pasa a Cantidad; Enter en Cantidad pasa a la fila siguiente.
+- Pegar desde Excel (Código y Cantidad por tabulación, o solo códigos con cantidad 1), hasta 500 filas, resueltas con UNA sola llamada al backend. El pegado empieza en la fila del cursor.
+- Códigos repetidos suman cantidades en una sola fila.
+- Totales de cantidad, volumen y peso al pie.
+- Mantén las reglas actuales de Egresos: la grilla se habilita según lo que ya exige hoy (por ejemplo, cliente seleccionado) y todas las validaciones existentes del guardado.
 
-Comportamiento:
-- Escribir un código y presionar Enter: busca el producto, completa Descripción, Volumen y Peso, y mueve el foco a Cantidad. Enter en Cantidad pasa a la fila siguiente; en la última fila, agrega filas nuevas si hace falta.
-- Pegar desde Excel: al pegar (Ctrl+V) texto con filas separadas por salto de línea y columnas por tabulación, el pegado empieza en la fila donde está el cursor y rellena hacia abajo, usando primero las filas vacías existentes. Crea una fila por cada línea con Código y Cantidad. También debe funcionar si se pega solo una columna de códigos (la cantidad queda en 1). Admite hasta 500 filas y resuelve todas las descripciones automáticamente con UNA sola llamada al backend, no una por código.
-- Si el mismo código se repite, suma las cantidades en una sola fila.
-- Mantén la regla actual: la grilla se habilita solo cuando hay proveedor seleccionado, y si los productos están asociados al proveedor, valida contra ese proveedor.
-
-Validaciones y avisos:
-- Si un código no existe, o está inactivo, o no corresponde al proveedor: marca esa fila en rojo suave, muestra el mensaje en la fila ("Código no encontrado") y muestra un Alert resumen arriba de la grilla tipo "3 códigos no válidos: X, Y, Z". Esas filas no se pueden guardar: el botón "Guardar recepción" debe quedar bloqueado o ignorarlas con aviso claro.
-- Para el caso "no hay existencia": en ingresos no aplica validar stock. Solo valida que el producto exista y esté activo.
-- Cantidad vacía o 0 en una fila con código válido: error visible.
+Diferencia clave con Ingresos: en Egresos SÍ aplica validar existencia.
+- Si un código no existe o está inactivo: fila en rojo suave con "Código no encontrado".
+- Si el código existe pero no hay stock disponible: fila en rojo suave con "Sin existencia".
+- Si la cantidad pedida supera el stock disponible: fila en rojo suave con "Stock insuficiente (disponible: X)".
+- Si hay códigos repetidos, valida contra la suma total de cantidades.
+- Muestra un Alert resumen arriba de la grilla, por ejemplo: "2 códigos no existen: X, Y. 1 sin existencia: Z. 1 con stock insuficiente: W".
+- Las filas con error no se pueden guardar: el botón de guardar queda bloqueado o ignora esas filas con un aviso claro.
+- El stock en cuarentena SÍ cuenta como disponible para despachar. Calcula el stock disponible sumando todo el stock del producto, incluyendo el que está en ubicaciones de cuarentena. Revisa cómo lo calcula hoy el servicio de egresos y, si actualmente excluye la cuarentena, cámbialo para que la incluya. Usa la misma regla en el endpoint de validación, en la validación visual y en el guardado, y verifica que no haya otros lugares (reportes, kardex, stock resumido) que contradigan esa regla para egresos. Si existe otra regla de disponibilidad (por ejemplo, stock ya reservado en otro egreso pendiente), avísame antes de cambiarla.
 
 Backend:
-- Crea un endpoint que reciba una lista de códigos y devuelva, para cada uno, descripción, volumen unitario, peso unitario y un campo que indique si fue encontrado. Reutiliza el router de maestros y las convenciones existentes.
-- El guardado de la recepción debe seguir funcionando con el nuevo formato de ítems (producto + cantidad, sin lote).
+- Crea un endpoint que reciba una lista de códigos y devuelva, por cada uno: encontrado (sí/no), descripción, volumen unitario, peso unitario y stock disponible. Reutiliza el endpoint de Ingresos si ya existe, ampliándolo con el stock disponible de forma opcional (por ejemplo un parámetro para pedirlo), en vez de duplicarlo.
+- El guardado del egreso debe volver a validar existencia en el servidor (no confiar solo en el frontend) y rechazar con mensaje claro si algo no cumple.
+- El guardado debe seguir funcionando con el formato de ítems (producto + cantidad, sin lote).
 
-Estilo: usa los colores y componentes existentes (ui/), sin inventar colores. La grilla debe verse parecida a una hoja de cálculo: bordes finos, filas compactas, navegación con teclado.
+Estilo: usa los colores y componentes existentes (ui/), sin inventar colores. Misma apariencia que la grilla de Ingresos.
 
-Al final: verifica que compile, que no queden referencias a "lote" y que pueda crear y listar un ingreso pegando 10 códigos con cantidades desde Excel.
+Al final: verifica que compile, que Ingresos siga funcionando igual, que no queden referencias a "lote" y que pueda crear un egreso pegando 10 códigos con cantidades desde Excel, incluyendo casos de código inexistente, sin existencia y stock insuficiente.
