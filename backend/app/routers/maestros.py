@@ -14,6 +14,7 @@ from app.schemas.schemas import (
     Page,
 )
 from app.core.security import get_current_user
+from app.services import inventario_service
 
 router = APIRouter(prefix="/maestros", tags=["Maestros y Configuración"])
 
@@ -258,12 +259,17 @@ def resolver_codigos(
         .all()
     )
     por_codigo = {(p.codigo or "").strip().lower(): p for p in productos}
+    stocks = {}
+    if lookup_data.incluir_stock:
+        stocks = inventario_service.stock_disponible_por_producto(
+            db, [p.id for p in productos]
+        )
 
     resultado = []
     for codigo in normalizados:
         producto = por_codigo.get(codigo.lower())
         if producto:
-            resultado.append({
+            item = {
                 "codigo": codigo,
                 "encontrado": True,
                 "producto_id": producto.id,
@@ -271,7 +277,10 @@ def resolver_codigos(
                 "volumen_m3": float(producto.volumen_m3) if producto.volumen_m3 is not None else 0.0,
                 "peso_kg": float(producto.peso_kg) if producto.peso_kg is not None else 0.0,
                 "proveedor_id": producto.proveedor_id,
-            })
+            }
+            if lookup_data.incluir_stock:
+                item["stock_disponible"] = stocks.get(producto.id, 0)
+            resultado.append(item)
         else:
             resultado.append({"codigo": codigo, "encontrado": False})
 

@@ -3,13 +3,13 @@ from sqlalchemy import func, select
 from fastapi import HTTPException, status
 from app.models.models import PedidoEgreso, PedidoEgresoDetalle, PedidoEgresoAsignacion, Inventario, Producto, Ubicacion, Usuario, Vehiculo, Entidad
 from app.schemas.schemas import PedidoEgresoCreate, PedidoEgresoUpdate
+from app.services.inventario_service import stock_disponible_por_producto
 import traceback
 from datetime import datetime, time
 
 
 def obtener_stock_disponible(producto_id: int, db: Session) -> int:
-    stock_total = db.query(func.coalesce(func.sum(Inventario.cantidad), 0)).filter(Inventario.producto_id == producto_id).scalar()
-    return int(stock_total)
+    return stock_disponible_por_producto(db, [producto_id]).get(producto_id, 0)
 
 
 def descontar_inventario(producto_id: int, cantidad: int, detalle, db: Session):
@@ -68,24 +68,48 @@ def devolver_inventario(detalle, db: Session, cantidad: int = None):
 
 
 def validar_y_calcular_detalles(detalles_data, db: Session):
-    detalles_procesados = []
+    cantidades_por_producto = {}
     for item in detalles_data:
-        prod = db.query(Producto).filter(Producto.id == item.producto_id).first()
+        cantidades_por_producto[item.producto_id] = (
+            cantidades_por_producto.get(item.producto_id, 0) + item.cantidad
+        )
+
+    producto_ids = list(cantidades_por_producto.keys())
+    productos = {
+        prod.id: prod
+        for prod in db.query(Producto).filter(Producto.id.in_(producto_ids)).all()
+    }
+    stocks = stock_disponible_por_producto(db, producto_ids)
+
+    for producto_id, cantidad_total in cantidades_por_producto.items():
+        prod = productos.get(producto_id)
         if not prod:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Producto ID {item.producto_id} no encontrado."
+                detail=f"Código no encontrado para el producto ID {producto_id}."
             )
 
-        stock_actual = obtener_stock_disponible(item.producto_id, db)
-        if item.cantidad > stock_actual:
+        stock_actual = stocks.get(producto_id, 0)
+        if cantidad_total > stock_actual:
+            if stock_actual <= 0:
+                detail = (
+                    f"Sin existencia para el producto '{prod.codigo} - {prod.descripcion}'."
+                )
+            else:
+                detail = (
+                    f"Stock insuficiente para el producto '{prod.codigo} - {prod.descripcion}'. "
+                    f"Solicitado: {cantidad_total}, Disponible: {stock_actual}."
+                )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Stock insuficiente para el producto '{prod.codigo} - {prod.descripcion}'. Solicitado: {item.cantidad}, Disponible en Inventario: {stock_actual}."
+                detail=detail
             )
 
+    detalles_procesados = []
+    for item in detalles_data:
+        prod = productos[item.producto_id]
         vol_total = prod.volumen_m3 * item.cantidad
-        peso_total = round(float(prod.peso_kg) * item.cantidad, 2)
+        peso_total = round(float(prod.peso_kg or 0) * item.cantidad, 2)
 
         detalles_procesados.append({
             "producto_id": item.producto_id,

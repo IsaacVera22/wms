@@ -2,6 +2,20 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 from app.models.models import Inventario, Producto, Ubicacion, Entidad
 
+def stock_disponible_por_producto(db: Session, producto_ids):
+    """Stock disponible por producto: suma todo el inventario (cuarentena incluida)."""
+    ids = sorted({int(pid) for pid in (producto_ids or []) if pid is not None})
+    if not ids:
+        return {}
+    filas = (
+        db.query(Inventario.producto_id, func.coalesce(func.sum(Inventario.cantidad), 0))
+        .filter(Inventario.producto_id.in_(ids))
+        .group_by(Inventario.producto_id)
+        .all()
+    )
+    return {producto_id: int(total) for producto_id, total in filas}
+
+
 def _filtrar(q, busqueda):
     if busqueda and busqueda.strip():
         termino = busqueda.strip()

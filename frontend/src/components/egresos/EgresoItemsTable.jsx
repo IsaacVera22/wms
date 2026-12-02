@@ -1,139 +1,179 @@
-import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import { Section } from '../ui/Section';
-import { Field, Input } from '../ui/Field';
-import { Button } from '../ui/Button';
+import { useCallback, useMemo } from 'react';
 import { Badge } from '../ui/Badge';
-import { DataTable } from '../ui/DataTable';
-import SearchBar from '../ui/SearchBar';
+import ItemsGrid from '../ui/ItemsGrid';
+import { aNumero, cantidadValida, normalizarCodigo } from '../ui/itemsGridUtils';
+import api from '../../api/axios';
 
+const formatearLista = (valores) => {
+    const lista = valores.slice(0, 10).join(', ');
+    return valores.length > 10 ? `${lista}…` : lista;
+};
 
-export default function EgresoItemsTable({ productos, detalles, setDetalles }) {
-    const [nuevoItem, setNuevoItem] = useState({ codigo: '', cantidad: 1 });
-
-    const handleKeyDown = (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            const productoEncontrado = productos.find(
-                p => p.codigo.toLowerCase() === nuevoItem.codigo.trim().toLowerCase()
-            );
-            if (productoEncontrado) {
-                setNuevoItem(prev => ({ ...prev, codigo: productoEncontrado.codigo }));
-            } else {
-                alert('Producto no encontrado.');
-            }
+export default function EgresoItemsTable({
+    consignatarioId,
+    setDetalles,
+    onValidChange,
+    initialDetalles = [],
+    resetKey = 'nuevo',
+    stockReservado = {},
+}) {
+    const resolverCodigos = useCallback(async (codigos) => {
+        const unicos = [];
+        const vistos = new Set();
+        for (const codigo of codigos) {
+            const valor = (codigo || '').trim();
+            if (!valor) continue;
+            const clave = normalizarCodigo(valor);
+            if (vistos.has(clave)) continue;
+            vistos.add(clave);
+            unicos.push(valor);
         }
-    };
+        if (unicos.length === 0) return new Map();
 
-    const handleAgregar = (e) => {
-        e?.preventDefault();
-        const productoInfo = productos.find(p => p.codigo.toLowerCase() === nuevoItem.codigo.trim().toLowerCase());
-
-        if (!productoInfo) {
-            alert("Debes seleccionar un producto válido primero.");
-            return;
+        const res = await api.post('/maestros/productos/resolver', {
+            codigos: unicos,
+            incluir_stock: true,
+        });
+        const mapa = new Map();
+        for (const item of res.data || []) {
+            mapa.set(normalizarCodigo(item.codigo), item);
         }
-        if (Number(nuevoItem.cantidad) <= 0) {
-            alert("La cantidad debe ser mayor a 0.");
-            return;
+        return mapa;
+    }, []);
+
+    const aplicarResultado = useCallback((fila, item) => {
+        if (!item || !item.encontrado) {
+            return { ...fila, producto: null, estado: 'invalido', error: 'Código no encontrado' };
         }
-
-        const volUnitario = Number(productoInfo.volumen_m3);
-        const pesoUnitario = Number(productoInfo.peso_kg) || 0;
-
-        const nuevoDetalle = {
-            producto_id: productoInfo.id,
-            codigo: productoInfo.codigo,
-            descripcion: productoInfo.descripcion,
-            cantidad: Number(nuevoItem.cantidad),
-            volumen_total_m3: parseFloat((volUnitario * nuevoItem.cantidad).toFixed(6)),
-            peso_total_kg: parseFloat((pesoUnitario * nuevoItem.cantidad).toFixed(2))
+        return {
+            ...fila,
+            codigo: item.codigo,
+            producto: {
+                id: item.producto_id,
+                codigo: item.codigo,
+                descripcion: item.descripcion,
+                volumen_m3: Number(item.volumen_m3) || 0,
+                peso_kg: Number(item.peso_kg) || 0,
+                proveedor_id: item.proveedor_id,
+                stock_disponible: aNumero(item.stock_disponible),
+            },
+            estado: 'ok',
+            error: '',
         };
+    }, []);
 
-        setDetalles([...detalles, nuevoDetalle]);
-        setNuevoItem({ codigo: '', cantidad: 1 });
-    };
+    const evaluarStock = useCallback((fila, filas) => {
+        if (!fila.producto) return { disponible: 0, solicitado: 0 };
+        const productoId = fila.producto.id;
+        const disponible =
+            aNumero(fila.producto.stock_disponible) + aNumero(stockReservado?.[productoId]);
+        const solicitado = filas.reduce((acc, otra) => (
+            otra.producto && String(otra.producto.id) === String(productoId)
+                ? acc + aNumero(otra.cantidad)
+                : acc
+        ), 0);
+        return { disponible, solicitado };
+    }, [stockReservado]);
 
-    const handleEliminar = (index) => {
-        setDetalles(detalles.filter((_, i) => i !== index));
-    };
+    const errorFila = useCallback((fila, filas) => {
+        if (fila.estado === 'invalido') return fila.error || 'Código no encontrado';
+        if (fila.estado === 'pending') return 'Presiona Enter para validar';
+        if (fila.estado !== 'ok' || !fila.producto) return '';
+        if (!cantidadValida(fila.cantidad)) return 'Cantidad vacía o 0';
 
-    const granTotalM3 = detalles.reduce((acc, curr) => acc + curr.volumen_total_m3, 0).toFixed(6);
-    const granTotalKg = detalles.reduce((acc, curr) => acc + curr.peso_total_kg, 0).toFixed(2);
-    const granTotalCant = detalles.reduce((acc, curr) => acc + curr.cantidad, 0);
+        const { disponible, solicitado } = evaluarStock(fila, filas);
+        if (disponible <= 0) return 'Sin existencia';
+        if (solicitado > disponible) return `Stock insuficiente (disponible: ${disponible})`;
+        return '';
+    }, [evaluarStock]);
 
-    const columns = [
-        { key: 'codigo', header: 'Código', render: (d) => <span className="font-mono font-medium">{d.codigo}</span> },
-        { key: 'descripcion', header: 'Descripción' },
-        { key: 'cantidad', header: 'Cant.', align: 'right', render: (d) => <span className="font-medium">{d.cantidad}</span> },
-        { key: 'volumen', header: 'Volumen (m³)', align: 'right', render: (d) => Number(d.volumen_total_m3).toFixed(6) },
-        { key: 'peso', header: 'Peso (kg)', align: 'right', render: (d) => Number(d.peso_total_kg).toFixed(2) },
-        {
-            key: 'accion',
-            header: 'Acción',
-            align: 'center',
-            render: (_, i) => (
-                <button
-                    type="button"
-                    onClick={() => handleEliminar(i)}
-                    className="p-1 text-muted hover:text-danger transition-colors"
-                >
-                    <Trash2 className="w-4 h-4" />
-                </button>
-            ),
-        },
-    ];
+    const generarAlertas = useCallback(({ filas, resumen }) => {
+        const noExisten = [];
+        const sinExistencia = [];
+        const insuficientes = [];
+
+        for (const fila of filas) {
+            const codigo = (fila.codigo || '').trim();
+            if (!codigo) continue;
+
+            if (fila.estado === 'invalido') {
+                noExisten.push(codigo);
+                continue;
+            }
+            if (fila.estado !== 'ok' || !fila.producto) continue;
+            if (!cantidadValida(fila.cantidad)) continue;
+
+            const { disponible, solicitado } = evaluarStock(fila, filas);
+            if (disponible <= 0) sinExistencia.push(codigo);
+            else if (solicitado > disponible) insuficientes.push(`${codigo} (disponible: ${disponible})`);
+        }
+
+        const mensajes = [];
+        if (noExisten.length > 0) {
+            mensajes.push(
+                `${noExisten.length} ${noExisten.length === 1 ? 'código no existe' : 'códigos no existen'}: ${formatearLista(noExisten)}`
+            );
+        }
+        if (sinExistencia.length > 0) {
+            mensajes.push(`${sinExistencia.length} sin existencia: ${formatearLista(sinExistencia)}`);
+        }
+        if (insuficientes.length > 0) {
+            mensajes.push(`${insuficientes.length} con stock insuficiente: ${formatearLista(insuficientes)}`);
+        }
+        if (resumen.cantidadErronea.length > 0) {
+            mensajes.push(
+                `${resumen.cantidadErronea.length} ${resumen.cantidadErronea.length === 1 ? 'fila tiene' : 'filas tienen'} cantidad vacía o 0`
+            );
+        }
+        if (resumen.pendientes.length > 0) {
+            mensajes.push(
+                `${resumen.pendientes.length} ${resumen.pendientes.length === 1 ? 'código está' : 'códigos están'} sin validar (presiona Enter)`
+            );
+        }
+
+        return mensajes;
+    }, [evaluarStock]);
+
+    const initialRows = useMemo(() => (initialDetalles || []).map((detalle) => ({
+        codigo: detalle.codigo || '',
+        cantidad: detalle.cantidad ?? '',
+        producto: detalle.producto_id
+            ? {
+                id: detalle.producto_id,
+                codigo: detalle.codigo,
+                descripcion: detalle.descripcion,
+                volumen_m3: Number(detalle.volumen_m3) || 0,
+                peso_kg: Number(detalle.peso_kg) || 0,
+                stock_disponible: detalle.stock_disponible ?? null,
+            }
+            : null,
+    })), [initialDetalles]);
+
+    const filaParaTotales = useCallback(
+        (fila) => fila.estado === 'ok' && Boolean(fila.producto) && cantidadValida(fila.cantidad),
+        []
+    );
 
     return (
-        <Section title="2. Detalle de ítems a despachar" aside={<Badge variant="info">Salida de depósito</Badge>}>
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 bg-surface-alt rounded-control">
-                
-                <Field label="Producto (Código)" className="md:col-span-7">
-                    <SearchBar
-                        value={nuevoItem.codigo}
-                        onChange={(e) => setNuevoItem({ ...nuevoItem, codigo: e.target.value })}
-                        onEnter={handleKeyDown}
-                        onClear={() => setNuevoItem(prev => ({ ...prev, codigo: '' }))}
-                        placeholder="Escribe el código y presiona Enter"
-                        tooltip="Buscar producto"
-                    />
-                </Field>
-
-                <Field label="Cantidad" className="md:col-span-2">
-                    <Input
-                        type="number"
-                        min="1"
-                        value={nuevoItem.cantidad}
-                        onChange={(e) => setNuevoItem({ ...nuevoItem, cantidad: e.target.value })}
-                    />
-                </Field>
-
-                <div className="md:col-span-3 flex items-end">
-                    <Button onClick={handleAgregar} className="w-full">
-                        <Plus className="w-4 h-4" />
-                        Agregar ítem
-                    </Button>
-                </div>
-            </div>
-
-            <DataTable
-                flat
-                columns={columns}
-                rows={detalles}
-                emptyText="No hay productos agregados al pedido de egreso."
-                footer={
-                    detalles.length > 0 && (
-                        <tr>
-                            <td colSpan={2} className="px-4 py-3 text-right">Totales</td>
-                            <td className="px-4 py-3 text-right">{granTotalCant}</td>
-                            <td className="px-4 py-3 text-right">{granTotalM3} m³</td>
-                            <td className="px-4 py-3 text-right">{granTotalKg} kg</td>
-                            <td />
-                        </tr>
-                    )
-                }
-            />
-
-        </Section>
+        <ItemsGrid
+            enabled={Boolean(consignatarioId)}
+            disabledMessage={
+                <>
+                    Selecciona un <strong>consignatario</strong> en los datos generales para habilitar la carga de productos.
+                </>
+            }
+            resetKey={resetKey}
+            title="2. Detalle de ítems a despachar"
+            aside={<Badge variant="info">Salida de depósito</Badge>}
+            resolverCodigos={resolverCodigos}
+            aplicarResultado={aplicarResultado}
+            errorFila={errorFila}
+            generarAlertas={generarAlertas}
+            filaParaTotales={filaParaTotales}
+            initialRows={initialRows}
+            requiereStock
+            onDetallesChange={setDetalles}
+            onValidChange={onValidChange}
+        />
     );
 }

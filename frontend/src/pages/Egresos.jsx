@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { LogOut, Save, RefreshCw, ListFilter, Plus, CheckCircle, Truck, Clock, Pencil, Trash2, Search } from 'lucide-react';
 import { usePaginatedList } from '../hooks/usePaginatedList';
@@ -61,7 +61,6 @@ export default function Egresos() {
 
     const [entidades, setEntidades] = useState([]);
     const [vehiculos, setVehiculos] = useState([]);
-    const [productos, setProductos] = useState([]);
 
     const [pedidoAValidar, setPedidoAValidar] = useState(null);
 
@@ -69,20 +68,20 @@ export default function Egresos() {
     const [pedidoEditando, setPedidoEditando] = useState(null);
 
     const [detalles, setDetalles] = useState([]);
+    const [detallesIniciales, setDetallesIniciales] = useState([]);
+    const [itemsValidos, setItemsValidos] = useState(false);
 
     const cargarMaestros = async () => {
         try {
-        const [resEnt, resVeh, resProd] = await Promise.allSettled([
+        const [resEnt, resVeh] = await Promise.allSettled([
             api.get('/maestros/entidades', { params: { solo_activas: true, page_size: 20 } }),
             api.get('/maestros/vehiculos', { params: { page_size: 20 } }),
-            api.get('/maestros/productos', { params: { solo_con_stock: true } }).catch(() => api.get('/maestros/productos'))
         ]);
         const unwrap = (res) => Array.isArray(res?.data) ? res.data : (res?.data?.items || []);
         if (resEnt.status === 'fulfilled') setEntidades(unwrap(resEnt.value));
         if (resVeh.status === 'fulfilled') setVehiculos(unwrap(resVeh.value));
-        if (resProd.status === 'fulfilled') setProductos(unwrap(resProd.value));
-        if (resEnt.status === 'rejected' || resVeh.status === 'rejected' || resProd.status === 'rejected') {
-            console.error("Error al cargar maestros:", resEnt.reason || resVeh.reason || resProd.reason);
+        if (resEnt.status === 'rejected' || resVeh.status === 'rejected') {
+            console.error("Error al cargar maestros:", resEnt.reason || resVeh.reason);
         }
         } catch (err) {
             console.error("Error al cargar maestros:", err);
@@ -108,6 +107,8 @@ export default function Egresos() {
     const resetForm = () => {
         setFormData(FORM_VACIO);
         setDetalles([]);
+        setDetallesIniciales([]);
+        setItemsValidos(false);
         setPedidoEditando(null);
     };
 
@@ -121,14 +122,22 @@ export default function Egresos() {
             nro_remision: p.nro_remision,
             fecha_despacho_requerida: p.fecha_despacho_requerida
         });
-        setDetalles(p.detalles.map(d => ({
-            producto_id: d.producto_id,
-            codigo: d.producto?.codigo,
-            descripcion: d.producto?.descripcion,
-            cantidad: d.cantidad,
-            volumen_total_m3: d.volumen_total_m3,
-            peso_total_kg: d.peso_total_kg
-        })));
+        const detallesPedido = p.detalles.map(d => {
+            const cantidad = Number(d.cantidad) || 0;
+            return {
+                producto_id: d.producto_id,
+                codigo: d.producto?.codigo,
+                descripcion: d.producto?.descripcion,
+                cantidad: d.cantidad,
+                volumen_m3: cantidad ? Number(d.volumen_total_m3) / cantidad : 0,
+                peso_kg: cantidad ? Number(d.peso_total_kg) / cantidad : 0,
+                volumen_total_m3: d.volumen_total_m3,
+                peso_total_kg: d.peso_total_kg
+            };
+        });
+        setDetalles(detallesPedido);
+        setDetallesIniciales(detallesPedido);
+        setItemsValidos(false);
         setPedidoEditando(p);
         setVista('crear');
     };
@@ -149,6 +158,10 @@ export default function Egresos() {
 
         if (detalles.length === 0) {
             alert("Debes agregar al menos un producto al detalle del egreso.");
+            return;
+        }
+        if (!itemsValidos) {
+            alert("Corrige los códigos, cantidades o existencias marcados antes de guardar.");
             return;
         }
 
@@ -207,6 +220,15 @@ export default function Egresos() {
             alert(mensajeError(err, "Error al entregar el pedido."));
         }
     };
+
+    const egresoResetKey = pedidoEditando ? `pedido-${pedidoEditando.id}` : 'nuevo';
+    const egresoStockReservado = useMemo(() => {
+        if (!pedidoEditando) return {};
+        return pedidoEditando.detalles.reduce((acc, d) => {
+            acc[d.producto_id] = (acc[d.producto_id] || 0) + Number(d.cantidad);
+            return acc;
+        }, {});
+    }, [pedidoEditando]);
 
     const columns = [
         { key: 'id', header: '# Reg.', render: (p) => <span className="font-medium">#{p.id}</span> },
@@ -309,7 +331,7 @@ export default function Egresos() {
                                     <ListFilter className="w-4 h-4" />
                                     Ver listado
                                 </Button>
-                                <Button type="submit" form="egreso-form" variant="primary" disabled={loading}>
+                                <Button type="submit" form="egreso-form" variant="primary" disabled={loading || !itemsValidos}>
                                     {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                                     {pedidoEditando ? `Actualizar pedido #${pedidoEditando.id}` : 'Guardar pedido'}
                                 </Button>
@@ -329,9 +351,12 @@ export default function Egresos() {
                     />
 
                     <EgresoItemsTable
-                        productos={productos}
-                        detalles={detalles}
+                        consignatarioId={formData.consignatario_id}
                         setDetalles={setDetalles}
+                        onValidChange={setItemsValidos}
+                        initialDetalles={pedidoEditando ? detallesIniciales : []}
+                        resetKey={egresoResetKey}
+                        stockReservado={egresoStockReservado}
                     />
                 </form>
             ) : (

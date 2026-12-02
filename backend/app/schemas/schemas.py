@@ -137,6 +137,7 @@ class ProductoOut(ProductoBase):
 
 class ProductosLookupRequest(BaseModel):
     codigos: List[str] = Field(..., min_length=1, max_length=500)
+    incluir_stock: bool = False
 
 class ProductoLookupItem(BaseModel):
     codigo: str
@@ -146,6 +147,7 @@ class ProductoLookupItem(BaseModel):
     volumen_m3: Optional[float] = None
     peso_kg: Optional[float] = None
     proveedor_id: Optional[int] = None
+    stock_disponible: Optional[int] = None
 
 
 # ---------------------------------------------------------
