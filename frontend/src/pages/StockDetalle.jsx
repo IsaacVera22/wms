@@ -37,7 +37,6 @@ const columns = [
             </span>
         ),
     },
-    { key: "lote", header: "Lote" },
     { key: "ubicacion", header: "Ubicación", render: (d) => <span className="font-mono">{d.ubicacion}</span> },
     {
         key: "fecha_ingreso",
@@ -111,7 +110,7 @@ export default function StockDetalle() {
             <PageHeader
                 icon={PackageSearch}
                 title="Stock detallado"
-                description="Existencias por lote, ubicación y fecha de ingreso."
+                description="Existencias por ubicación y fecha de ingreso."
             />
 
             <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">

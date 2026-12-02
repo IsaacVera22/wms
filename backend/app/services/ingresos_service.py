@@ -52,18 +52,16 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
 
             vol_total = prod.volumen_m3 * item.cantidad
             peso_total = (float(prod.peso_kg) if prod.peso_kg else 0.0) * item.cantidad
-            lote = clean_str(item.lote)
 
-            items_procesados.append((item, prod, vol_total, peso_total, lote))
+            items_procesados.append((item, prod, vol_total, peso_total))
 
         # 4. Iterar Detalles: insertar y impactar inventario
-        for item, prod, vol_total, peso_total, lote in items_procesados:
+        for item, prod, vol_total, peso_total in items_procesados:
             # A. Insertar Detalle de Ingreso (mantiene tracking de m3 y peso)
             detalle = IngresoDetalle(
                 ingreso_id=nuevo_ingreso.id,
                 producto_id=item.producto_id,
                 cantidad=item.cantidad,
-                lote=lote,
                 volumen_total_m3=vol_total,
                 peso_total_kg=peso_total
             )
@@ -72,8 +70,7 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
             # B. Impactar en Inventario (CUARENTENA)
             stock_existente = db.query(Inventario).filter(
                 Inventario.producto_id == item.producto_id,
-                Inventario.ubicacion_id == ub_cuarentena.id,
-                Inventario.lote.is_(lote) if lote is None else Inventario.lote == lote
+                Inventario.ubicacion_id == ub_cuarentena.id
             ).first()
 
             if stock_existente:
@@ -82,7 +79,6 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
                 nuevo_stock = Inventario(
                     producto_id=item.producto_id,
                     ubicacion_id=ub_cuarentena.id,
-                    lote=lote,
                     cantidad=item.cantidad
                 )
                 db.add(nuevo_stock)
@@ -130,7 +126,6 @@ def obtener_reporte_ingresos(
             Ingreso.nro_remision,
             Producto.codigo,
             Producto.descripcion,
-            IngresoDetalle.lote,
             IngresoDetalle.cantidad,
             IngresoDetalle.volumen_total_m3,
             IngresoDetalle.peso_total_kg

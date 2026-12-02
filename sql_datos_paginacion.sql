@@ -11,7 +11,12 @@ WHERE detalle_id IN (
 DELETE FROM pedido_egreso_detalles
 WHERE pedido_egreso_id IN (SELECT id FROM pedidos_egreso WHERE nro_factura LIKE 'PAG-FAC-%');
 DELETE FROM pedidos_egreso WHERE nro_factura LIKE 'PAG-FAC-%';
-DELETE FROM inventario WHERE lote LIKE 'PAG-LOTE-%';
+DELETE FROM inventario inv
+USING productos p, ubicaciones u
+WHERE inv.producto_id = p.id
+  AND inv.ubicacion_id = u.id
+  AND p.codigo LIKE 'PAG-PROD-%'
+  AND u.rack = 'PAG';
 DELETE FROM ingreso_detalles WHERE ingreso_id IN (SELECT id FROM ingresos WHERE nro_factura LIKE 'PAG-FAC-%');
 DELETE FROM ingresos WHERE nro_factura LIKE 'PAG-FAC-%';
 DELETE FROM productos WHERE codigo LIKE 'PAG-PROD-%';
@@ -105,10 +110,9 @@ BEGIN
         SELECT 1 FROM ingresos WHERE nro_factura = 'PAG-FAC-' || lpad(i::text, 3, '0')
     );
 
-INSERT INTO ingreso_detalles (ingreso_id, producto_id, cantidad, lote, volumen_total_m3, peso_total_kg)
+INSERT INTO ingreso_detalles (ingreso_id, producto_id, cantidad, volumen_total_m3, peso_total_kg)
     SELECT ing.id, p.id,
            5 + split_part(ing.nro_factura, '-', 3)::int,
-           'PAG-LOTE-' || split_part(ing.nro_factura, '-', 3),
            p.volumen_m3 * (5 + split_part(ing.nro_factura, '-', 3)::int),
            p.peso_kg * (5 + split_part(ing.nro_factura, '-', 3)::int)
     FROM ingresos ing
@@ -151,9 +155,8 @@ INSERT INTO ingreso_detalles (ingreso_id, producto_id, cantidad, lote, volumen_t
       AND NOT EXISTS (SELECT 1 FROM pedido_egreso_detalles d WHERE d.pedido_egreso_id = pe.id);
 
     -- Inventario: 30 filas, una por producto/ubicación (para Stock y Almacenamiento)
-    INSERT INTO inventario (producto_id, ubicacion_id, lote, cantidad)
+    INSERT INTO inventario (producto_id, ubicacion_id, cantidad)
     SELECT p.id, u.id,
-           'PAG-LOTE-' || split_part(p.codigo, '-', 3),
            10 + split_part(p.codigo, '-', 3)::int
     FROM productos p
     JOIN ubicaciones u
@@ -165,7 +168,6 @@ INSERT INTO ingreso_detalles (ingreso_id, producto_id, cantidad, lote, volumen_t
           SELECT 1 FROM inventario inv
           WHERE inv.producto_id = p.id
             AND inv.ubicacion_id = u.id
-            AND inv.lote = 'PAG-LOTE-' || split_part(p.codigo, '-', 3)
       );
 END $$;
 
@@ -177,4 +179,8 @@ UNION ALL SELECT 'vehiculos', count(*) FROM vehiculos WHERE matricula LIKE 'PAG-
 UNION ALL SELECT 'ubicaciones', count(*) FROM ubicaciones WHERE codigo_ubicacion LIKE 'PAG-%'
 UNION ALL SELECT 'ingresos', count(*) FROM ingresos WHERE nro_factura LIKE 'PAG-FAC-%'
 UNION ALL SELECT 'pedidos_egreso', count(*) FROM pedidos_egreso WHERE nro_factura LIKE 'PAG-FAC-%'
-UNION ALL SELECT 'inventario', count(*) FROM inventario WHERE lote LIKE 'PAG-LOTE-%';
+UNION ALL SELECT 'inventario', count(*)
+FROM inventario inv
+JOIN productos p ON p.id = inv.producto_id
+JOIN ubicaciones u ON u.id = inv.ubicacion_id
+WHERE p.codigo LIKE 'PAG-PROD-%' AND u.rack = 'PAG';

@@ -54,7 +54,6 @@ const columns = [
         // truncate corta el texto largo con "..."; title muestra el texto completo al pasar el mouse
         render: (r) => <span className="block max-w-xs truncate" title={r.descripcion}>{r.descripcion}</span>,
     },
-    { key: 'lote', header: 'Lote', align: 'center', render: (r) => <span className="font-mono">{r.lote}</span> },
     { key: 'cantidad', header: 'Cant.', align: 'right', render: (r) => <span className="font-medium">{r.cantidad}</span> },
     { key: 'volumen', header: 'Vol (m³)', align: 'right', render: (r) => Number(r.volumen_total_m3).toFixed(6) },
     { key: 'peso', header: 'Peso (kg)', align: 'right', render: (r) => Number(r.peso_total_kg).toFixed(2) },

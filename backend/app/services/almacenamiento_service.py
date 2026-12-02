@@ -20,8 +20,7 @@ def ejecutar_transferencia_stock(
         # 1. Validar que la ubicación de origen y el stock existan
         stock_origen = db.query(Inventario).filter(
             Inventario.ubicacion_id == transferencia.ubicacion_origen_id,
-            Inventario.producto_id == transferencia.producto_id,
-            Inventario.lote == transferencia.lote
+            Inventario.producto_id == transferencia.producto_id
         ).first()
 
         if not stock_origen or stock_origen.cantidad < transferencia.cantidad:
@@ -46,8 +45,7 @@ def ejecutar_transferencia_stock(
         # 4. Operación en Ubicación de Destino: Sumar o crear registro
         stock_destino = db.query(Inventario).filter(
             Inventario.ubicacion_id == transferencia.ubicacion_destino_id,
-            Inventario.producto_id == transferencia.producto_id,
-            Inventario.lote == transferencia.lote
+            Inventario.producto_id == transferencia.producto_id
         ).first()
 
         if stock_destino:
@@ -56,7 +54,6 @@ def ejecutar_transferencia_stock(
             nuevo_stock_destino = Inventario(
                 producto_id=transferencia.producto_id,
                 ubicacion_id=transferencia.ubicacion_destino_id,
-                lote=transferencia.lote,
                 cantidad=transferencia.cantidad
             )
             db.add(nuevo_stock_destino)

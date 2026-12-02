@@ -1,34 +1,43 @@
-En miniWMS, elimina por completo de TODO el sistema (frontend, backend y base de datos) estos conceptos de la recepción de mercadería (Ingresos):
+En miniWMS (React + Vite en frontend, FastAPI + SQLAlchemy + PostgreSQL en backend), haz dos cambios. Antes de modificar nada, léete los archivos relacionados y muéstrame un plan corto.
 
-- Modalidad de ingreso (compra local / importación)
-- Orden de compra
-- Guía de transporte
-- Despacho
-- Nro. de contenedor
+PARTE 1: Quitar "Lote" de todo el sistema
+- Busca "lote" (y variantes: lot, batch) en frontend, backend, modelos, schemas, servicios, reportes, kardex, stock, seeds y SQL.
+- ANTES de borrar, avísame si el stock, el kardex o los egresos dependen del lote para agrupar, descontar o validar existencias (por ejemplo, stock por lote o FIFO por lote). Si es así, propón cómo adaptarlo y espera mi confirmación.
+- Elimina la columna de la base de datos con una migración nueva en backend/migrations/ (con su archivo _down), siguiendo el formato de las existentes. Actualiza modelos, schemas, servicios, consultas, UI y seeds.
 
-Se mantienen solo "Nro. factura" y "Nro. de remisión" (no los toques, salvo lo indicado abajo).
+PARTE 2: Rehacer "2. Detalle de ítems a ingresar" como grilla tipo Excel
+Reemplaza el formulario actual (campo de producto + lote + cantidad + botón "Agregar ítem") por una grilla editable en IngresoItemsTable.jsx.
 
-Pasos:
+Columnas:
+1. Código (editable)
+2. Cantidad (editable, entero > 0)
+3. Descripción (solo lectura, se autocompleta)
+4. Volumen (m³) (solo lectura, calculado: volumen unitario × cantidad)
+5. Peso (kg) (solo lectura, calculado: peso unitario × cantidad)
+6. Papelera: botón con ícono Trash2 de lucide-react para borrar esa fila
 
-1. ANTES de borrar nada, busca en todo el proyecto (modelos, entidades, migraciones, DTOs, validaciones, controladores, servicios, consultas, seeds, reportes, tests) todo lo relacionado con los cinco conceptos a eliminar y muéstrame la lista: tablas y columnas afectadas, y archivos que las usan. Si alguna tabla o columna es usada por otro módulo (Stock, Reportes, Egresos, Almacenamiento), avísame antes de tocarla.
+Filas de la grilla:
+- La grilla arranca siempre con 10 filas vacías visibles.
+- Debajo de la grilla, un botón "+ Añadir filas" con un campo numérico al lado (valor por defecto 10, mínimo 1, máximo 500) para agregar esa cantidad de filas vacías al final.
+- Si se pegan más códigos que filas libres, la grilla crece automáticamente para alojarlos todos.
+- Las filas vacías no se validan ni se guardan: solo cuentan las filas con código.
+- Al borrar una fila con la papelera, si quedan menos de 10 filas, se repone una vacía para mantener el mínimo de 10.
 
-2. Frontend (/ingresos, sección "1. Datos generales de la recepción"):
-   - Quita los campos eliminados del formulario, su estado, validaciones y el envío en el guardado.
-   - Elimina la lógica que dependía de la modalidad (mostrar u ocultar campos según compra local o importación).
-   - Si "Nro. de remisión" solo se mostraba en cierta modalidad, déjalo siempre visible junto a "Nro. factura", con las mismas validaciones que tenía.
-   - Reacomoda la fila para que Nro. factura y Nro. de remisión queden juntos, sin huecos.
-   - Cambia el subtítulo "Registra la entrada de stock local o importación." por "Registra la entrada de stock."
+Comportamiento:
+- Escribir un código y presionar Enter: busca el producto, completa Descripción, Volumen y Peso, y mueve el foco a Cantidad. Enter en Cantidad pasa a la fila siguiente; en la última fila, agrega filas nuevas si hace falta.
+- Pegar desde Excel: al pegar (Ctrl+V) texto con filas separadas por salto de línea y columnas por tabulación, el pegado empieza en la fila donde está el cursor y rellena hacia abajo, usando primero las filas vacías existentes. Crea una fila por cada línea con Código y Cantidad. También debe funcionar si se pega solo una columna de códigos (la cantidad queda en 1). Admite hasta 500 filas y resuelve todas las descripciones automáticamente con UNA sola llamada al backend, no una por código.
+- Si el mismo código se repite, suma las cantidades en una sola fila.
+- Mantén la regla actual: la grilla se habilita solo cuando hay proveedor seleccionado, y si los productos están asociados al proveedor, valida contra ese proveedor.
 
-3. Backend:
-   - Quita los campos eliminados de modelos, DTOs, validaciones, endpoints, servicios y consultas.
-   - Elimina rutas o catálogos que existan solo para la modalidad de ingreso.
-   - Verifica que factura y remisión se sigan guardando y devolviendo correctamente.
+Validaciones y avisos:
+- Si un código no existe, o está inactivo, o no corresponde al proveedor: marca esa fila en rojo suave, muestra el mensaje en la fila ("Código no encontrado") y muestra un Alert resumen arriba de la grilla tipo "3 códigos no válidos: X, Y, Z". Esas filas no se pueden guardar: el botón "Guardar recepción" debe quedar bloqueado o ignorarlas con aviso claro.
+- Para el caso "no hay existencia": en ingresos no aplica validar stock. Solo valida que el producto exista y esté activo.
+- Cantidad vacía o 0 en una fila con código válido: error visible.
 
-4. Base de datos:
-   - Crea una migración nueva (no edites las anteriores) que elimine las tablas dedicadas a los conceptos eliminados y las columnas de las tablas que los referencian, incluyendo claves foráneas e índices. No toques las columnas de factura ni remisión.
-   - Escribe también la migración de reversa (down) cuando sea posible.
-   - Actualiza los seeds y los datos de prueba.
+Backend:
+- Crea un endpoint que reciba una lista de códigos y devuelva, para cada uno, descripción, volumen unitario, peso unitario y un campo que indique si fue encontrado. Reutiliza el router de maestros y las convenciones existentes.
+- El guardado de la recepción debe seguir funcionando con el nuevo formato de ítems (producto + cantidad, sin lote).
 
-5. Al final: verifica que el proyecto compile, que no queden referencias huérfanas (busca por los nombres en todo el código) y que crear y listar un ingreso siga funcionando con factura y remisión.
+Estilo: usa los colores y componentes existentes (ui/), sin inventar colores. La grilla debe verse parecida a una hoja de cálculo: bordes finos, filas compactas, navegación con teclado.
 
-No cambies colores ni estilos.
+Al final: verifica que compile, que no queden referencias a "lote" y que pueda crear y listar un ingreso pegando 10 códigos con cantidades desde Excel.

@@ -24,7 +24,7 @@ def _filtrar_inventario(query, ubicacion_id, q):
         termino = q.strip()
         query = query.filter(or_(
             Producto.codigo.icontains(termino, autoescape=True),
-            Inventario.lote.icontains(termino, autoescape=True),
+            Producto.descripcion.icontains(termino, autoescape=True),
         ))
     return query
 

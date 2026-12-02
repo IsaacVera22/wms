@@ -129,7 +129,6 @@ class IngresoDetalle(Base):
     ingreso_id = Column(Integer, ForeignKey("ingresos.id", ondelete="CASCADE"), nullable=False)
     producto_id = Column(Integer, ForeignKey("productos.id"), nullable=False)
     cantidad = Column(Integer, nullable=False)
-    lote = Column(String(50))
     volumen_total_m3 = Column(Numeric(14, 6), nullable=False)
     peso_total_kg = Column(Numeric(10, 2), nullable=False)
 
@@ -143,13 +142,12 @@ class Inventario(Base):
     id = Column(Integer, primary_key=True)
     producto_id = Column(Integer, ForeignKey("productos.id"), nullable=False)
     ubicacion_id = Column(Integer, ForeignKey("ubicaciones.id"), nullable=False)
-    lote = Column(String(50))
     cantidad = Column(Integer, nullable=False)
     fecha_ingreso = Column(DateTime, server_default=func.now())
     producto = relationship("Producto")
 
     __table_args__ = (
-        UniqueConstraint("producto_id", "ubicacion_id", "lote", name="uq_prod_ubic_lote"),
+        UniqueConstraint("producto_id", "ubicacion_id", name="uq_prod_ubic"),
         CheckConstraint("cantidad >= 0", name="chk_inventario_cantidad_positiva"),
     )
 
@@ -203,5 +201,4 @@ class PedidoEgresoAsignacion(Base):
     detalle_id = Column(Integer, ForeignKey("pedido_egreso_detalles.id", ondelete="CASCADE"), nullable=False)
     producto_id = Column(Integer, ForeignKey("productos.id"), nullable=False)
     ubicacion_id = Column(Integer, ForeignKey("ubicaciones.id"), nullable=False)
-    lote = Column(String(50))
     cantidad = Column(Integer, nullable=False)

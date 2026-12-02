@@ -148,7 +148,7 @@ export default function Almacenamiento() {
     e.preventDefault();
     const termino = origen.busqueda.trim().toLowerCase();
     if (!termino) {
-      setErrorMsg('Escribe un código o lote para buscar.');
+      setErrorMsg('Escribe un código o descripción para buscar.');
       setItemSeleccionado(null);
       setCantidad('');
       return;
@@ -162,7 +162,7 @@ export default function Almacenamiento() {
       setCantidad('');
       setErrorMsg('');
     } else {
-      setErrorMsg('No se encontró existencia con ese código o lote en la ubicación origen.');
+      setErrorMsg('No se encontró existencia con ese código o descripción en la ubicación origen.');
       setItemSeleccionado(null);
       setCantidad('');
     }
@@ -174,7 +174,7 @@ export default function Almacenamiento() {
     setSuccessMsg('');
 
     if (!itemSeleccionado) {
-      setErrorMsg('Debe seleccionar un producto/lote de origen.');
+      setErrorMsg('Debe seleccionar un producto de origen.');
       return;
     }
 
@@ -194,7 +194,6 @@ export default function Almacenamiento() {
         ubicacion_origen_id: Number(ubicacionOrigenId),
         ubicacion_destino_id: Number(ubicacionDestinoId),
         producto_id: itemSeleccionado.producto_id,
-        lote: itemSeleccionado.lote,
         cantidad: Number(cantidad)
       };
 
@@ -277,7 +276,7 @@ export default function Almacenamiento() {
               <p className="text-sm text-muted">
                 {!ubicacionOrigenId
                   ? 'Selecciona una ubicación de origen para buscar.'
-                  : 'Escribe el código o lote y presiona Enter, o usa la lupa.'}
+                  : 'Escribe el código o descripción y presiona Enter, o usa la lupa.'}
               </p>
               <Pagination
                 page={origen.pagina}
@@ -296,10 +295,6 @@ export default function Almacenamiento() {
                 <p className="flex justify-between">
                   <span className="text-muted">ID producto</span>
                   <span>{itemSeleccionado.producto_id}</span>
-                </p>
-                <p className="flex justify-between">
-                  <span className="text-muted">Lote</span>
-                  <span>{itemSeleccionado.lote}</span>
                 </p>
                 <p className="flex justify-between">
                   <span className="text-muted">Stock disponible</span>

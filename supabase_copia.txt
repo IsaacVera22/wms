@@ -109,7 +109,6 @@ CREATE TABLE ingreso_detalles (
     ingreso_id INT NOT NULL REFERENCES ingresos(id) ON DELETE CASCADE,
     producto_id INT NOT NULL REFERENCES productos(id),
     cantidad INT NOT NULL CHECK (cantidad > 0),
-    lote VARCHAR(50),
     volumen_total_m3 NUMERIC(14,6) NOT NULL,
     peso_total_kg NUMERIC(10,2) NOT NULL
 );
@@ -121,10 +120,9 @@ CREATE TABLE inventario (
     id SERIAL PRIMARY KEY,
     producto_id INT NOT NULL REFERENCES productos(id),
     ubicacion_id INT NOT NULL REFERENCES ubicaciones(id),
-    lote VARCHAR(50),
     cantidad INT NOT NULL CHECK (cantidad >= 0),
     fecha_ingreso TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_prod_ubic_lote UNIQUE (producto_id, ubicacion_id, lote)
+    CONSTRAINT uq_prod_ubic UNIQUE (producto_id, ubicacion_id)
 );
 
 CREATE INDEX idx_inventario_ubicacion_id ON inventario (ubicacion_id);
@@ -168,7 +166,6 @@ CREATE TABLE pedido_egreso_asignaciones (
         REFERENCES pedido_egreso_detalles(id) ON DELETE CASCADE,
     producto_id INTEGER NOT NULL REFERENCES productos(id),
     ubicacion_id INTEGER NOT NULL REFERENCES ubicaciones(id),
-    lote VARCHAR(50),
     cantidad INTEGER NOT NULL
 );
 

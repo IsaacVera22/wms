@@ -8,6 +8,7 @@ from app.models.models import Entidad, RolEntidad, Producto, Ubicacion, Usuario,
 from app.schemas.schemas import (
     EntidadCreate, EntidadOut,
     ProductoCreate, ProductoOut,
+    ProductosLookupRequest, ProductoLookupItem,
     UbicacionCreate, UbicacionOut,
     VehiculoCreate, VehiculoUpdate, VehiculoOut,
     Page,
@@ -227,6 +228,54 @@ def listar_productos(
     if page is None:
         return query.order_by(*orden).all()
     return _paginar(query, orden, page, page_size)
+
+
+@router.post("/productos/resolver", response_model=List[ProductoLookupItem])
+def resolver_codigos(
+    lookup_data: ProductosLookupRequest,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Resuelve una lista de codigos en una sola consulta (para pegado masivo en grillas)."""
+    normalizados = []
+    vistos = set()
+    for codigo in lookup_data.codigos:
+        valor = (codigo or "").strip()
+        if not valor:
+            continue
+        clave = valor.lower()
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        normalizados.append(valor)
+
+    if not normalizados:
+        return []
+
+    productos = (
+        db.query(Producto)
+        .filter(func.lower(Producto.codigo).in_([c.lower() for c in normalizados]))
+        .all()
+    )
+    por_codigo = {(p.codigo or "").strip().lower(): p for p in productos}
+
+    resultado = []
+    for codigo in normalizados:
+        producto = por_codigo.get(codigo.lower())
+        if producto:
+            resultado.append({
+                "codigo": codigo,
+                "encontrado": True,
+                "producto_id": producto.id,
+                "descripcion": producto.descripcion,
+                "volumen_m3": float(producto.volumen_m3) if producto.volumen_m3 is not None else 0.0,
+                "peso_kg": float(producto.peso_kg) if producto.peso_kg is not None else 0.0,
+                "proveedor_id": producto.proveedor_id,
+            })
+        else:
+            resultado.append({"codigo": codigo, "encontrado": False})
+
+    return resultado
 
 
 @router.post("/productos", response_model=ProductoOut, status_code=status.HTTP_201_CREATED)

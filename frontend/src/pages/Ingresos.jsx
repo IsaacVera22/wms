@@ -11,7 +11,7 @@ export default function Ingresos() {
 
   const [entidades, setEntidades] = useState([]);
   const [vehiculos, setVehiculos] = useState([]);
-  const [productos, setProductos] = useState([]);
+  const [itemsValidos, setItemsValidos] = useState(false);
 
   const [formData, setFormData] = useState({
     proveedor_id: '',
@@ -27,16 +27,14 @@ export default function Ingresos() {
   useEffect(() => {
     const cargarMaestros = async () => {
       try {
-        const [resEnt, resVeh, resProd] = await Promise.allSettled([
+        const [resEnt, resVeh] = await Promise.allSettled([
           api.get('/maestros/entidades', { params: { solo_activas: true } }),
           api.get('/maestros/vehiculos'),
-          api.get('/maestros/productos', { params: { solo_con_stock: true } }).catch(() => api.get('/maestros/productos')),
         ]);
         if (resEnt.status === 'fulfilled') setEntidades(resEnt.value.data);
         if (resVeh.status === 'fulfilled') setVehiculos(resVeh.value.data);
-        if (resProd.status === 'fulfilled') setProductos(resProd.value.data);
-        if (resEnt.status === 'rejected' || resVeh.status === 'rejected' || resProd.status === 'rejected') {
-          console.error('Error al cargar maestros:', resEnt.reason || resVeh.reason || resProd.reason);
+        if (resEnt.status === 'rejected' || resVeh.status === 'rejected') {
+          console.error('Error al cargar maestros:', resEnt.reason || resVeh.reason);
         }
       } catch (err) {
         console.error('Error al cargar maestros:', err);
@@ -60,13 +58,6 @@ export default function Ingresos() {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  // Productos que pertenecen al proveedor seleccionado
-  const productosDelProveedor = formData.proveedor_id
-    ? productos.filter(
-        p => String(p.proveedor_id ?? p.proveedor?.id) === String(formData.proveedor_id)
-      )
-    : [];
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -76,6 +67,10 @@ export default function Ingresos() {
     }
     if (detalles.length === 0) {
       alert('Debes agregar al menos un producto al detalle.');
+      return;
+    }
+    if (!itemsValidos) {
+      alert('Corrige los códigos o cantidades marcados antes de guardar.');
       return;
     }
 
@@ -88,7 +83,6 @@ export default function Ingresos() {
       detalles: detalles.map(d => ({
         producto_id: d.producto_id,
         cantidad: d.cantidad,
-        lote: d.lote || null,
       })),
     };
 
@@ -107,6 +101,7 @@ export default function Ingresos() {
         nro_remision: '',
       });
       setDetalles([]);
+      setItemsValidos(false);
     } catch (err) {
       console.error(err);
       alert(err.response?.data?.detail || 'Error al registrar el ingreso.');
@@ -122,7 +117,7 @@ export default function Ingresos() {
         title="Recepción de mercadería (inbound)"
         description="Registra la entrada de stock."
         actions={
-          <Button type="submit" variant="primary" disabled={loading}>
+          <Button type="submit" variant="primary" disabled={loading || !itemsValidos}>
             {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Guardar recepción
           </Button>
@@ -137,10 +132,9 @@ export default function Ingresos() {
       />
 
       <IngresoItemsTable
-        productos={productosDelProveedor}
         proveedorId={formData.proveedor_id}
-        detalles={detalles}
         setDetalles={setDetalles}
+        onValidChange={setItemsValidos}
       />
     </form>
   );

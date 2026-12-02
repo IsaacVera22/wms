@@ -53,7 +53,6 @@ def stock_detalle(db: Session, busqueda: str | None = None, page: int = 1, page_
             Producto.descripcion,
             Entidad.razon_social_nombre.label("proveedor"),
             Inventario.cantidad,
-            Inventario.lote,
             Ubicacion.codigo_ubicacion.label("ubicacion"),
             Inventario.fecha_ingreso,
             Producto.volumen_m3,   # NUEVO: volumen unitario del producto

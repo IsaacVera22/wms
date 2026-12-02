@@ -135,6 +135,18 @@ class ProductoOut(ProductoBase):
     proveedor: Optional[EntidadOut] = None
     model_config = ConfigDict(from_attributes=True)
 
+class ProductosLookupRequest(BaseModel):
+    codigos: List[str] = Field(..., min_length=1, max_length=500)
+
+class ProductoLookupItem(BaseModel):
+    codigo: str
+    encontrado: bool
+    producto_id: Optional[int] = None
+    descripcion: Optional[str] = None
+    volumen_m3: Optional[float] = None
+    peso_kg: Optional[float] = None
+    proveedor_id: Optional[int] = None
+
 
 # ---------------------------------------------------------
 # VEHÍCULOS (sin capacidad)
@@ -187,7 +199,6 @@ class UbicacionOut(UbicacionBase):
 class IngresoDetalleCreate(BaseModel):
     producto_id: int
     cantidad: int = Field(..., gt=0)
-    lote: Optional[str] = None
 
 class IngresoDetalleOut(IngresoDetalleCreate):
     id: int
@@ -227,7 +238,6 @@ class InventarioOut(BaseModel):
     id: int
     producto_id: int
     ubicacion_id: int
-    lote: Optional[str] = None
     cantidad: int
     fecha_ingreso: datetime
     producto: Optional[ProductoOut] = None
@@ -248,7 +258,6 @@ class TransferenciaStockRequest(BaseModel):
     ubicacion_origen_id: int
     ubicacion_destino_id: int
     producto_id: int
-    lote: Optional[str] = None
     cantidad: int = Field(..., gt=0)
 
 
@@ -340,7 +349,6 @@ class ReporteIngresoItemOut(BaseModel):
 
     codigo: str
     descripcion: str
-    lote: Optional[str] = None
     cantidad: int
     volumen_total_m3: float
     peso_total_kg: float
@@ -385,7 +393,6 @@ class StockDetalleOut(BaseModel):
     descripcion: str
     proveedor: str
     cantidad: int
-    lote: Optional[str] = None
     ubicacion: str
     fecha_ingreso: datetime
     volumen_m3: float

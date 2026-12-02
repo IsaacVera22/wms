@@ -35,7 +35,6 @@ def descontar_inventario(producto_id: int, cantidad: int, detalle, db: Session):
         detalle.asignaciones.append(PedidoEgresoAsignacion(
             producto_id=producto_id,
             ubicacion_id=fila.ubicacion_id,
-            lote=fila.lote,
             cantidad=tomar
         ))
         restante -= tomar
@@ -48,7 +47,7 @@ def descontar_inventario(producto_id: int, cantidad: int, detalle, db: Session):
 
 
 def devolver_inventario(detalle, db: Session, cantidad: int = None):
-    """Devuelve stock a su ubicacion y lote de origen. Sin cantidad, devuelve todo."""
+    """Devuelve stock a su ubicacion de origen. Sin cantidad, devuelve todo."""
     restante = cantidad if cantidad is not None else sum(a.cantidad for a in detalle.asignaciones)
     for a in reversed(list(detalle.asignaciones)):
         if restante <= 0:
@@ -56,13 +55,12 @@ def devolver_inventario(detalle, db: Session, cantidad: int = None):
         dev = min(a.cantidad, restante)
         fila = db.query(Inventario).filter(
             Inventario.producto_id == a.producto_id,
-            Inventario.ubicacion_id == a.ubicacion_id,
-            Inventario.lote == a.lote
+            Inventario.ubicacion_id == a.ubicacion_id
         ).with_for_update().first()
         if fila:
             fila.cantidad += dev
         else:
-            db.add(Inventario(producto_id=a.producto_id, ubicacion_id=a.ubicacion_id, lote=a.lote, cantidad=dev))
+            db.add(Inventario(producto_id=a.producto_id, ubicacion_id=a.ubicacion_id, cantidad=dev))
         a.cantidad -= dev
         restante -= dev
         if a.cantidad == 0:
