@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { User, Lock, Loader2, Zap } from 'lucide-react';
+import { User, Lock, Loader2, Package } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
@@ -37,11 +37,11 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-app-bg px-4 font-sans">
+    <div className="min-h-screen flex items-center justify-center bg-login-bg px-4 font-sans">
       <Card className="max-w-[380px] w-full p-7 space-y-6">
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center justify-center p-3 bg-primary-light rounded-container">
-            <Zap className="w-7 h-7 text-primary-text" />
+          <div className="inline-flex items-center justify-center p-3 bg-info-light rounded-container">
+            <Package className="w-7 h-7 text-logo-ray" />
           </div>
           <div className="space-y-1">
             <h1 className="logo-text text-xl">miniWMS</h1>

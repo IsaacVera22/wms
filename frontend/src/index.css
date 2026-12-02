@@ -47,6 +47,7 @@
    ============================================================ */
 @theme inline {
   --color-app-bg: var(--fondo-app);
+  --color-login-bg: var(--fondo-login);
   --color-surface: var(--superficie);
   --color-surface-alt: var(--superficie-alt);
   --color-surface-hover: var(--superficie-hover);
@@ -79,6 +80,7 @@
 
 :root {
   --fondo-app: #f5f5f5;
+  --fondo-login: #e6e7e9;
   --superficie: #ffffff;
   --superficie-alt: #f8fafc;
   --superficie-hover: #f1f5f9;

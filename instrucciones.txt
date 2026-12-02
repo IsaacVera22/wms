@@ -1,0 +1,34 @@
+En miniWMS, elimina por completo de TODO el sistema (frontend, backend y base de datos) estos conceptos de la recepción de mercadería (Ingresos):
+
+- Modalidad de ingreso (compra local / importación)
+- Orden de compra
+- Guía de transporte
+- Despacho
+- Nro. de contenedor
+
+Se mantienen solo "Nro. factura" y "Nro. de remisión" (no los toques, salvo lo indicado abajo).
+
+Pasos:
+
+1. ANTES de borrar nada, busca en todo el proyecto (modelos, entidades, migraciones, DTOs, validaciones, controladores, servicios, consultas, seeds, reportes, tests) todo lo relacionado con los cinco conceptos a eliminar y muéstrame la lista: tablas y columnas afectadas, y archivos que las usan. Si alguna tabla o columna es usada por otro módulo (Stock, Reportes, Egresos, Almacenamiento), avísame antes de tocarla.
+
+2. Frontend (/ingresos, sección "1. Datos generales de la recepción"):
+   - Quita los campos eliminados del formulario, su estado, validaciones y el envío en el guardado.
+   - Elimina la lógica que dependía de la modalidad (mostrar u ocultar campos según compra local o importación).
+   - Si "Nro. de remisión" solo se mostraba en cierta modalidad, déjalo siempre visible junto a "Nro. factura", con las mismas validaciones que tenía.
+   - Reacomoda la fila para que Nro. factura y Nro. de remisión queden juntos, sin huecos.
+   - Cambia el subtítulo "Registra la entrada de stock local o importación." por "Registra la entrada de stock."
+
+3. Backend:
+   - Quita los campos eliminados de modelos, DTOs, validaciones, endpoints, servicios y consultas.
+   - Elimina rutas o catálogos que existan solo para la modalidad de ingreso.
+   - Verifica que factura y remisión se sigan guardando y devolviendo correctamente.
+
+4. Base de datos:
+   - Crea una migración nueva (no edites las anteriores) que elimine las tablas dedicadas a los conceptos eliminados y las columnas de las tablas que los referencian, incluyendo claves foráneas e índices. No toques las columnas de factura ni remisión.
+   - Escribe también la migración de reversa (down) cuando sea posible.
+   - Actualiza los seeds y los datos de prueba.
+
+5. Al final: verifica que el proyecto compile, que no queden referencias huérfanas (busca por los nombres en todo el código) y que crear y listar un ingreso siga funcionando con factura y remisión.
+
+No cambies colores ni estilos.

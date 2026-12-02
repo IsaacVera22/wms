@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  Zap,
+  Package,
   LayoutDashboard,
   Database,
   ArrowDownLeft,
@@ -132,7 +132,7 @@ export default function Sidebar() {
       {/* Cabecera: logo + colapso */}
       <div className="h-12 flex items-center justify-between px-3 border-b border-sidebar-border bg-sidebar-header">
         <div className={`flex items-center gap-2 overflow-hidden ${collapsed ? 'w-full justify-center' : ''}`}>
-          <Zap className="w-[18px] h-[18px] text-logo-ray shrink-0" />
+          <Package className="w-[18px] h-[18px] text-logo-ray shrink-0" />
           {!collapsed && <span className="logo-text text-logo-text">miniWMS</span>}
         </div>
 
