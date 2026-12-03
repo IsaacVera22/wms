@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy import or_, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
+from pydantic import ValidationError
 from typing import List, Optional, Union
 
 from app.database import get_db
@@ -9,6 +11,7 @@ from app.schemas.schemas import (
     EntidadCreate, EntidadOut,
     ProductoCreate, ProductoOut,
     ProductosLookupRequest, ProductoLookupItem,
+    ProductoBulkRequest, ProductoBulkResponse, ProductoBulkItem, ProductoBulkRechazo,
     UbicacionCreate, UbicacionOut,
     VehiculoCreate, VehiculoUpdate, VehiculoOut,
     Page,
@@ -285,6 +288,137 @@ def resolver_codigos(
             resultado.append({"codigo": codigo, "encontrado": False})
 
     return resultado
+
+
+_CAMPOS_BULK = {
+    "codigo": "Código",
+    "descripcion": "Descripción",
+    "alto_cm": "Alto",
+    "largo_cm": "Largo",
+    "ancho_cm": "Ancho",
+    "peso_kg": "Peso",
+}
+
+
+def _motivo_validacion_bulk(exc: ValidationError) -> str:
+    """Primer error de validación en español, con el nombre del campo."""
+    error = exc.errors()[0]
+    loc = error.get("loc") or ()
+    campo = str(loc[-1]) if loc else ""
+    nombre = _CAMPOS_BULK.get(campo, campo or "Producto")
+    tipo = error.get("type")
+
+    if tipo == "missing":
+        detalle = "es obligatorio"
+    elif tipo in ("string_too_short", "too_short"):
+        detalle = "no puede estar vacío"
+    elif tipo == "string_too_long":
+        detalle = "supera los 50 caracteres"
+    elif tipo == "greater_than":
+        detalle = "debe ser mayor que 0"
+    elif tipo == "less_than":
+        detalle = "debe ser menor que 100000000"
+    elif tipo in ("float_parsing", "float_type", "int_parsing"):
+        detalle = "debe ser un número válido"
+    elif tipo == "string_type":
+        detalle = "debe ser texto"
+    elif tipo == "model_type":
+        detalle = "debe ser un objeto con los campos del producto"
+    elif tipo == "value_error":
+        detalle = (error.get("msg") or "valor inválido").replace("Value error, ", "")
+    else:
+        detalle = error.get("msg") or "valor inválido"
+
+    return f"{nombre}: {detalle}"
+
+
+@router.post("/productos/bulk", response_model=ProductoBulkResponse, status_code=status.HTTP_200_OK)
+def crear_productos_bulk(
+    bulk_data: ProductoBulkRequest,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Crea productos en lote, guardando las filas válidas y devolviendo los rechazos."""
+    validar_proveedor(bulk_data.proveedor_id, db)
+
+    rechazados: List[ProductoBulkRechazo] = []
+    validos = []
+    vistos = set()
+
+    for indice, item in enumerate(bulk_data.items, start=1):
+        codigo_enviado = ""
+        if isinstance(item, dict):
+            codigo_enviado = str(item.get("codigo") or "").strip()
+
+        try:
+            datos = ProductoBulkItem.model_validate(item)
+        except ValidationError as exc:
+            rechazados.append(ProductoBulkRechazo(
+                fila=indice,
+                codigo=codigo_enviado,
+                motivo=_motivo_validacion_bulk(exc),
+            ))
+            continue
+
+        clave = datos.codigo.strip().lower()
+        if clave in vistos:
+            rechazados.append(ProductoBulkRechazo(
+                fila=indice,
+                codigo=datos.codigo,
+                motivo="Código duplicado en el lote",
+            ))
+            continue
+        vistos.add(clave)
+        validos.append((indice, datos))
+
+    existentes = set()
+    if vistos:
+        existentes = {
+            (codigo or "").strip().lower()
+            for (codigo,) in (
+                db.query(Producto.codigo)
+                .filter(func.lower(Producto.codigo).in_(list(vistos)))
+                .all()
+            )
+        }
+
+    a_insertar = []
+    for fila, datos in validos:
+        clave = datos.codigo.strip().lower()
+        if clave in existentes:
+            rechazados.append(ProductoBulkRechazo(
+                fila=fila,
+                codigo=datos.codigo,
+                motivo="El código ya existe en el catálogo",
+            ))
+            continue
+        a_insertar.append((fila, datos))
+
+    creados = 0
+    for fila, datos in a_insertar:
+        try:
+            with db.begin_nested():
+                db.add(Producto(
+                    proveedor_id=bulk_data.proveedor_id,
+                    codigo=datos.codigo,
+                    descripcion=datos.descripcion,
+                    alto_cm=datos.alto_cm,
+                    largo_cm=datos.largo_cm,
+                    ancho_cm=datos.ancho_cm,
+                    peso_kg=datos.peso_kg,
+                ))
+        except IntegrityError:
+            rechazados.append(ProductoBulkRechazo(
+                fila=fila,
+                codigo=datos.codigo,
+                motivo="El código ya existe en el catálogo",
+            ))
+            continue
+        creados += 1
+
+    db.commit()
+    rechazados.sort(key=lambda r: r.fila)
+    return ProductoBulkResponse(creados=creados, rechazados=rechazados)
 
 
 @router.post("/productos", response_model=ProductoOut, status_code=status.HTTP_201_CREATED)

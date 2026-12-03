@@ -38,7 +38,9 @@ wms_lite/
 │   │   └── database.py
 │   ├── migrations/
 │   │   ├── 20260601_remove_ingreso_recepcion_fields.sql
-│   │   └── 20260601_remove_ingreso_recepcion_fields_down.sql
+│   │   ├── 20260601_remove_ingreso_recepcion_fields_down.sql
+│   │   ├── 20260602_remove_lote.sql
+│   │   └── 20260602_remove_lote_down.sql
 │   ├── main.py
 │   └── requirements.txt
 ├── frontend/
@@ -75,6 +77,8 @@ wms_lite/
 │   │   │   │   ├── EmptyState.jsx
 │   │   │   │   ├── Field.jsx
 │   │   │   │   ├── FilterPanel.jsx
+│   │   │   │   ├── ItemsGrid.jsx
+│   │   │   │   ├── itemsGridUtils.js
 │   │   │   │   ├── MiniBars.jsx
 │   │   │   │   ├── Modal.jsx
 │   │   │   │   ├── MultiFilter.jsx

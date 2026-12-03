@@ -1,5 +1,5 @@
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator, field_validator
-from typing import Optional, List, Literal, Generic, TypeVar
+from typing import Optional, List, Literal, Generic, TypeVar, Dict, Any
 from datetime import datetime, date
 
 # ---------------------------------------------------------
@@ -148,6 +148,35 @@ class ProductoLookupItem(BaseModel):
     peso_kg: Optional[float] = None
     proveedor_id: Optional[int] = None
     stock_disponible: Optional[int] = None
+
+class ProductoBulkItem(BaseModel):
+    codigo: str = Field(..., min_length=1, max_length=50, description="Codigo SKU del producto")
+    descripcion: str = Field(..., min_length=1, description="Descripcion del producto")
+    alto_cm: float = Field(..., gt=0, lt=100000000, description="Alto en cm (> 0)")
+    largo_cm: float = Field(..., gt=0, lt=100000000, description="Largo en cm (> 0)")
+    ancho_cm: float = Field(..., gt=0, lt=100000000, description="Ancho en cm (> 0)")
+    peso_kg: float = Field(..., gt=0, lt=100000000, description="Peso en kg (> 0)")
+
+    @field_validator('codigo', 'descripcion')
+    @classmethod
+    def validar_no_vacio(cls, v: str) -> str:
+        string_limpio = v.strip()
+        if not string_limpio:
+            raise ValueError("El campo no puede estar vacio ni contener solo espacios.")
+        return string_limpio
+
+class ProductoBulkRequest(BaseModel):
+    proveedor_id: int
+    items: List[Dict[str, Any]] = Field(..., min_length=1, max_length=100)
+
+class ProductoBulkRechazo(BaseModel):
+    fila: int
+    codigo: str
+    motivo: str
+
+class ProductoBulkResponse(BaseModel):
+    creados: int
+    rechazados: List[ProductoBulkRechazo] = []
 
 
 # ---------------------------------------------------------
