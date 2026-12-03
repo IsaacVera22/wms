@@ -1,60 +1,17 @@
-CONTEXTO
-Proyecto wms_lite. Backend: FastAPI + SQLAlchemy 2 + Pydantic 2 (PostgreSQL). Frontend: React 19 + Vite + Tailwind 4 + Axios + lucide-react. Código y mensajes en español, indentación de 4 espacios, siguiendo el estilo de los archivos existentes.
+FRONTEND (CAMBIO: página completa en lugar de modal)
 
-OBJETIVO
-Agregar "Carga masiva" al catálogo de productos: un botón que abre un modal con una grilla tipo Excel donde se pegan varios productos copiados desde una planilla. El modal individual actual (ProductoModal.jsx) NO se toca.
+1) Nuevo archivo frontend/src/pages/ProductosCargaMasiva.jsx (NO un modal; no crear ProductoBulkModal).
+Seguir el layout de las páginas existentes (revisar Ingresos.jsx y MainLayout.jsx para ver cómo se usan PageHeader, Card/Section y el ancho de contenido).
+- PageHeader con icono, título "Carga masiva de productos", descripción breve y acción "Volver al catálogo" que navega a /maestros/productos.
+- Selector de proveedor arriba (obligatorio). Los proveedores se cargan con api.get('/maestros/entidades?rol=proveedor&solo_activas=true') igual que ProductosList.
+- La grilla ocupa todo el ancho disponible. Columna Observación flexible, sin cortarse.
+- Barra de acciones inferior fija (sticky bottom) con: contador "N / 100 filas", resumen del último guardado ("X creados, Y rechazados"), botón Cancelar (vuelve al catálogo) y botón Guardar.
+- Tras guardar: si no quedan filas rechazadas, navegar a /maestros/productos; si quedan, permanecer en la página con solo las filas rechazadas y su motivo.
+- Aviso de salida: si hay filas con datos sin guardar, confirmar antes de salir (Cancelar, Volver, y beforeunload del navegador). Usar useBlocker de React Router 7 si el router es de datos (createBrowserRouter); si no, usar solo beforeunload y confirm() en los botones propios.
+- El resto del comportamiento de la grilla (pegado, normalización de coma decimal, validaciones, navegación con Enter, límite 100, mapeo de filas rechazadas) queda como está especificado antes.
 
-DECISIONES CERRADAS
-- Máximo 100 filas por carga.
-- Proveedor: un único selector arriba del modal, aplicado a todas las filas.
-- Guardado parcial: se guardan las filas válidas y se devuelven las rechazadas con su motivo.
-- Código de producto único GLOBAL (constraint uq_producto_codigo, no es por proveedor). En la carga masiva se compara sin distinguir mayúsculas/minúsculas (lower + strip).
-- Duplicados dentro del mismo lote: se conserva la primera aparición, las demás se rechazan.
-- FUERA de alcance: botón de descargar plantilla, enlaces desde Ingresos hacia la carga masiva, cambios en ItemsGrid.jsx, ProductoModal.jsx o en los endpoints existentes.
+2) frontend/src/App.jsx
+- Registrar la ruta /maestros/productos/carga-masiva con el mismo mecanismo de protección y layout que las demás rutas. Revisar Sidebar.jsx para que "Productos" siga resaltado en esa ruta (si el resaltado usa coincidencia exacta de ruta, ajustarlo a prefijo).
 
-BACKEND
-
-1) backend/app/schemas/schemas.py (sección PRODUCTOS), agregar:
-- ProductoBulkItem: codigo (str, min 1, max 50), descripcion (str, min 1), alto_cm, largo_cm, ancho_cm, peso_kg (float, gt=0, y menores a 100000000 por el Numeric(10,2)). Reutilizar el mismo validador de strip/no vacío de ProductoBase para codigo y descripcion.
-- ProductoBulkRequest: proveedor_id (int), items (List[Dict[str, Any]], min_length=1, max_length=100). IMPORTANTE: los items se reciben como dicts sueltos, NO como List[ProductoBulkItem], para que una fila inválida no genere un 422 del request completo.
-- ProductoBulkRechazo: fila (int), codigo (str), motivo (str).
-- ProductoBulkResponse: creados (int), rechazados (List[ProductoBulkRechazo]).
-
-2) backend/app/routers/maestros.py, agregar POST /maestros/productos/bulk (response_model=ProductoBulkResponse, status 200), ubicado junto a /productos/resolver y con Depends(get_current_user):
-- Llamar validar_proveedor(proveedor_id, db) una sola vez (si falla, HTTPException 400 como en crear_producto).
-- Recorrer los items con índice 1-based (fila = posición en el array enviado). Validar cada uno con ProductoBulkItem.model_validate dentro de try/except ValidationError; el motivo es el primer error en español legible, con el nombre del campo. Los dicts que no sean válidos o no tengan codigo se rechazan igual, sin romper el lote.
-- Detectar duplicados internos por clave lower(strip(codigo)): rechazar desde la segunda aparición con motivo "Código duplicado en el lote".
-- Una sola consulta para códigos ya existentes: db.query(Producto.codigo).filter(func.lower(Producto.codigo).in_(claves)); rechazar con motivo "El código ya existe en el catálogo".
-- Insertar las válidas creando Producto(proveedor_id=..., **datos) SIN enviar volumen_m3 (es columna calculada). Cada inserción dentro de db.begin_nested() con captura de IntegrityError: si falla por concurrencia, esa fila se rechaza con "El código ya existe en el catálogo" y el resto continúa. Un único db.commit() al final.
-- Devolver {creados, rechazados} ordenando rechazados por fila.
-- Mantener el estilo de los endpoints existentes (HTTPException con detail en español).
-
-FRONTEND
-
-1) Nuevo archivo frontend/src/components/maestros/ProductoBulkModal.jsx
-Props: isOpen, onClose, onSave, proveedores. Usar Modal (tamaño más grande disponible, closeOnBackdrop={false}), Button, Alert, Field/Select de '../ui/Field', y los mismos tokens Tailwind que ItemsGrid.jsx (inputBase, bg-danger-light, text-danger, border-row-border, etc.). No importar ni modificar ItemsGrid; solo copiar su patrón de pegado.
-- Selector de proveedor arriba (obligatorio), con el mismo formato de opciones que ProductoModal: "razon_social_nombre (ruc_ci)".
-- Grilla con columnas: Código, Descripción, Alto (cm), Largo (cm), Ancho (cm), Peso (kg), Volumen (m³) solo lectura = alto*largo*ancho/1000000 con 6 decimales, Observación (error de la fila), botón eliminar fila.
-- Estado de filas: { key, codigo, descripcion, alto_cm, largo_cm, ancho_cm, peso_kg, error }. Arranca con 10 filas vacías. MAX_ROWS = 100. Botón "Añadir filas" con input numérico (por defecto 10) y contador "N / 100 filas", como en Ingresos.
-- Pegado (onPaste en cada celda): si el texto contiene \n o \t, preventDefault; separar por /\r?\n/, descartar la última línea vacía que agrega Excel, separar cada línea por \t; volcar a partir de la fila y columna activas respetando el orden de columnas; extender filas hasta 100 y, si se supera, truncar y mostrar un aviso. Pegar un valor simple sin tabs ni saltos se comporta como escritura normal.
-- Normalización numérica al pegar/escribir en columnas de medidas: quitar espacios; si tiene coma y no punto, cambiar coma por punto ("12,5" -> "12.5"); si tiene ambos, tratar el punto como separador de miles y la coma como decimal ("1.234,5" -> "1234.5").
-- Validación en cliente por fila (ignorar filas totalmente vacías): campos obligatorios, números > 0, código máx. 50 caracteres, código duplicado dentro de la grilla (comparación lower+trim, marcar desde la segunda aparición). Filas con error en rojo con el motivo en la columna Observación.
-- Navegación con Enter igual que en ItemsGrid (siguiente fila, y agregar fila al final si hay lugar).
-- Botón Guardar: deshabilitado si no hay proveedor o no hay filas válidas. Envía POST /maestros/productos/bulk con { proveedor_id, items } solo con las filas no vacías y válidas en cliente, usando api de '../../api/axios'. Mantener un arreglo auxiliar para mapear cada "fila" de la respuesta (posición en lo enviado) a la fila real de la grilla.
-- Tras la respuesta: eliminar de la grilla las filas creadas, dejar las rechazadas con su motivo (más las que tenían error de cliente), mostrar resumen "X creados, Y rechazados" en un Alert y llamar onSave() si creados > 0. Si no queda ninguna fila con datos, cerrar el modal. Manejar errores de red/400 mostrando err.response?.data?.detail igual que ProductoModal.
-- Al cerrar y reabrir el modal, reiniciar el estado.
-
-2) frontend/src/components/maestros/ProductosList.jsx
-- Agregar estado modalBulkAbierto y renderizar <ProductoBulkModal ... onSave={() => recargar({ silent: true })} proveedores={proveedores} />.
-- En PageHeader.actions poner, junto a "Nuevo producto", un botón "Carga masiva" (icono de lucide-react, por ejemplo ListPlus o Upload) con variante secundaria/por defecto. Envolver ambos botones en un contenedor flex con gap.
-
-CRITERIOS DE ACEPTACIÓN (verificar a mano)
-1. Pegar 30 filas de Excel (7 columnas sin el volumen) llena la grilla y calcula el volumen.
-2. Un pegado con "12,5" en peso queda como 12.5.
-3. Pegar más de 100 filas trunca en 100 y avisa.
-4. Un lote con una fila con código ya existente, una duplicada en el lote y otra con medida 0 crea las válidas y devuelve los 3 rechazos con motivo y la fila correcta.
-5. La lista de productos se refresca tras guardar y las filas rechazadas quedan en la grilla.
-6. El modal individual y los endpoints existentes siguen funcionando sin cambios.
-7. Sin dependencias nuevas. Correr eslint en el frontend y corregir lo que aparezca en los archivos tocados.
-
-Antes de escribir código, lee maestros.py, schemas.py, models.py, ItemsGrid.jsx, itemsGridUtils.js, ProductoModal.jsx y ProductosList.jsx, y confirma el plan en pocas líneas.
+3) frontend/src/components/maestros/ProductosList.jsx
+- Sin modal bulk ni estado extra. En PageHeader.actions poner, junto a "Nuevo producto", un botón "Carga masiva" que navega a la nueva ruta con useNavigate (o un Link). Envolver ambos botones en un contenedor flex con gap.

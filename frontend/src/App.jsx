@@ -4,6 +4,7 @@ import Login from './pages/Login';
 import MainLayout from './components/MainLayout';
 import Tablero from './pages/Tablero';
 import Maestros from './pages/Maestros';
+import ProductosCargaMasiva from './pages/ProductosCargaMasiva';
 import Ingresos from './pages/Ingresos';
 import Almacenamiento from './pages/Almacenamiento';
 import Egresos from './pages/Egresos';
@@ -54,6 +55,7 @@ export default function App() {
             <Route path='/' element={<Tablero />} />
             <Route path='/maestros/entidades' element={<Maestros seccion='entidades' />} />
             <Route path='/maestros/productos' element={<Maestros seccion='productos' />} />
+            <Route path='/maestros/productos/carga-masiva' element={<ProductosCargaMasiva />} />
             <Route path='/maestros/ubicaciones' element={<Maestros seccion='ubicaciones' />} />
             <Route path='/maestros/vehiculos' element={<Maestros seccion='vehiculos' />} />
             <Route path='/ingresos' element={<Ingresos />} />

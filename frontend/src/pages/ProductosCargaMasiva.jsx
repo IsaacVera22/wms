@@ -1,10 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import { Modal } from '../ui/Modal';
-import { Button } from '../ui/Button';
-import { Alert } from '../ui/Alert';
-import { Field, Select } from '../ui/Field';
-import api from '../../api/axios';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, ListPlus, Plus, Trash2, Save, RefreshCw } from 'lucide-react';
+import { PageHeader } from '../components/ui/PageHeader';
+import { Section } from '../components/ui/Section';
+import { Button } from '../components/ui/Button';
+import { Alert } from '../components/ui/Alert';
+import { Field, Select } from '../components/ui/Field';
+import api from '../api/axios';
 
 const MIN_ROWS = 10;
 const MAX_ROWS = 100;
@@ -83,7 +85,10 @@ const volumenFila = (fila) => {
     return ((alto * largo * ancho) / 1000000).toFixed(6);
 };
 
-export function ProductoBulkModal({ isOpen, onClose, onSave, proveedores = [] }) {
+export default function ProductosCargaMasiva() {
+    const navigate = useNavigate();
+
+    const [proveedores, setProveedores] = useState([]);
     const [proveedorId, setProveedorId] = useState('');
     const [filas, setFilas] = useState(() => filasVacias(MIN_ROWS));
     const [cantidadAgregar, setCantidadAgregar] = useState(String(CANTIDAD_POR_DEFECTO));
@@ -94,20 +99,17 @@ export function ProductoBulkModal({ isOpen, onClose, onSave, proveedores = [] })
 
     const inputsRef = useRef(new Map());
 
-    const reiniciar = () => {
-        setProveedorId('');
-        setFilas(filasVacias(MIN_ROWS));
-        setCantidadAgregar(String(CANTIDAD_POR_DEFECTO));
-        setAviso('');
-        setError('');
-        setResumen(null);
-        setLoading(false);
-    };
-
-    const cerrar = () => {
-        reiniciar();
-        onClose();
-    };
+    useEffect(() => {
+        const cargarProveedores = async () => {
+            try {
+                const respuesta = await api.get('/maestros/entidades?rol=proveedor&solo_activas=true');
+                setProveedores(respuesta.data);
+            } catch (err) {
+                console.error('Error al cargar proveedores:', err);
+            }
+        };
+        cargarProveedores();
+    }, []);
 
     const erroresCliente = useMemo(() => {
         const mapa = {};
@@ -146,6 +148,28 @@ export function ProductoBulkModal({ isOpen, onClose, onSave, proveedores = [] })
         () => filas.filter((fila) => !esFilaVacia(fila) && !erroresCliente[fila.key]),
         [filas, erroresCliente]
     );
+
+    const hayDatosSinGuardar = useMemo(
+        () => filas.some((fila) => !esFilaVacia(fila)),
+        [filas]
+    );
+
+    useEffect(() => {
+        const manejarAntesDeCerrar = (evento) => {
+            if (!hayDatosSinGuardar) return;
+            evento.preventDefault();
+            evento.returnValue = '';
+        };
+        window.addEventListener('beforeunload', manejarAntesDeCerrar);
+        return () => window.removeEventListener('beforeunload', manejarAntesDeCerrar);
+    }, [hayDatosSinGuardar]);
+
+    const irAlCatalogo = () => {
+        if (hayDatosSinGuardar && !window.confirm('Hay filas con datos sin guardar. ¿Deseas salir de todos modos?')) {
+            return;
+        }
+        navigate('/maestros/productos');
+    };
 
     const registrarRef = (key, campo) => (elemento) => {
         const entrada = inputsRef.current.get(key) || {};
@@ -331,10 +355,8 @@ export function ProductoBulkModal({ isOpen, onClose, onSave, proveedores = [] })
                 variant: rechazados.length > 0 ? 'danger' : 'success',
             });
 
-            if (creados > 0) onSave();
-
             if (!conDatos) {
-                cerrar();
+                navigate('/maestros/productos');
             }
         } catch (err) {
             setError(err.response?.data?.detail || 'Ocurrió un error al guardar los productos.');
@@ -344,30 +366,23 @@ export function ProductoBulkModal({ isOpen, onClose, onSave, proveedores = [] })
     };
 
     return (
-        <Modal
-            isOpen={isOpen}
-            onClose={cerrar}
-            title="Carga masiva de productos"
-            size="lg"
-            closeOnBackdrop={false}
-            footer={
-                <>
-                    <Button onClick={cerrar} disabled={loading}>Cancelar</Button>
-                    <Button
-                        variant="primary"
-                        onClick={handleGuardar}
-                        disabled={loading || !proveedorId || validas.length === 0}
-                    >
-                        {loading ? 'Guardando...' : 'Guardar'}
+        <div className="space-y-4">
+            <PageHeader
+                icon={ListPlus}
+                title="Carga masiva de productos"
+                description="Pega varios productos desde una planilla y regístralos de una sola vez."
+                actions={
+                    <Button onClick={irAlCatalogo} disabled={loading}>
+                        <ArrowLeft className="w-4 h-4" />
+                        Volver al catálogo
                     </Button>
-                </>
-            }
-        >
-            <div className="space-y-4">
-                {error && <Alert>{error}</Alert>}
-                {resumen && <Alert variant={resumen.variant}>{resumen.texto}</Alert>}
-                {aviso && <p className="text-sm text-danger">{aviso}</p>}
+                }
+            />
 
+            {error && <Alert>{error}</Alert>}
+            {aviso && <p className="text-sm text-danger">{aviso}</p>}
+
+            <Section title="Proveedor">
                 <Field label="Proveedor" required>
                     <Select
                         value={proveedorId}
@@ -382,7 +397,9 @@ export function ProductoBulkModal({ isOpen, onClose, onSave, proveedores = [] })
                         ))}
                     </Select>
                 </Field>
+            </Section>
 
+            <Section title="Productos">
                 <div className="border border-border rounded-card overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
@@ -395,7 +412,7 @@ export function ProductoBulkModal({ isOpen, onClose, onSave, proveedores = [] })
                                     <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-24">Ancho (cm)</th>
                                     <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-24">Peso (kg)</th>
                                     <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-28">Volumen (m³)</th>
-                                    <th className="px-2 py-2 text-left text-sm font-semibold text-table-head min-w-40">Observación</th>
+                                    <th className="px-2 py-2 text-left text-sm font-semibold text-table-head min-w-56">Observación</th>
                                     <th className="px-1 py-2 text-center text-sm font-semibold text-table-head w-12" aria-label="Acciones" />
                                 </tr>
                             </thead>
@@ -451,7 +468,7 @@ export function ProductoBulkModal({ isOpen, onClose, onSave, proveedores = [] })
                                             <td className="px-2 py-1.5 border-r border-row-border text-right tabular-nums text-muted">
                                                 {volumenFila(fila)}
                                             </td>
-                                            <td className="px-2 py-1.5 border-r border-row-border">
+                                            <td className="px-2 py-1.5 border-r border-row-border whitespace-normal break-words">
                                                 {mensaje ? (
                                                     <span className="text-xs text-danger">{mensaje}</span>
                                                 ) : (
@@ -490,9 +507,28 @@ export function ProductoBulkModal({ isOpen, onClose, onSave, proveedores = [] })
                         className="w-20 px-2 py-2 text-sm text-app-text bg-surface border border-border rounded-control outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                     />
                     <span className="text-sm text-muted">filas vacías al final</span>
-                    <span className="text-sm text-muted sm:ml-auto">{filas.length} / {MAX_ROWS} filas</span>
+                </div>
+            </Section>
+
+            <div className="sticky bottom-0 z-10 -mx-6 px-6 py-3 bg-app-bg border-t border-border flex flex-wrap items-center gap-3">
+                <span className="text-sm text-muted">{filas.length} / {MAX_ROWS} filas</span>
+                {resumen && (
+                    <span className={`text-sm font-medium ${resumen.variant === 'danger' ? 'text-danger' : 'text-success'}`}>
+                        {resumen.texto}
+                    </span>
+                )}
+                <div className="ml-auto flex items-center gap-2">
+                    <Button onClick={irAlCatalogo} disabled={loading}>Cancelar</Button>
+                    <Button
+                        variant="primary"
+                        onClick={handleGuardar}
+                        disabled={loading || !proveedorId || validas.length === 0}
+                    >
+                        {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                        {loading ? 'Guardando...' : 'Guardar'}
+                    </Button>
                 </div>
             </div>
-        </Modal>
+        </div>
     );
 }

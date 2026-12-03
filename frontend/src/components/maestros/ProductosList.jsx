@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Search, Plus, Edit2, Package, ListPlus } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
@@ -8,16 +9,15 @@ import { Input } from '../ui/Field';
 import { ColumnFilter } from '../ui/ColumnFilter';
 import api from '../../api/axios';
 import { ProductoModal } from './ProductoModal';
-import { ProductoBulkModal } from './ProductoBulkModal';
 import { usePaginatedList } from '../../hooks/usePaginatedList';
 import { Pagination } from '../ui/Pagination';
 
 export function ProductosList() {
+    const navigate = useNavigate();
     const [proveedores, setProveedores] = useState([]);
     const [proveedorFiltro, setProveedorFiltro] = useState('');
     const [modalAbierto, setModalAbierto] = useState(false);
     const [productoEditar, setProductoEditar] = useState(null);
-    const [modalBulkAbierto, setModalBulkAbierto] = useState(false);
 
     const {
         items: productos, total, loading, pagina, setPagina,
@@ -90,7 +90,7 @@ export function ProductosList() {
                 description="Administración de dimensiones y pesos del catálogo del almacén."
                 actions={
                         <div className="flex items-center gap-2">
-                            <Button onClick={() => setModalBulkAbierto(true)}>
+                            <Button onClick={() => navigate('/maestros/productos/carga-masiva')}>
                                 <ListPlus className="w-4 h-4" />
                                 Carga masiva
                             </Button>
@@ -129,13 +129,6 @@ export function ProductosList() {
                 onClose={() => setModalAbierto(false)}
                 onSave={() => recargar({ silent: true })}
                 productoEditar={productoEditar}
-                proveedores={proveedores}
-            />
-
-            <ProductoBulkModal
-                isOpen={modalBulkAbierto}
-                onClose={() => setModalBulkAbierto(false)}
-                onSave={() => recargar({ silent: true })}
                 proveedores={proveedores}
             />
         </div>
