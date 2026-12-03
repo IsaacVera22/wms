@@ -2,6 +2,8 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator, fi
 from typing import Optional, List, Literal, Generic, TypeVar, Dict, Any
 from datetime import datetime, date
 
+from app.core.config import MAX_ITEMS_POR_DOCUMENTO
+
 # ---------------------------------------------------------
 # USUARIOS
 # ---------------------------------------------------------
@@ -136,7 +138,7 @@ class ProductoOut(ProductoBase):
     model_config = ConfigDict(from_attributes=True)
 
 class ProductosLookupRequest(BaseModel):
-    codigos: List[str] = Field(..., min_length=1, max_length=500)
+    codigos: List[str] = Field(..., min_length=1, max_length=MAX_ITEMS_POR_DOCUMENTO)
     incluir_stock: bool = False
 
 class ProductoLookupItem(BaseModel):
@@ -244,7 +246,7 @@ class IngresoCreate(BaseModel):
     vehiculo_id: Optional[int] = None
     nro_factura: Optional[str] = None
     nro_remision: Optional[str] = None
-    detalles: List[IngresoDetalleCreate] = Field(..., min_length=1)
+    detalles: List[IngresoDetalleCreate] = Field(..., min_length=1, max_length=MAX_ITEMS_POR_DOCUMENTO)
 
 class IngresoOut(BaseModel):
     id: int
@@ -314,7 +316,7 @@ class PedidoEgresoCreate(BaseModel):
     chofer_id: Optional[int] = None
     vehiculo_id: Optional[int] = None
     fecha_despacho_requerida: date
-    detalles: List[PedidoEgresoDetalleCreate] = Field(..., min_length=1)
+    detalles: List[PedidoEgresoDetalleCreate] = Field(..., min_length=1, max_length=MAX_ITEMS_POR_DOCUMENTO)
 
 class PedidoEgresoUpdate(BaseModel):
     nro_factura: Optional[str] = None
@@ -324,7 +326,7 @@ class PedidoEgresoUpdate(BaseModel):
     chofer_id: Optional[int] = None
     vehiculo_id: Optional[int] = None
     fecha_despacho_requerida: Optional[date] = None
-    detalles: Optional[List[PedidoEgresoDetalleCreate]] = None
+    detalles: Optional[List[PedidoEgresoDetalleCreate]] = Field(None, max_length=MAX_ITEMS_POR_DOCUMENTO)
 
 class PedidoEgresoOut(BaseModel):
     id: int

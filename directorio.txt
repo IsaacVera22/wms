@@ -101,6 +101,7 @@ wms_lite/
 │   │   │   ├── Kardex.jsx
 │   │   │   ├── Login.jsx
 │   │   │   ├── Maestros.jsx
+│   │   │   ├── ProductosCargaMasiva.jsx
 │   │   │   ├── ReporteEgresos.jsx
 │   │   │   ├── ReporteIngresos.jsx
 │   │   │   ├── StockDetalle.jsx

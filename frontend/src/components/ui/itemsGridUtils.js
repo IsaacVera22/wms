@@ -1,3 +1,5 @@
+export const MAX_ITEMS_POR_DOCUMENTO = 100;
+
 export const normalizarCodigo = (valor) => (valor || '').trim().toLowerCase();
 
 export const aNumero = (valor) => {

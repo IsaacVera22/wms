@@ -1,17 +1,23 @@
-FRONTEND (CAMBIO: página completa en lugar de modal)
+OBJETIVO
+Cambiar solo el estilo de la fila de encabezados (thead) de las grillas de carga de ítems: títulos centrados y con separadores verticales entre columnas, continuando la cuadrícula del cuerpo. Sin cambios de lógica ni de anchos de columna.
 
-1) Nuevo archivo frontend/src/pages/ProductosCargaMasiva.jsx (NO un modal; no crear ProductoBulkModal).
-Seguir el layout de las páginas existentes (revisar Ingresos.jsx y MainLayout.jsx para ver cómo se usan PageHeader, Card/Section y el ancho de contenido).
-- PageHeader con icono, título "Carga masiva de productos", descripción breve y acción "Volver al catálogo" que navega a /maestros/productos.
-- Selector de proveedor arriba (obligatorio). Los proveedores se cargan con api.get('/maestros/entidades?rol=proveedor&solo_activas=true') igual que ProductosList.
-- La grilla ocupa todo el ancho disponible. Columna Observación flexible, sin cortarse.
-- Barra de acciones inferior fija (sticky bottom) con: contador "N / 100 filas", resumen del último guardado ("X creados, Y rechazados"), botón Cancelar (vuelve al catálogo) y botón Guardar.
-- Tras guardar: si no quedan filas rechazadas, navegar a /maestros/productos; si quedan, permanecer en la página con solo las filas rechazadas y su motivo.
-- Aviso de salida: si hay filas con datos sin guardar, confirmar antes de salir (Cancelar, Volver, y beforeunload del navegador). Usar useBlocker de React Router 7 si el router es de datos (createBrowserRouter); si no, usar solo beforeunload y confirm() en los botones propios.
-- El resto del comportamiento de la grilla (pegado, normalización de coma decimal, validaciones, navegación con Enter, límite 100, mapeo de filas rechazadas) queda como está especificado antes.
+ARCHIVOS
+- frontend/src/components/ui/ItemsGrid.jsx (la usan Ingresos y Egresos)
+- frontend/src/pages/ProductosCargaMasiva.jsx (grilla de carga masiva de productos)
 
-2) frontend/src/App.jsx
-- Registrar la ruta /maestros/productos/carga-masiva con el mismo mecanismo de protección y layout que las demás rutas. Revisar Sidebar.jsx para que "Productos" siga resaltado en esa ruta (si el resaltado usa coincidencia exacta de ruta, ajustarlo a prefijo).
+CAMBIOS
+1) En cada <th> de las columnas de datos:
+- Reemplazar text-left / text-right por text-center.
+- Agregar border-r border-row-border, que es la misma clase que usan las celdas del cuerpo, para que la línea vertical del encabezado quede alineada con la del cuerpo.
+- Mantener px-2 py-2, text-sm, font-semibold, text-table-head y los anchos (w-40, w-28, etc.) tal como están.
+2) La última columna (la de acciones, con el icono de eliminar) conserva su th sin border-r, igual que su celda en el cuerpo.
+3) No cambiar la alineación de las celdas del cuerpo: Código y Descripción a la izquierda, números a la derecha, como están.
+4) No tocar el tfoot de totales, ni DataTable.jsx ni otras tablas del proyecto.
+5) Si el th se repite muchas veces con las mismas clases en un archivo, se puede extraer una constante local (por ejemplo thBase) para no duplicar; no crear componentes nuevos ni archivos nuevos por esto.
 
-3) frontend/src/components/maestros/ProductosList.jsx
-- Sin modal bulk ni estado extra. En PageHeader.actions poner, junto a "Nuevo producto", un botón "Carga masiva" que navega a la nueva ruta con useNavigate (o un Link). Envolver ambos botones en un contenedor flex con gap.
+CRITERIOS DE ACEPTACIÓN
+1. En /ingresos, /egresos y /maestros/productos/carga-masiva los títulos aparecen centrados.
+2. Las líneas verticales del encabezado coinciden con las del cuerpo, sin desfase.
+3. La última columna (acciones) no tiene separador a su derecha.
+4. El ancho de las columnas y el comportamiento de las grillas no cambian.
+5. ESLint sin errores nuevos en los archivos tocados.

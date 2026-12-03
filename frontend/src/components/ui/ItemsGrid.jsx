@@ -3,10 +3,9 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Section } from './Section';
 import { Button } from './Button';
 import { Alert } from './Alert';
-import { aNumero, cantidadValida, normalizarCodigo } from './itemsGridUtils';
+import { MAX_ITEMS_POR_DOCUMENTO, aNumero, cantidadValida, normalizarCodigo } from './itemsGridUtils';
 
 const MIN_ROWS = 10;
-const MAX_ROWS = 500;
 const CANTIDAD_POR_DEFECTO = 10;
 
 let filaSeq = 0;
@@ -50,7 +49,7 @@ export default function ItemsGrid({
     onDetallesChange,
     onValidChange,
     minRows = MIN_ROWS,
-    maxRows = MAX_ROWS,
+    maxRows = MAX_ITEMS_POR_DOCUMENTO,
     cantidadAgregarPorDefecto = CANTIDAD_POR_DEFECTO,
     requiereStock = false,
 }) {
@@ -89,6 +88,7 @@ export default function ItemsGrid({
     const resetAnteriorRef = useRef(resetKey);
 
     const sinAcceso = !enabled;
+    const excedeMaximo = (initialRows?.length || 0) > maxRows;
 
     const registrarRef = (key, campo) => (elemento) => {
         const entrada = inputsRef.current.get(key) || {};
@@ -452,10 +452,11 @@ export default function ItemsGrid({
         onDetallesChange?.(detalles);
         onValidChange?.(
             Boolean(enabled) &&
+            !excedeMaximo &&
             detalles.length > 0 &&
             filasConCodigo === resumen.validos.length
         );
-    }, [resumen, enabled, construirDetalle, onDetallesChange, onValidChange]);
+    }, [resumen, enabled, excedeMaximo, construirDetalle, onDetallesChange, onValidChange]);
 
     const mensajesAlerta = generarAlertas?.({ filas, resumen }) ?? [];
 
@@ -490,6 +491,11 @@ export default function ItemsGrid({
             )}
 
             {mensajesAlerta.length > 0 && <Alert>{mensajesAlerta.join(' · ')}</Alert>}
+            {excedeMaximo && (
+                <p className="text-sm text-danger">
+                    Este documento tiene {(initialRows?.length || 0)} líneas, más del máximo de {maxRows}; no se puede editar desde aquí.
+                </p>
+            )}
             {aviso && <p className="text-sm text-danger">{aviso}</p>}
 
             <div className={`border border-border rounded-card overflow-hidden ${sinAcceso ? 'opacity-60' : ''}`}>

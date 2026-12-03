@@ -1,6 +1,8 @@
 import os
 from pydantic_settings import BaseSettings
 
+MAX_ITEMS_POR_DOCUMENTO = 100
+
 class Settings(BaseSettings):
     DATABASE_URL: str = os.getenv("DATABASE_URL", "")
     SECRET_KEY: str = os.getenv("SECRET_KEY", "secret")
