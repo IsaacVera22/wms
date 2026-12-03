@@ -1,22 +1,24 @@
-OBJETIVO
-En frontend/src/pages/ProductosCargaMasiva.jsx, mostrar los errores de validación de cada fila solo cuando corresponde, no mientras el usuario todavía escribe la fila. Cambiar únicamente cuándo se muestran; no modificar las reglas de validación.
+Contexto: wms_lite (React 19 + Tailwind CSS 4). Quiero mejorar la legibilidad de formularios sin oscurecer todos los bordes: la prueba anterior (borde de controles a #9ca3af y divisorias más oscuras) se veía sobrecargada y se revirtió. No tocar bordes de Card, Section, DataTable ni divisorias globales.
 
-COMPORTAMIENTO
-1) Agregar a cada fila un flag validada (boolean, por defecto false). La validación sigue calculándose igual, pero el rojo y el texto de la columna Observación solo se muestran si fila.validada es true.
-2) Se marca validada = true cuando:
-   a) el foco sale de la fila (onBlur de una celda hacia una celda de otra fila o hacia fuera de la grilla; no al pasar entre celdas de la misma fila), o
-   b) se presiona Enter en la última celda editable de la fila (Peso), o
-   c) la fila se llena mediante pegado (todas las filas afectadas por el pegado quedan validada = true), o
-   d) se presiona Guardar (todas las filas con algún dato quedan validada = true).
-3) Si el usuario vuelve a editar una fila ya validada, mantener validada = true (no ocultar el error otra vez), para que vea el error desaparecer al corregirlo.
-4) Excepción: el error de código duplicado dentro de la grilla se marca apenas el usuario sale de la celda Código (onBlur), sin esperar a que se complete la fila.
-5) Filas totalmente vacías nunca muestran error. Los rechazos que devuelve el backend tras guardar se muestran siempre (validada = true).
-6) El botón Guardar sigue deshabilitado según las reglas actuales (sin proveedor o sin filas válidas); no cambiar eso.
+1. frontend/src/index.css
+   - --borde queda como está (#e5e7eb) y --borde-suave también.
+   - Agregar token --borde-control: #d1d5db y registrarlo en @theme inline como --color-border-control.
+   - --placeholder: #6b7280 -> #9ca3af.
+   - --text-label: #374151 -> #111827.
 
-CRITERIOS DE ACEPTACIÓN
-1. Escribir código, descripción y medidas de una fila nueva no muestra errores hasta salir de la fila o presionar Enter en Peso.
-2. Pegar 30 filas de Excel con algunas inválidas muestra los errores de inmediato.
-3. Apretar Guardar con filas incompletas marca todas en rojo con su motivo.
-4. Un código repetido se marca al salir de esa celda.
-5. Corregir una fila ya marcada hace desaparecer el error al instante.
-6. ESLint sin errores nuevos.
+2. frontend/src/components/ui/Field.jsx
+   - Etiqueta (span del Field): quitar `tracking-[0.05em]`, mantener text-sm font-medium.
+   - estadoClase, estado normal: `bg-surface-alt border-border-control focus:bg-surface focus:border-primary focus:ring-primary/20`.
+   - Mantener intactos invalid, focus ring y disabled.
+   - Exportar inputBase y estadoClase.
+
+3. frontend/src/components/ui/SearchBar.jsx
+   - Importar inputBase y estadoClase desde './Field' en lugar de duplicarlos.
+
+4. frontend/src/components/ingresos/IngresoHeaderForm.jsx
+   - Eliminar la divisoria horizontal entre filas del formulario (la que separa la fila de transporte de la fila de factura/remisión). Dejar solo la divisoria del título de la Section.
+   - Revisar si hay otras divisorias internas equivalentes en los formularios de ingresos/egresos y reportar cuáles son, sin borrarlas.
+
+5. Reportar clases hardcodeadas de borde/fondo/tracking en inputs o labels (border-gray-*, border-slate-*, tracking-*) en pages/ y components/ sin cambiarlas.
+
+Criterios: el texto de las etiquetas se lee con claridad, los campos se distinguen del fondo por su relleno suave, el valor escrito destaca sobre el placeholder, y la pantalla tiene menos líneas, no más. Sin errores de ESLint. Al terminar, lista los archivos modificados.
