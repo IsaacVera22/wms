@@ -1,10 +1,11 @@
-const inputBase =
+export const inputBase =
     'w-full py-2 text-base text-app-text border rounded-control outline-none transition-colors focus:ring-2 disabled:bg-surface-alt disabled:text-muted';
 
-const estadoClase = (invalid) =>
+// eslint-disable-next-line react-refresh/only-export-components
+export const estadoClase = (invalid) =>
     invalid
     ? 'bg-danger-light border-danger focus:ring-danger/20'
-    : 'bg-surface border-border focus:border-primary focus:ring-primary/20';
+    : 'bg-surface-alt border-border-control focus:bg-surface focus:border-primary focus:ring-primary/20';
 
 export function FieldError({ children }) {
     if (!children) return null;
@@ -14,7 +15,7 @@ export function FieldError({ children }) {
 export function Field({ label, required, error, className = '', children }) {
     return (
         <label className={`block ${className}`}>
-            <span className="block text-sm font-medium text-label mb-1.5 tracking-[0.05em]">
+            <span className="block text-sm font-medium text-label mb-1.5">
                 {label}
                 {required && ' *'}
             </span>

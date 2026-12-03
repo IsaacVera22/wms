@@ -3,6 +3,8 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Section } from './Section';
 import { Button } from './Button';
 import { Alert } from './Alert';
+import { Input } from './Field';
+import { celdaEditableClase, celdaEditableResaltadaClase } from './gridStyles';
 import { MAX_ITEMS_POR_DOCUMENTO, aNumero, cantidadValida, normalizarCodigo } from './itemsGridUtils';
 
 const MIN_ROWS = 10;
@@ -21,8 +23,7 @@ const nuevaFila = (datos = {}) => ({
 
 const filasVacias = (n) => Array.from({ length: n }, () => nuevaFila());
 
-const inputBase =
-    'w-full bg-transparent px-2 py-1.5 text-sm outline-none focus:ring-1 focus:ring-primary/40 disabled:bg-surface-alt disabled:text-muted';
+const inputBase = celdaEditableClase;
 
 const construirDetallePorDefecto = (fila, cantidad) => ({
     producto_id: fila.producto.id,
@@ -538,7 +539,7 @@ export default function ItemsGrid({
                                                 autoComplete="off"
                                                 spellCheck={false}
                                                 placeholder={indice === 0 ? 'Código' : ''}
-                                                className={`${inputBase} font-mono`}
+                                                className={`${resaltar ? celdaEditableResaltadaClase : inputBase} font-mono`}
                                             />
                                         </td>
                                         <td className="p-0 border-r border-row-border">
@@ -552,7 +553,7 @@ export default function ItemsGrid({
                                                 onKeyDown={(e) => manejarCantidadEnter(e, fila, indice)}
                                                 onPaste={(e) => manejarPegado(e, indice)}
                                                 disabled={sinAcceso}
-                                                className={`${inputBase} text-right`}
+                                                className={`${resaltar ? celdaEditableResaltadaClase : inputBase} text-right`}
                                             />
                                         </td>
                                         <td className="px-2 py-1.5 border-r border-row-border">
@@ -611,14 +612,14 @@ export default function ItemsGrid({
                     <Plus className="w-4 h-4" />
                     Añadir filas
                 </Button>
-                <input
+                <Input
                     type="number"
                     min="1"
                     max={maxRows}
                     value={cantidadAgregar}
                     onChange={(e) => setCantidadAgregar(e.target.value)}
                     disabled={sinAcceso}
-                    className="w-20 px-2 py-2 text-sm text-app-text bg-surface border border-border rounded-control outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:bg-surface-alt disabled:text-muted"
+                    className="w-20"
                 />
                 <span className="text-sm text-muted">filas vacías al final</span>
                 <span className="text-sm text-muted sm:ml-auto">{filas.length} / {maxRows} filas</span>

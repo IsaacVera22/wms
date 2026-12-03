@@ -1,11 +1,5 @@
 import { X, SlidersHorizontal } from 'lucide-react';
-
-const inputBase =
-    'w-full py-2 text-base text-app-text border rounded-control outline-none transition-colors focus:ring-2 disabled:bg-surface-alt disabled:text-muted';
-const estadoClase = (invalid) =>
-    invalid
-        ? 'bg-danger-light border-danger focus:ring-danger/20'
-        : 'bg-surface border-border focus:border-primary focus:ring-primary/20';
+import { inputBase, estadoClase } from './Field';
 
 export default function SearchBar({
     value = '',

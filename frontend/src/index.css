@@ -52,6 +52,7 @@
   --color-surface-alt: var(--superficie-alt);
   --color-surface-hover: var(--superficie-hover);
   --color-border: var(--borde);
+  --color-border-control: var(--borde-control);
   --color-row-border: var(--borde-suave);
   --color-app-text: var(--text);
   --color-text-soft: var(--text-muted);
@@ -86,11 +87,12 @@
   --superficie-hover: #f1f5f9;
   --borde: #e5e7eb;
   --borde-suave: #eef1f4;
+  --borde-control: #d1d5db;
 
   --text: #111827;
-  --text-label: #374151;
+  --text-label: #111827;
   --text-muted: #4b5563;
-  --placeholder: #6b7280;
+  --placeholder: #9ca3af;
 
   /* Naranja vibrante: botones y detalles */
   --acento: #ff4d00;

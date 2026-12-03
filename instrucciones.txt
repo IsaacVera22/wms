@@ -1,24 +1,32 @@
-Contexto: wms_lite (React 19 + Tailwind CSS 4). Quiero mejorar la legibilidad de formularios sin oscurecer todos los bordes: la prueba anterior (borde de controles a #9ca3af y divisorias más oscuras) se veía sobrecargada y se revirtió. No tocar bordes de Card, Section, DataTable ni divisorias globales.
+Contexto: wms_lite (Tailwind CSS 4). Las celdas editables de las grillas deben verse igual que los campos del formulario (Input de ui/Field.jsx): mismo recuadro, mismo borde (border-border-control), mismas esquinas y mismo relleno. Hoy gridStyles.js no tiene borde ni esquinas redondeadas, y las celdas ocupan toda la <td>.
 
-1. frontend/src/index.css
-   - --borde queda como está (#e5e7eb) y --borde-suave también.
-   - Agregar token --borde-control: #d1d5db y registrarlo en @theme inline como --color-border-control.
-   - --placeholder: #6b7280 -> #9ca3af.
-   - --text-label: #374151 -> #111827.
+1. frontend/src/components/ui/gridStyles.js — reemplazar el contenido por:
 
-2. frontend/src/components/ui/Field.jsx
-   - Etiqueta (span del Field): quitar `tracking-[0.05em]`, mantener text-sm font-medium.
-   - estadoClase, estado normal: `bg-surface-alt border-border-control focus:bg-surface focus:border-primary focus:ring-primary/20`.
-   - Mantener intactos invalid, focus ring y disabled.
-   - Exportar inputBase y estadoClase.
+import { estadoClase } from './Field';
 
-3. frontend/src/components/ui/SearchBar.jsx
-   - Importar inputBase y estadoClase desde './Field' en lugar de duplicarlos.
+const celdaBase =
+    'w-full px-2 py-1.5 text-sm border rounded-control outline-none transition-colors focus:ring-2 disabled:bg-surface-alt disabled:text-muted placeholder:text-[var(--placeholder)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
 
-4. frontend/src/components/ingresos/IngresoHeaderForm.jsx
-   - Eliminar la divisoria horizontal entre filas del formulario (la que separa la fila de transporte de la fila de factura/remisión). Dejar solo la divisoria del título de la Section.
-   - Revisar si hay otras divisorias internas equivalentes en los formularios de ingresos/egresos y reportar cuáles son, sin borrarlas.
+// Mismo estado normal que Input (borde, relleno y foco), para que se vean idénticos.
+export const celdaEditableClase = `${celdaBase} ${estadoClase(false)}`;
 
-5. Reportar clases hardcodeadas de borde/fondo/tracking en inputs o labels (border-gray-*, border-slate-*, tracking-*) en pages/ y components/ sin cambiarlas.
+// Fila con error: el fondo rojo lo pone la fila; la celda solo marca el borde.
+export const celdaEditableResaltadaClase = `${celdaBase} bg-transparent border-danger focus:border-danger focus:ring-danger/20`;
 
-Criterios: el texto de las etiquetas se lee con claridad, los campos se distinguen del fondo por su relleno suave, el valor escrito destaca sobre el placeholder, y la pantalla tiene menos líneas, no más. Sin errores de ESLint. Al terminar, lista los archivos modificados.
+   - No usar .replace() para armar la variante resaltada: las clases bg-* en conflicto no se resuelven por orden en Tailwind.
+   - Si ESLint marca react-refresh/only-export-components, añadir el comentario eslint-disable-next-line correspondiente sobre cada export.
+
+2. frontend/src/components/ui/ItemsGrid.jsx
+   - Constante inputBase local (línea ~24): eliminarla y usar celdaEditableClase / celdaEditableResaltadaClase de './gridStyles' en los inputs de Código y Cantidad (mantener `font-mono` en Código y `text-right` en Cantidad).
+   - En las dos <td> de esos inputs: cambiar `p-0 border-r border-row-border` por `p-1 border-r border-row-border`. Las líneas verticales de la tabla se mantienen igual que en el resto de columnas.
+   - Sin cambios de lógica, refs ni handlers.
+
+3. frontend/src/pages/ProductosCargaMasiva.jsx
+   - Mismo cambio: inputs editables con celdaEditableClase (resaltada en filas con error) y sus <td> con `p-1`.
+   - Volumen, Observación y demás celdas calculadas, sin cambios.
+
+4. No tocar bordes de tabla, tarjeta ni divisorias. Sin errores de ESLint.
+
+Criterio: en Ingresos, Egresos y Carga masiva, cada celda editable tiene el mismo recuadro, borde y relleno que "Nro. factura"; las celdas calculadas siguen blancas y sin recuadro. El foco muestra anillo naranja.
+
+Al terminar, lista los archivos modificados.

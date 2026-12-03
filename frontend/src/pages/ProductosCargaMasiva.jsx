@@ -5,7 +5,8 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { Section } from '../components/ui/Section';
 import { Button } from '../components/ui/Button';
 import { Alert } from '../components/ui/Alert';
-import { Field, Select } from '../components/ui/Field';
+import { Field, Input, Select } from '../components/ui/Field';
+import { celdaEditableClase, celdaEditableResaltadaClase } from '../components/ui/gridStyles';
 import api from '../api/axios';
 
 const MIN_ROWS = 10;
@@ -29,9 +30,6 @@ const ETIQUETAS = {
     ancho_cm: 'Ancho',
     peso_kg: 'Peso',
 };
-
-const inputBase =
-    'w-full bg-transparent px-2 py-1.5 text-sm outline-none focus:ring-1 focus:ring-primary/40';
 
 let filaSeq = 0;
 
@@ -481,7 +479,7 @@ export default function ProductosCargaMasiva() {
                                                     onPaste={(e) => manejarPegado(e, indice, 0)}
                                                     autoComplete="off"
                                                     spellCheck={false}
-                                                    className={`${inputBase} font-mono`}
+                                                    className={`${mensaje ? celdaEditableResaltadaClase : celdaEditableClase} font-mono`}
                                                 />
                                             </td>
                                             <td className="p-0 border-r border-row-border">
@@ -494,7 +492,7 @@ export default function ProductosCargaMasiva() {
                                                     onBlur={(e) => manejarBlur(e, fila.key, 'descripcion')}
                                                     onPaste={(e) => manejarPegado(e, indice, 1)}
                                                     autoComplete="off"
-                                                    className={inputBase}
+                                                    className={mensaje ? celdaEditableResaltadaClase : celdaEditableClase}
                                                 />
                                             </td>
                                             {CAMPOS_NUMERICOS.map((campo, columna) => (
@@ -510,7 +508,7 @@ export default function ProductosCargaMasiva() {
                                                         onPaste={(e) => manejarPegado(e, indice, columna + 2)}
                                                         autoComplete="off"
                                                         spellCheck={false}
-                                                        className={`${inputBase} text-right tabular-nums`}
+                                                        className={`${mensaje ? celdaEditableResaltadaClase : celdaEditableClase} text-right tabular-nums`}
                                                     />
                                                 </td>
                                             ))}
@@ -547,13 +545,13 @@ export default function ProductosCargaMasiva() {
                         <Plus className="w-4 h-4" />
                         Añadir filas
                     </Button>
-                    <input
+                    <Input
                         type="number"
                         min="1"
                         max={MAX_ROWS}
                         value={cantidadAgregar}
                         onChange={(e) => setCantidadAgregar(e.target.value)}
-                        className="w-20 px-2 py-2 text-sm text-app-text bg-surface border border-border rounded-control outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                        className="w-20"
                     />
                     <span className="text-sm text-muted">filas vacías al final</span>
                 </div>

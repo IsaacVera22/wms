@@ -50,7 +50,7 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
                 </Field>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-border">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Field label="Nro. factura">
                     <Input name="nro_factura" value={formData.nro_factura} onChange={onChange}
                         placeholder="Ej: 001-001-000123" />
