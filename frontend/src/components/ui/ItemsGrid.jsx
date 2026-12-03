@@ -503,11 +503,11 @@ export default function ItemsGrid({
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="bg-surface-alt border-b border-border">
-                                <th className="px-2 py-2 text-left text-sm font-semibold text-table-head w-40">Código</th>
-                                <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-28">Cantidad</th>
-                                <th className="px-2 py-2 text-left text-sm font-semibold text-table-head">Descripción</th>
-                                <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-32">Volumen (m³)</th>
-                                <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-28">Peso (kg)</th>
+                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-40">Código</th>
+                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-28">Cantidad</th>
+                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border">Descripción</th>
+                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-32">Volumen (m³)</th>
+                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-28">Peso (kg)</th>
                                 <th className="px-2 py-2 text-center text-sm font-semibold text-table-head w-14" aria-label="Acciones" />
                             </tr>
                         </thead>

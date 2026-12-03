@@ -405,14 +405,14 @@ export default function ProductosCargaMasiva() {
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="bg-surface-alt border-b border-border">
-                                    <th className="px-2 py-2 text-left text-sm font-semibold text-table-head w-32">Código</th>
-                                    <th className="px-2 py-2 text-left text-sm font-semibold text-table-head min-w-48">Descripción</th>
-                                    <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-24">Alto (cm)</th>
-                                    <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-24">Largo (cm)</th>
-                                    <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-24">Ancho (cm)</th>
-                                    <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-24">Peso (kg)</th>
-                                    <th className="px-2 py-2 text-right text-sm font-semibold text-table-head w-28">Volumen (m³)</th>
-                                    <th className="px-2 py-2 text-left text-sm font-semibold text-table-head min-w-56">Observación</th>
+                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-32">Código</th>
+                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border min-w-48">Descripción</th>
+                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-24">Alto (cm)</th>
+                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-24">Largo (cm)</th>
+                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-24">Ancho (cm)</th>
+                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-24">Peso (kg)</th>
+                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-28">Volumen (m³)</th>
+                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border min-w-56">Observación</th>
                                     <th className="px-1 py-2 text-center text-sm font-semibold text-table-head w-12" aria-label="Acciones" />
                                 </tr>
                             </thead>
