@@ -44,6 +44,7 @@ const nuevaFila = (datos = {}) => ({
     ancho_cm: datos.ancho_cm ?? '',
     peso_kg: datos.peso_kg ?? '',
     error: datos.error ?? '',
+    validada: datos.validada ?? false,
 });
 
 const filasVacias = (n) => Array.from({ length: n }, () => nuevaFila());
@@ -193,6 +194,36 @@ export default function ProductosCargaMasiva() {
         ));
     };
 
+    const marcarValidada = (key) => {
+        setFilas((previas) => previas.map((fila) =>
+            fila.key === key && !fila.validada ? { ...fila, validada: true } : fila
+        ));
+    };
+
+    const codigoDuplicadoEnGrilla = (key, codigo) => {
+        const clave = codigo.trim().toLowerCase();
+        if (!clave) return false;
+        return filas.some((fila) =>
+            fila.key !== key && fila.codigo.trim().toLowerCase() === clave
+        );
+    };
+
+    const manejarBlur = (evento, key, campo) => {
+        const filaActual = filas.find((fila) => fila.key === key);
+
+        if (campo === 'codigo' && filaActual && codigoDuplicadoEnGrilla(key, filaActual.codigo)) {
+            const clave = filaActual.codigo.trim().toLowerCase();
+            setFilas((previas) => previas.map((fila) =>
+                fila.codigo.trim().toLowerCase() === clave ? { ...fila, validada: true } : fila
+            ));
+        }
+
+        const dentroMismaFila = Boolean(
+            evento.relatedTarget && evento.currentTarget.closest('tr')?.contains(evento.relatedTarget)
+        );
+        if (!dentroMismaFila) marcarValidada(key);
+    };
+
     const manejarCambio = (evento, key, campo) => {
         const valor = CAMPOS_NUMERICOS.includes(campo)
             ? normalizarNumero(evento.target.value)
@@ -233,6 +264,7 @@ export default function ProductosCargaMasiva() {
                 if (destino >= nuevas.length) return;
 
                 const celdas = linea.split('\t');
+                let tieneDatos = false;
                 celdas.forEach((celda, j) => {
                     const columna = columnaIndice + j;
                     if (columna >= COLUMNAS.length) return;
@@ -245,8 +277,10 @@ export default function ProductosCargaMasiva() {
                     if (valor !== '') {
                         nuevas[destino][campo] = valor;
                         nuevas[destino].error = '';
+                        tieneDatos = true;
                     }
                 });
+                if (tieneDatos) nuevas[destino].validada = true;
             });
 
             return nuevas;
@@ -256,6 +290,10 @@ export default function ProductosCargaMasiva() {
     const manejarEnter = (evento, indice, campo) => {
         if (evento.key !== 'Enter') return;
         evento.preventDefault();
+
+        if (campo === 'peso_kg' && filas[indice]) {
+            marcarValidada(filas[indice].key);
+        }
 
         if (indice < filas.length - 1) {
             enfocar(filas[indice + 1].key, campo);
@@ -301,15 +339,23 @@ export default function ProductosCargaMasiva() {
             return;
         }
 
+        const filasMarcadas = filas.map((fila) =>
+            esFilaVacia(fila) ? fila : { ...fila, validada: true }
+        );
+        setFilas(filasMarcadas);
+
         setLoading(true);
         setError('');
         setResumen(null);
         setAviso('');
 
-        const enviadas = validas.map((fila) => ({ key: fila.key }));
+        const validasMarcadas = filasMarcadas.filter(
+            (fila) => !esFilaVacia(fila) && !erroresCliente[fila.key]
+        );
+        const enviadas = validasMarcadas.map((fila) => ({ key: fila.key }));
         const indicePorKey = new Map(enviadas.map((enviada, indice) => [enviada.key, indice]));
 
-        const items = validas.map((fila) => ({
+        const items = validasMarcadas.map((fila) => ({
             codigo: fila.codigo.trim(),
             descripcion: fila.descripcion.trim(),
             alto_cm: numeroPositivo(fila.alto_cm),
@@ -334,13 +380,13 @@ export default function ProductosCargaMasiva() {
             }
 
             const restantes = [];
-            for (const fila of filas) {
+            for (const fila of filasMarcadas) {
                 if (!indicePorKey.has(fila.key)) {
                     restantes.push(fila);
                     continue;
                 }
                 if (rechazoPorKey.has(fila.key)) {
-                    restantes.push({ ...fila, error: rechazoPorKey.get(fila.key) });
+                    restantes.push({ ...fila, error: rechazoPorKey.get(fila.key), validada: true });
                 }
             }
 
@@ -418,7 +464,7 @@ export default function ProductosCargaMasiva() {
                             </thead>
                             <tbody>
                                 {filas.map((fila, indice) => {
-                                    const mensaje = fila.error || erroresCliente[fila.key] || '';
+                                    const mensaje = fila.error || (fila.validada ? erroresCliente[fila.key] : '') || '';
                                     return (
                                         <tr
                                             key={fila.key}
@@ -431,6 +477,7 @@ export default function ProductosCargaMasiva() {
                                                     value={fila.codigo}
                                                     onChange={(e) => manejarCambio(e, fila.key, 'codigo')}
                                                     onKeyDown={(e) => manejarEnter(e, indice, 'codigo')}
+                                                    onBlur={(e) => manejarBlur(e, fila.key, 'codigo')}
                                                     onPaste={(e) => manejarPegado(e, indice, 0)}
                                                     autoComplete="off"
                                                     spellCheck={false}
@@ -444,6 +491,7 @@ export default function ProductosCargaMasiva() {
                                                     value={fila.descripcion}
                                                     onChange={(e) => manejarCambio(e, fila.key, 'descripcion')}
                                                     onKeyDown={(e) => manejarEnter(e, indice, 'descripcion')}
+                                                    onBlur={(e) => manejarBlur(e, fila.key, 'descripcion')}
                                                     onPaste={(e) => manejarPegado(e, indice, 1)}
                                                     autoComplete="off"
                                                     className={inputBase}
@@ -458,6 +506,7 @@ export default function ProductosCargaMasiva() {
                                                         value={fila[campo]}
                                                         onChange={(e) => manejarCambio(e, fila.key, campo)}
                                                         onKeyDown={(e) => manejarEnter(e, indice, campo)}
+                                                        onBlur={(e) => manejarBlur(e, fila.key, campo)}
                                                         onPaste={(e) => manejarPegado(e, indice, columna + 2)}
                                                         autoComplete="off"
                                                         spellCheck={false}
