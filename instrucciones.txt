@@ -1,32 +1,72 @@
-Contexto: wms_lite (Tailwind CSS 4). Las celdas editables de las grillas deben verse igual que los campos del formulario (Input de ui/Field.jsx): mismo recuadro, mismo borde (border-border-control), mismas esquinas y mismo relleno. Hoy gridStyles.js no tiene borde ni esquinas redondeadas, y las celdas ocupan toda la <td>.
+Contexto
+Proyecto "wms_lite" (miniWMS): React 19 + Vite + Tailwind CSS 4. Los estilos están centralizados:
+variables CSS en :root de src/index.css, mapeadas a utilidades con @theme inline, y componentes
+compartidos en src/components/ui/.
 
-1. frontend/src/components/ui/gridStyles.js — reemplazar el contenido por:
+Objetivo
+Mantener el estilo actual (sidebar azul marino, acento naranja, tipografía Inter, radios chicos),
+pero aumentar el contraste y la definición visual para que la interfaz parezca un sistema
+de gestión y no una página HTML genérica. Hoy el fondo, las tarjetas blancas, los bordes y los
+campos son casi del mismo tono y se funden entre sí; el texto secundario es demasiado claro.
 
-import { estadoClase } from './Field';
+Alcance
+Solo cambios visuales. No tocar lógica, rutas, llamadas a la API ni las props de los componentes.
+Las demás páginas deben heredar el cambio sin editarlas.
 
-const celdaBase =
-    'w-full px-2 py-1.5 text-sm border rounded-control outline-none transition-colors focus:ring-2 disabled:bg-surface-alt disabled:text-muted placeholder:text-[var(--placeholder)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+Cambios a realizar
 
-// Mismo estado normal que Input (borde, relleno y foco), para que se vean idénticos.
-export const celdaEditableClase = `${celdaBase} ${estadoClase(false)}`;
+1. src/index.css, en :root, reemplazar estos valores:
+   --fondo-app: #e6eaf0;
+   --superficie-alt: #eef2f6;
+   --superficie-hover: #e2e8f0;
+   --borde: #c3ccd8;
+   --borde-suave: #d8dee7;
+   --borde-control: #8896a8;
+   --text-muted: #374151;
+   y agregar la variable nueva: --tabla-cabecera: #dde4ed;
+   En @theme inline agregar: --color-table-head-bg: var(--tabla-cabecera);
+   Si existe bloque de modo oscuro, definir valores equivalentes para la variable nueva.
 
-// Fila con error: el fondo rojo lo pone la fila; la celda solo marca el borde.
-export const celdaEditableResaltadaClase = `${celdaBase} bg-transparent border-danger focus:border-danger focus:ring-danger/20`;
+2. ui/Card.jsx: agregar una sombra mínima al contenedor
+   shadow-[0_1px_2px_rgba(15,28,46,0.10)] manteniendo bg-surface, border y rounded-card.
 
-   - No usar .replace() para armar la variante resaltada: las clases bg-* en conflicto no se resuelven por orden en Tailwind.
-   - Si ESLint marca react-refresh/only-export-components, añadir el comentario eslint-disable-next-line correspondiente sobre cada export.
+3. ui/Section.jsx: separar cabecera y cuerpo.
+   - Cabecera: flex, justify-between, px-5 py-2.5, bg-surface-alt, border-b border-border,
+     con el título (h2 text-base font-semibold) y el aside.
+   - Cuerpo: div con p-5 space-y-4 que contiene children.
+   - El Card raíz lleva overflow-hidden y el className recibido por props.
+   - Mantener las props: title, aside, children, className.
 
-2. frontend/src/components/ui/ItemsGrid.jsx
-   - Constante inputBase local (línea ~24): eliminarla y usar celdaEditableClase / celdaEditableResaltadaClase de './gridStyles' en los inputs de Código y Cantidad (mantener `font-mono` en Código y `text-right` en Cantidad).
-   - En las dos <td> de esos inputs: cambiar `p-0 border-r border-row-border` por `p-1 border-r border-row-border`. Las líneas verticales de la tabla se mantienen igual que en el resto de columnas.
-   - Sin cambios de lógica, refs ni handlers.
+4. ui/Field.jsx:
+   - estadoClase (caso válido): 'bg-surface border-border-control focus:border-primary focus:ring-primary/20'
+     (campos blancos con borde marcado en lugar de bg-surface-alt).
+   - La etiqueta de Field pasa de font-medium a font-semibold.
+   - Mantener disabled:bg-surface-alt para que los campos deshabilitados se vean grises.
 
-3. frontend/src/pages/ProductosCargaMasiva.jsx
-   - Mismo cambio: inputs editables con celdaEditableClase (resaltada en filas con error) y sus <td> con `p-1`.
-   - Volumen, Observación y demás celdas calculadas, sin cambios.
+5. ui/DataTable.jsx:
+   - Fila de cabecera: className "bg-table-head-bg border-b-2 border-border-control".
+   - Celdas th: text-app-text en lugar de text-table-head, con py-2.5.
+   - Filas del cuerpo: border-b border-border (en lugar de border-row-border), manteniendo
+     last:border-0 y hover:bg-surface-hover.
+   - No romper los usos actuales con footer, flat, nowrap y pagination.
 
-4. No tocar bordes de tabla, tarjeta ni divisorias. Sin errores de ESLint.
+6. ui/Pagination.jsx: el contenedor usa bg-table-head-bg para igualar la cabecera de la tabla.
 
-Criterio: en Ingresos, Egresos y Carga masiva, cada celda editable tiene el mismo recuadro, borde y relleno que "Nro. factura"; las celdas calculadas siguen blancas y sin recuadro. El foco muestra anillo naranja.
+7. ui/ItemsGrid.jsx y ui/gridStyles.js (grilla de "Detalle de ítems" en /ingresos):
+   hacer que parezca una planilla: líneas de celda visibles con border-border, cabecera con
+   bg-table-head-bg, celdas editables en bg-surface con foco claro (ring primary), filas
+   no editables o de solo lectura en bg-surface-alt, y fila de totales con fondo bg-table-head-bg
+   y texto semibold. Mantener la lógica y los atajos de teclado intactos.
 
-Al terminar, lista los archivos modificados.
+8. Revisar que no queden colores hexadecimales sueltos en componentes de ui/. Si los hay,
+   reemplazarlos por tokens existentes (text-warning, text-info, etc.). En pages/StockDetalle.jsx
+   cambiar text-[#b45309] por text-warning y text-[#1d4ed8] por text-info.
+
+Restricciones
+- Tailwind 4: solo utilidades y variables CSS, sin librerías nuevas.
+- Contraste mínimo AA en texto y bordes de controles. Mantener foco visible.
+- Respetar ESLint (react-refresh/only-export-components).
+
+Entrega
+Trabajar por pasos y mostrar el diff de cada archivo. Al final indicar qué pantallas conviene
+revisar: /ui-kit, /ingresos, /almacenamiento, /stock/detalle y /reportes/ingresos.

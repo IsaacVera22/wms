@@ -57,6 +57,7 @@
   --color-app-text: var(--text);
   --color-text-soft: var(--text-muted);
   --color-table-head: var(--text-muted);
+  --color-table-head-bg: var(--tabla-cabecera);
   --color-muted: var(--text-muted);
   --color-label: var(--text-label);
 
@@ -80,19 +81,20 @@
 }
 
 :root {
-  --fondo-app: #f5f5f5;
+  --fondo-app: #e6eaf0;
   --fondo-login: #e6e7e9;
   --superficie: #ffffff;
-  --superficie-alt: #f8fafc;
-  --superficie-hover: #f1f5f9;
-  --borde: #e5e7eb;
-  --borde-suave: #eef1f4;
-  --borde-control: #d1d5db;
+  --superficie-alt: #eef2f6;
+  --superficie-hover: #e2e8f0;
+  --borde: #c3ccd8;
+  --borde-suave: #d8dee7;
+  --borde-control: #8896a8;
 
   --text: #111827;
   --text-label: #111827;
-  --text-muted: #4b5563;
+  --text-muted: #374151;
   --placeholder: #9ca3af;
+  --tabla-cabecera: #dde4ed;
 
   /* Naranja vibrante: botones y detalles */
   --acento: #ff4d00;

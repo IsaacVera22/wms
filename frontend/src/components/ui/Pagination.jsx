@@ -12,7 +12,7 @@ export function Pagination({ page, pageSize, total, onPageChange }) {
     'hover:bg-surface-hover transition-colors disabled:opacity-50 disabled:pointer-events-none';
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 border-t border-border bg-surface-alt">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 border-t border-border bg-table-head-bg">
       <span className="text-sm text-muted">
         Mostrando {desde}–{hasta} de {total}
       </span>

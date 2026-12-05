@@ -2,19 +2,37 @@
 const SERIES = {
   ingresos: {
     heights: [10, 16, 13, 22, 26],
-    colors: ['#bfdbfe', '#93c5fd', '#60a5fa', '#3b82f6', '#2563eb'],
+    colors: [
+      'color-mix(in srgb, var(--color-info) 20%, white)',
+      'color-mix(in srgb, var(--color-info) 40%, white)',
+      'color-mix(in srgb, var(--color-info) 60%, white)',
+      'color-mix(in srgb, var(--color-info) 80%, white)',
+      'var(--color-info)',
+    ],
     width: 5,
     gap: 3,
   },
   egresos: {
     heights: [14, 10, 19, 16, 24],
-    colors: ['#fed7aa', '#fdba74', '#fb923c', '#f97316', '#ea580c'],
+    colors: [
+      'color-mix(in srgb, var(--color-accent-2) 20%, white)',
+      'color-mix(in srgb, var(--color-accent-2) 40%, white)',
+      'color-mix(in srgb, var(--color-accent-2) 60%, white)',
+      'color-mix(in srgb, var(--color-accent-2) 80%, white)',
+      'var(--color-accent-2)',
+    ],
     width: 5,
     gap: 3,
   },
   stock: {
     heights: [12, 18, 14, 21, 25],
-    colors: ['#d1d5db', '#9ca3af', '#6b7280', '#4b5563', '#374151'],
+    colors: [
+      'color-mix(in srgb, var(--text-muted) 20%, white)',
+      'color-mix(in srgb, var(--text-muted) 40%, white)',
+      'color-mix(in srgb, var(--text-muted) 60%, white)',
+      'color-mix(in srgb, var(--text-muted) 80%, white)',
+      'var(--text-muted)',
+    ],
     width: 5,
     gap: 3,
   },

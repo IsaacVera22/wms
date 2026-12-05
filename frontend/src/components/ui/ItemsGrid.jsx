@@ -503,13 +503,13 @@ export default function ItemsGrid({
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="bg-surface-alt border-b border-border">
-                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-40">Código</th>
-                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-28">Cantidad</th>
-                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border">Descripción</th>
-                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-32">Volumen (m³)</th>
-                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-28">Peso (kg)</th>
-                                <th className="px-2 py-2 text-center text-sm font-semibold text-table-head w-14" aria-label="Acciones" />
+                            <tr className="bg-table-head-bg border-b-2 border-border-control">
+                                <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border w-40">Código</th>
+                                <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border w-28">Cantidad</th>
+                                <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border">Descripción</th>
+                                <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border w-32">Volumen (m³)</th>
+                                <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border w-28">Peso (kg)</th>
+                                <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text w-14" aria-label="Acciones" />
                             </tr>
                         </thead>
                         <tbody>
@@ -524,9 +524,9 @@ export default function ItemsGrid({
                                 return (
                                     <tr
                                         key={fila.key}
-                                        className={`border-b border-row-border last:border-0 transition-colors ${resaltar ? 'bg-danger-light' : 'hover:bg-surface-hover'}`}
+                                        className={`border-b border-border last:border-0 transition-colors ${resaltar ? 'bg-danger-light' : 'hover:bg-surface-hover'}`}
                                     >
-                                        <td className="p-0 border-r border-row-border">
+                                        <td className="p-0 border-r border-border">
                                             <input
                                                 ref={registrarRef(fila.key, 'codigo')}
                                                 type="text"
@@ -542,7 +542,7 @@ export default function ItemsGrid({
                                                 className={`${resaltar ? celdaEditableResaltadaClase : inputBase} font-mono`}
                                             />
                                         </td>
-                                        <td className="p-0 border-r border-row-border">
+                                        <td className="p-0 border-r border-border">
                                             <input
                                                 ref={registrarRef(fila.key, 'cantidad')}
                                                 type="number"
@@ -556,7 +556,7 @@ export default function ItemsGrid({
                                                 className={`${resaltar ? celdaEditableResaltadaClase : inputBase} text-right`}
                                             />
                                         </td>
-                                        <td className="px-2 py-1.5 border-r border-row-border">
+                                        <td className={`px-2 py-1.5 border-r border-border ${resaltar ? '' : 'bg-surface-alt'}`}>
                                             {fila.producto ? (
                                                 <div className="flex items-center gap-2">
                                                     <span className="truncate block max-w-md" title={fila.producto.descripcion}>
@@ -572,13 +572,13 @@ export default function ItemsGrid({
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="px-2 py-1.5 border-r border-row-border text-right tabular-nums">
+                                        <td className={`px-2 py-1.5 border-r border-border text-right tabular-nums ${resaltar ? '' : 'bg-surface-alt'}`}>
                                             {volumen === null ? '—' : volumen.toFixed(6)}
                                         </td>
-                                        <td className="px-2 py-1.5 border-r border-row-border text-right tabular-nums">
+                                        <td className={`px-2 py-1.5 border-r border-border text-right tabular-nums ${resaltar ? '' : 'bg-surface-alt'}`}>
                                             {peso === null ? '—' : peso.toFixed(2)}
                                         </td>
-                                        <td className="px-1 py-1 text-center">
+                                        <td className={`px-1 py-1 text-center ${resaltar ? '' : 'bg-surface-alt'}`}>
                                             <button
                                                 type="button"
                                                 onClick={() => eliminarFila(fila.key)}
@@ -593,13 +593,13 @@ export default function ItemsGrid({
                                 );
                             })}
                         </tbody>
-                        <tfoot className="bg-surface-alt border-t border-border">
+                        <tfoot className="bg-table-head-bg border-t-2 border-border-control">
                             <tr>
-                                <td className="px-2 py-2 text-right font-semibold">Totales</td>
-                                <td className="px-2 py-2 text-right font-semibold tabular-nums">{totalCantidad}</td>
-                                <td />
-                                <td className="px-2 py-2 text-right font-semibold tabular-nums">{totalVolumen.toFixed(6)} m³</td>
-                                <td className="px-2 py-2 text-right font-semibold tabular-nums">{totalPeso.toFixed(2)} kg</td>
+                                <td className="px-2 py-2 text-right font-semibold border-r border-border">Totales</td>
+                                <td className="px-2 py-2 text-right font-semibold tabular-nums border-r border-border">{totalCantidad}</td>
+                                <td className="border-r border-border" />
+                                <td className="px-2 py-2 text-right font-semibold tabular-nums border-r border-border">{totalVolumen.toFixed(6)} m³</td>
+                                <td className="px-2 py-2 text-right font-semibold tabular-nums border-r border-border">{totalPeso.toFixed(2)} kg</td>
                                 <td />
                             </tr>
                         </tfoot>

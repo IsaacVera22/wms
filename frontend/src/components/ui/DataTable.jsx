@@ -18,11 +18,11 @@ export function DataTable({
     <div className="overflow-x-auto">
       <table className={`w-full text-sm ${nowrap ? 'whitespace-nowrap' : ''}`}>
         <thead>
-          <tr className="bg-surface-alt border-b border-border">
+          <tr className="bg-table-head-bg border-b-2 border-border-control">
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`px-4 py-3 text-sm font-semibold text-table-head ${align[col.align || 'left']}`}
+                className={`px-4 py-2.5 text-sm font-semibold text-app-text ${align[col.align || 'left']}`}
               >
                 {col.header}
               </th>
@@ -42,7 +42,7 @@ export function DataTable({
             rows.map((row, i) => (
               <tr
                 key={row[rowKey] ?? i}
-                className="border-b border-row-border last:border-0 hover:bg-surface-hover transition-colors"
+                className="border-b border-border last:border-0 hover:bg-surface-hover transition-colors"
               >
                 {columns.map((col, colIndex) => (
                   <td

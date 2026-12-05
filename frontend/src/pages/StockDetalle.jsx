@@ -22,7 +22,7 @@ const columns = [
         header: "Volumen",
         align: "right",
         render: (d) => (
-            <span className="text-[#b45309]">
+            <span className="text-warning">
                 {(Number(d.cantidad) * Number(d.volumen_m3)).toFixed(6)} m³
             </span>
         ),
@@ -32,7 +32,7 @@ const columns = [
         header: "Peso",
         align: "right",
         render: (d) => (
-            <span className="text-[#1d4ed8]">
+            <span className="text-info">
                 {(Number(d.cantidad) * Number(d.peso_kg)).toFixed(2)} kg
             </span>
         ),

@@ -5,7 +5,7 @@ export const inputBase =
 export const estadoClase = (invalid) =>
     invalid
     ? 'bg-danger-light border-danger focus:ring-danger/20'
-    : 'bg-surface-alt border-border-control focus:bg-surface focus:border-primary focus:ring-primary/20';
+    : 'bg-surface border-border-control focus:border-primary focus:ring-primary/20';
 
 export function FieldError({ children }) {
     if (!children) return null;
@@ -15,7 +15,7 @@ export function FieldError({ children }) {
 export function Field({ label, required, error, className = '', children }) {
     return (
         <label className={`block ${className}`}>
-            <span className="block text-sm font-medium text-label mb-1.5">
+            <span className="block text-sm font-semibold text-label mb-1.5">
                 {label}
                 {required && ' *'}
             </span>
