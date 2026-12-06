@@ -1,15 +1,20 @@
-Bug global en el componente Combobox: el panel de opciones se recorta/oculta en todas las páginas donde se usa (ej. /ingresos: Empresa de transporte, Chofer, Vehículo), porque se renderiza dentro de contenedores con overflow: hidden / overflow: auto.
+Implementá la página principal (Tablero) del miniWMS con estas tarjetas, y nada más:
 
-Buscá primero el componente Combobox compartido en el repo (y leé AGENTS.md si existe) y corregilo ahí, no página por página. Requisitos:
+1. Stock en el depósito, en dos indicadores:
+   - Volumen total almacenado, en m³.
+   - Peso total almacenado, en kg.
+   Se calculan con el stock actual: suma de cantidad × volumen unitario y cantidad × peso unitario de cada producto. Sin porcentajes ni capacidades.
 
-1. Renderizar el panel con createPortal a document.body (o usar el Portal de la librería si ya la usamos).
-2. Posicionar con position: fixed calculado desde getBoundingClientRect() del input, con el mismo ancho que el input y z-index alto (por encima de modales/sidebars).
-3. Reposicionar en scroll (con capture: true, para detectar scroll de cualquier ancestro) y en resize.
-4. Flip: si no hay espacio suficiente abajo, abrir hacia arriba. Limitar la altura máxima al espacio disponible y permitir scroll interno.
-5. Cerrar al hacer click fuera (considerando que el panel ahora está fuera del DOM del componente, así que el chequeo debe incluir la ref del panel y la del input) y con Escape.
-6. Mantener navegación por teclado, aria-* y estilos actuales.
-7. No modificar los overflow de las tarjetas ni de las páginas.
+2. Ingresos: cantidad del día y del mes, con unidades o m³ movidos, y comparación contra ayer y el mes anterior (ej. "+12%").
 
-Después, corré el build y el lint, y verificá que funcione en: una tarjeta con overflow: hidden, dentro de un modal, y en una tabla con scroll.
+3. Egresos: lo mismo que ingresos.
+
+4. Almacenamiento: un único número con la cantidad de movimientos de almacenamiento realizados en el día. Sin desglose por tipo.
+
+Antes de implementar, revisá qué datos y endpoints ya existen y reutilizalos. Si falta algún dato para calcular un indicador (por ejemplo, productos sin volumen o peso), avisame en lugar de inventarlo.
+
+Disposición: una fila de tarjetas arriba, responsive, usando los componentes y estilos que ya tiene el proyecto. Usá la zona horaria local para definir "día" y "mes".
+
+Después corré el build y el lint.
 
 Contexto: React + Vite.
