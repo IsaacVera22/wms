@@ -59,7 +59,6 @@ export default function Kardex() {
     const ejecutarBusqueda = (codigo) => {
         const nuevo = { ...filtros, codigo: codigo ?? filtros.codigo };
         setFiltros(nuevo);
-        if (!nuevo.codigo.trim()) return;
         const params = {};
         Object.keys(nuevo).forEach(key => {
             if (nuevo[key]) params[key] = nuevo[key];
@@ -77,7 +76,7 @@ export default function Kardex() {
         pageSize,
     } = usePaginatedList('/kardex', {
         params: filtrosAplicados || {},
-        enabled: Boolean(filtrosAplicados?.codigo),
+        enabled: buscado,
     });
 
     const handleChangeFilter = (e) => {
@@ -107,7 +106,7 @@ export default function Kardex() {
             />
 
             <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading} columns="md:grid-cols-3">
-                <Field label="Código / SKU" required>
+                <Field label="Código / SKU">
                     <SearchBar
                         value={filtros.codigo}
                         onChange={(e) => setFiltros(prev => ({ ...prev, codigo: e.target.value }))}
@@ -115,6 +114,7 @@ export default function Kardex() {
                         onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
                         placeholder="Escribe el código y presiona Enter"
                         tooltip="Buscar producto"
+                        showLupa={false}
                     />
                 </Field>
                 <Field label="Fecha desde"><Input type="date" {...prop('fecha_desde')} /></Field>
@@ -129,8 +129,8 @@ export default function Kardex() {
                 loadingText="Consultando movimientos..."
                 emptyText={
                     buscado
-                        ? `Sin movimientos para «${filtrosAplicados?.codigo || ''}»`
-                        : 'Ingrese un código y presione Consultar para ver sus movimientos.'
+                        ? (filtrosAplicados?.codigo ? `Sin movimientos para «${filtrosAplicados.codigo}»` : 'Sin movimientos para los filtros aplicados.')
+                        : 'Presione Consultar para ver los movimientos.'
                 }
                 pagination={
                     <Pagination

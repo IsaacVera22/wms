@@ -62,7 +62,7 @@ const columns = [
 export default function ReporteIngresos() {
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     // Los filtros solo se aplican al pulsar Consultar
-    const [filtrosAplicados, setFiltrosAplicados] = useState(FILTROS_INICIALES);
+    const [filtrosAplicados, setFiltrosAplicados] = useState(null);
 
     const {
         items: reporteData,
@@ -72,7 +72,7 @@ export default function ReporteIngresos() {
         pagina,
         setPagina,
         pageSize,
-    } = usePaginatedList('/ingresos/reporte', { params: filtrosAplicados });
+    } = usePaginatedList('/ingresos/reporte', { params: filtrosAplicados || {}, enabled: Boolean(filtrosAplicados) });
 
     const handleChangeFilter = (e) => {
         const { name, value } = e.target;
@@ -89,7 +89,7 @@ export default function ReporteIngresos() {
 
     const handleLimpiar = () => {
         setFiltros({ ...FILTROS_INICIALES });
-        setFiltrosAplicados({ ...FILTROS_INICIALES });
+        setFiltrosAplicados(null);
     };
 
     const totalCantidad = totales?.cantidad ?? 0;
@@ -127,7 +127,11 @@ export default function ReporteIngresos() {
                 rows={reporteData}
                 loading={loading}
                 loadingText="Cargando reporte..."
-                emptyText={filtrosAplicados.codigo ? `Sin movimientos para «${filtrosAplicados.codigo}»` : "No se encontraron registros de ingreso con los filtros aplicados."}
+                emptyText={
+                    filtrosAplicados
+                        ? (filtrosAplicados.codigo ? `Sin movimientos para «${filtrosAplicados.codigo}»` : "No se encontraron registros de ingreso con los filtros aplicados.")
+                        : "Presione Consultar para ver el reporte."
+                }
                 footer={
                     total > 0 && (
                         // colSpan 7 + 3 celdas = las 10 columnas de la tabla

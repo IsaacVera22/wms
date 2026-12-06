@@ -85,7 +85,7 @@ export default function ReporteEgresos() {
     const [consignatarios, setConsignatarios] = useState([]);
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     // Los filtros solo se aplican al pulsar Consultar
-    const [filtrosAplicados, setFiltrosAplicados] = useState(FILTROS_INICIALES);
+    const [filtrosAplicados, setFiltrosAplicados] = useState(null);
 
 
     const {
@@ -96,7 +96,7 @@ export default function ReporteEgresos() {
         pagina,
         setPagina,
         pageSize,
-    } = usePaginatedList('/egresos/reporte', { params: filtrosAplicados });
+    } = usePaginatedList('/egresos/reporte', { params: filtrosAplicados || {}, enabled: Boolean(filtrosAplicados) });
 
     useEffect(() => {
         const cargarConsignatarios = async () => {
@@ -127,7 +127,7 @@ export default function ReporteEgresos() {
 
     const handleLimpiar = () => {
         setFiltros({ ...FILTROS_INICIALES });
-        setFiltrosAplicados({ ...FILTROS_INICIALES });
+        setFiltrosAplicados(null);
     };
 
     const totalCantidad = totales?.cantidad ?? 0;
@@ -183,7 +183,11 @@ export default function ReporteEgresos() {
                 rows={reporteData}
                 loading={loading}
                 loadingText="Cargando reporte..."
-                emptyText={filtrosAplicados.codigo ? `Sin movimientos para «${filtrosAplicados.codigo}»` : "No se encontraron registros de egresos con los filtros aplicados."}
+                emptyText={
+                    filtrosAplicados
+                        ? (filtrosAplicados.codigo ? `Sin movimientos para «${filtrosAplicados.codigo}»` : "No se encontraron registros de egresos con los filtros aplicados.")
+                        : "Presione Consultar para ver el reporte."
+                }
                 footer={
                     total > 0 && (
                         <tr>

@@ -13,7 +13,7 @@ router = APIRouter(prefix="/kardex", tags=["kardex"])
 
 @router.get("", response_model=Page[KardexItemOut])
 def consultar_kardex(
-    codigo: str = Query(..., min_length=1),
+    codigo: Optional[str] = Query(None, max_length=100),
     fecha_desde: Optional[date] = Query(None),
     fecha_hasta: Optional[date] = Query(None),
     page: int = Query(1, ge=1),
@@ -21,7 +21,7 @@ def consultar_kardex(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user)
 ):
-    """Kardex de movimientos (ingresos y egresos) de un codigo con saldo acumulado."""
+    """Kardex de movimientos (ingresos y egresos) con saldo acumulado."""
     resultado = obtener_kardex(db, codigo, fecha_desde, fecha_hasta, page, page_size)
     return {
         "items": resultado["items"],

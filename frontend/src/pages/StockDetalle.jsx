@@ -2,15 +2,16 @@ import { useState, useEffect } from "react";
 import { PackageSearch } from "lucide-react";
 
 import { usePaginatedList } from "../hooks/usePaginatedList";
-import { Card } from "../components/ui/Card";
 import { PageHeader } from "../components/ui/PageHeader";
+import { FilterPanel } from "../components/ui/FilterPanel";
 import { DataTable } from "../components/ui/DataTable";
-import { Button } from "../components/ui/Button";
-import { Select } from "../components/ui/Field";
+import { Field, Select } from "../components/ui/Field";
 import SearchBar from "../components/ui/SearchBar";
 import { Pagination } from "../components/ui/Pagination";
 
 import api from "../api/axios";
+
+const FILTROS_INICIALES = { codigo: "", proveedor_id: "" };
 
 const columns = [
     { key: "codigo", header: "Código", render: (d) => <span className="font-medium">{d.codigo}</span> },
@@ -46,18 +47,18 @@ const columns = [
 ];
 
 export default function StockDetalle() {
-
     const [mensaje, setMensaje] = useState("");
-    const [proveedorId, setProveedorId] = useState("");
     const [proveedores, setProveedores] = useState([]);
+    const [filtros, setFiltros] = useState(FILTROS_INICIALES);
+    const [filtrosAplicados, setFiltrosAplicados] = useState(null);
 
     useEffect(() => {
-        api.get('/maestros/entidades', { params: { rol: 'proveedor', solo_activas: true, page_size: 200 } })
+        api.get('/maestros/entidades', { params: { solo_activas: true } })
             .then((res) => {
                 const data = Array.isArray(res.data) ? res.data : (res.data.items || []);
-                setProveedores(data);
+                setProveedores(data.filter((e) => e.activo !== false && (e.roles || []).some((r) => (r.nombre || '').toLowerCase() === 'proveedor')));
             })
-            .catch(() => {});
+            .catch((err) => { console.error('Error al cargar proveedores:', err); });
     }, []);
 
     const {
@@ -66,27 +67,27 @@ export default function StockDetalle() {
         loading,
         pagina,
         setPagina,
-        busqueda,
-        setBusqueda,
-        setBusquedaDebounced,
         pageSize,
     } = usePaginatedList("/stock/detalle", {
-        searchParam: "busqueda",
-        params: { proveedor_id: proveedorId ? Number(proveedorId) : undefined },
+        params: {
+            busqueda: filtrosAplicados?.codigo || undefined,
+            proveedor_id: filtrosAplicados?.proveedor_id ? Number(filtrosAplicados.proveedor_id) : undefined,
+        },
+        enabled: Boolean(filtrosAplicados),
     });
 
-
-    const ejecutarBusqueda = async (codigo) => {
-        const termino = (codigo ?? busqueda).trim();
-        if (!termino) {
-            setMensaje("Escribe un código para buscar.");
-            return;
-        }
+    const ejecutarBusqueda = async (e) => {
+        if (e) e.preventDefault();
+        const termino = filtros.codigo.trim();
+        const aplicados = { ...filtros, codigo: termino };
+        setFiltros(aplicados);
+        setFiltrosAplicados(aplicados);
         setMensaje("");
-        setBusqueda(termino);
-        setBusquedaDebounced(termino);
+        if (!termino) return;
         try {
-            const res = await api.get("/stock/detalle", { params: { busqueda: termino, page: 1, page_size: 20 } });
+            const res = await api.get("/stock/detalle", {
+                params: { busqueda: termino, proveedor_id: aplicados.proveedor_id ? Number(aplicados.proveedor_id) : undefined, page: 1, page_size: 20 },
+            });
             const items = res.data.items || [];
             if (items.length > 0) return;
             const prodRes = await api.get("/maestros/productos", { params: { busqueda: termino, page: 1, page_size: 20 } });
@@ -99,10 +100,9 @@ export default function StockDetalle() {
     };
 
     const limpiar = () => {
-        setBusqueda("");
-        setBusquedaDebounced("");
+        setFiltros(FILTROS_INICIALES);
+        setFiltrosAplicados(null);
         setMensaje("");
-        setProveedorId("");
     };
 
     return (
@@ -113,47 +113,43 @@ export default function StockDetalle() {
                 description="Existencias por ubicación y fecha de ingreso."
             />
 
-            <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <div className="flex gap-2 sm:w-96">
+            <FilterPanel onSubmit={ejecutarBusqueda} onClear={limpiar} loading={loading} columns="md:grid-cols-2">
+                <Field label="Código / SKU">
                     <SearchBar
-                        value={busqueda}
-                        onChange={(e) => setBusqueda(e.target.value)}
-                        onEnter={() => ejecutarBusqueda()}
-                        onClear={() => { setBusqueda(''); setBusquedaDebounced(''); setMensaje(''); }}
-                        placeholder="Buscar por código o descripción"
-                        tooltip="Buscar"
+                        value={filtros.codigo}
+                        onChange={(e) => setFiltros(prev => ({ ...prev, codigo: e.target.value }))}
+                        onEnter={ejecutarBusqueda}
+                        onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
+                        placeholder="Escribe el código y presiona Enter"
+                        tooltip="Buscar producto"
                         showLupa={false}
-                        className="flex-1"
                     />
-                </div>
-                <Select
-                    value={proveedorId}
-                    onChange={(e) => setProveedorId(e.target.value)}
-                    className="sm:w-56"
-                >
-                    <option value="">Todos los proveedores</option>
-                    {proveedores.map((p) => (
-                        <option key={p.id} value={p.id}>{p.razon_social_nombre}</option>
-                    ))}
-                </Select>
-                <Button onClick={limpiar} disabled={!busqueda && !proveedorId}>
-                    Limpiar
-                </Button>
-                <span className="text-sm text-muted sm:ml-auto">
-                    {total} {total === 1 ? "registro" : "registros"}
-                </span>
-            </Card>
+                </Field>
+                <Field label="Proveedor">
+                    <Select
+                        value={filtros.proveedor_id}
+                        onChange={(e) => setFiltros(prev => ({ ...prev, proveedor_id: e.target.value }))}
+                    >
+                        <option value="">Todos los proveedores</option>
+                        {proveedores.map((p) => (
+                            <option key={p.id} value={p.id}>{p.razon_social_nombre}</option>
+                        ))}
+                    </Select>
+                </Field>
+            </FilterPanel>
 
-            {mensaje && (
-                <p className="text-sm text-danger">{mensaje}</p>
-            )}
+            {mensaje && <p className="text-sm text-danger">{mensaje}</p>}
 
             <DataTable
                 columns={columns}
                 rows={datos}
                 rowKey="id"
                 loading={loading}
-                emptyText={busqueda ? `Sin resultados para «${busqueda}»` : "Sin resultados"}
+                emptyText={
+                    filtrosAplicados
+                        ? (filtrosAplicados.codigo ? `Sin resultados para «${filtrosAplicados.codigo}»` : "Sin resultados")
+                        : "Presione Consultar para ver el stock."
+                }
                 pagination={
                     <Pagination
                         page={pagina}
@@ -163,7 +159,6 @@ export default function StockDetalle() {
                     />
                 }
             />
-
         </div>
     );
 }

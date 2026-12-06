@@ -6,8 +6,8 @@ from app.models.models import (
     Ingreso, IngresoDetalle, PedidoEgreso, PedidoEgresoDetalle, Producto
 )
 
-def obtener_kardex(db: Session, codigo: str, fecha_desde=None, fecha_hasta=None, page=1, page_size=20):
-    codigo = codigo.strip()
+def obtener_kardex(db: Session, codigo: str | None = None, fecha_desde=None, fecha_hasta=None, page=1, page_size=20):
+    codigo = (codigo or "").strip() or None
 
     ingresos = (
         db.query(
@@ -24,7 +24,6 @@ def obtener_kardex(db: Session, codigo: str, fecha_desde=None, fecha_hasta=None,
         )
         .join(Ingreso, IngresoDetalle.ingreso_id == Ingreso.id)
         .join(Producto, IngresoDetalle.producto_id == Producto.id)
-        .filter(Producto.codigo.ilike(codigo))
     )
 
     egresos = (
@@ -42,8 +41,11 @@ def obtener_kardex(db: Session, codigo: str, fecha_desde=None, fecha_hasta=None,
         )
         .join(PedidoEgreso, PedidoEgresoDetalle.pedido_egreso_id == PedidoEgreso.id)
         .join(Producto, PedidoEgresoDetalle.producto_id == Producto.id)
-        .filter(Producto.codigo.ilike(codigo))
     )
+
+    if codigo:
+        ingresos = ingresos.filter(Producto.codigo.ilike(codigo))
+        egresos = egresos.filter(Producto.codigo.ilike(codigo))
 
     m = ingresos.union_all(egresos).subquery()
 
