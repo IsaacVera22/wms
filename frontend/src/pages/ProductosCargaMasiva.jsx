@@ -448,16 +448,16 @@ export default function ProductosCargaMasiva() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
-                                <tr className="bg-surface-alt border-b border-border">
-                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-32">Código</th>
-                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border min-w-48">Descripción</th>
-                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-24">Alto (cm)</th>
-                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-24">Largo (cm)</th>
-                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-24">Ancho (cm)</th>
-                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-24">Peso (kg)</th>
-                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border w-28">Volumen (m³)</th>
-                                    <th className="px-2 py-2 text-center text-sm font-semibold text-table-head border-r border-row-border min-w-56">Observación</th>
-                                    <th className="px-1 py-2 text-center text-sm font-semibold text-table-head w-12" aria-label="Acciones" />
+                                <tr className="bg-table-head-bg border-b-2 border-border-control">
+                                    <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border w-32">Código</th>
+                                    <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border min-w-48">Descripción</th>
+                                    <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border w-24">Alto (cm)</th>
+                                    <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border w-24">Largo (cm)</th>
+                                    <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border w-24">Ancho (cm)</th>
+                                    <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border w-24">Peso (kg)</th>
+                                    <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border w-28">Volumen (m³)</th>
+                                    <th className="px-2 py-2.5 text-center text-sm font-semibold text-app-text border-r border-border min-w-56">Observación</th>
+                                    <th className="px-1 py-2.5 text-center text-sm font-semibold text-app-text w-12" aria-label="Acciones" />
                                 </tr>
                             </thead>
                             <tbody>
@@ -466,9 +466,9 @@ export default function ProductosCargaMasiva() {
                                     return (
                                         <tr
                                             key={fila.key}
-                                            className={`border-b border-row-border last:border-0 transition-colors ${mensaje ? 'bg-danger-light' : 'hover:bg-surface-hover'}`}
+                                            className={`border-b border-border last:border-0 transition-colors ${mensaje ? 'bg-danger-light' : 'hover:bg-surface-hover'}`}
                                         >
-                                            <td className="p-0 border-r border-row-border">
+                                            <td className="p-0 border-r border-border">
                                                 <input
                                                     ref={registrarRef(fila.key, 'codigo')}
                                                     type="text"
@@ -482,7 +482,7 @@ export default function ProductosCargaMasiva() {
                                                     className={`${mensaje ? celdaEditableResaltadaClase : celdaEditableClase} font-mono`}
                                                 />
                                             </td>
-                                            <td className="p-0 border-r border-row-border">
+                                            <td className="p-0 border-r border-border">
                                                 <input
                                                     ref={registrarRef(fila.key, 'descripcion')}
                                                     type="text"
@@ -496,7 +496,7 @@ export default function ProductosCargaMasiva() {
                                                 />
                                             </td>
                                             {CAMPOS_NUMERICOS.map((campo, columna) => (
-                                                <td key={campo} className="p-0 border-r border-row-border">
+                                                <td key={campo} className="p-0 border-r border-border">
                                                     <input
                                                         ref={registrarRef(fila.key, campo)}
                                                         type="text"
@@ -512,17 +512,17 @@ export default function ProductosCargaMasiva() {
                                                     />
                                                 </td>
                                             ))}
-                                            <td className="px-2 py-1.5 border-r border-row-border text-right tabular-nums text-muted">
+                                            <td className={`px-2 py-1.5 border-r border-border text-right tabular-nums text-muted ${mensaje ? '' : 'bg-surface-alt'}`}>
                                                 {volumenFila(fila)}
                                             </td>
-                                            <td className="px-2 py-1.5 border-r border-row-border whitespace-normal break-words">
+                                            <td className={`px-2 py-1.5 border-r border-border whitespace-normal break-words ${mensaje ? '' : 'bg-surface-alt'}`}>
                                                 {mensaje ? (
                                                     <span className="text-xs text-danger">{mensaje}</span>
                                                 ) : (
                                                     <span className="text-muted">—</span>
                                                 )}
                                             </td>
-                                            <td className="px-1 py-1 text-center">
+                                            <td className={`px-1 py-1 text-center ${mensaje ? '' : 'bg-surface-alt'}`}>
                                                 <button
                                                     type="button"
                                                     onClick={() => eliminarFila(fila.key)}
