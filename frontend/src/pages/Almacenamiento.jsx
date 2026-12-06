@@ -7,7 +7,8 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { Section } from '../components/ui/Section';
 import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
-import { Field, Input, Select } from '../components/ui/Field';
+import { Field, Input } from '../components/ui/Field';
+import { Combobox } from '../components/ui/Combobox';
 import SearchBar from '../components/ui/SearchBar';
 
 // --- Tarjeta 1: Ocupación actual del destino ---
@@ -216,6 +217,14 @@ export default function Almacenamiento() {
 
   const getCodigoUbicacion = (ub) => ub.codigo_ubicacion;
 
+  const ubicacionOrigenOptions = ubicaciones.map((ub) => ({
+    value: ub.id,
+    label: `${getCodigoUbicacion(ub)}${ub.es_cuarentena ? ' (Cuarentena)' : ''}`,
+  }));
+  const ubicacionDestinoOptions = ubicaciones
+    .filter((ub) => String(ub.id) !== String(ubicacionOrigenId))
+    .map((ub) => ({ value: ub.id, label: getCodigoUbicacion(ub) }));
+
   const cantNum = Number(cantidad) || 0;
   const pesoUnitario = Number(itemSeleccionado?.producto?.peso_kg || 0);
   const volUnitarioM3 = Number(itemSeleccionado?.producto?.volumen_m3 || 0);
@@ -246,19 +255,15 @@ export default function Almacenamiento() {
           {/* --- ORIGEN --- */}
           <Section title="1. Ubicación y producto de origen">
             <Field label="Ubicación de origen" required>
-              <Select
+              <Combobox
+                name="ubicacion_origen"
                 value={ubicacionOrigenId}
                 onChange={handleOrigenChange}
                 disabled={loading || submitting}
                 required
-              >
-                <option value="">Seleccionar ubicación</option>
-                {ubicaciones.map((ub) => (
-                  <option key={ub.id} value={ub.id}>
-                    {getCodigoUbicacion(ub)} {ub.es_cuarentena ? '(Cuarentena)' : ''}
-                  </option>
-                ))}
-              </Select>
+                placeholder="Buscar ubicación de origen"
+                options={ubicacionOrigenOptions}
+              />
             </Field>
 
             <Field label="Código / producto en origen" required>
@@ -320,23 +325,15 @@ export default function Almacenamiento() {
           {/* --- DESTINO --- */}
           <Section title="2. Ubicación de destino">
             <Field label="Ubicación de destino" required>
-              <Select
+              <Combobox
+                name="ubicacion_destino"
                 value={ubicacionDestinoId}
                 onChange={(e) => setUbicacionDestinoId(e.target.value)}
                 disabled={loading || submitting}
                 required
-              >
-                <option value="">Seleccionar ubicación de destino</option>
-                {ubicaciones.map((ub) => (
-                  <option
-                    key={ub.id}
-                    value={ub.id}
-                    disabled={String(ub.id) === String(ubicacionOrigenId)}
-                  >
-                    {getCodigoUbicacion(ub)}
-                  </option>
-                ))}
-              </Select>
+                placeholder="Buscar ubicación de destino"
+                options={ubicacionDestinoOptions}
+              />
             </Field>
 
             <div className="space-y-3">

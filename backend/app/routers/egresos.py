@@ -23,8 +23,17 @@ def listar_pedidos(
     current_user: Usuario = Depends(get_current_user),
 ):
     filtros = []
-    if status:
+    hoy = date.today()
+    if status == 'entregado':
+        filtros.append(PedidoEgreso.status == 'entregado')
+        filtros.append(PedidoEgreso.fecha_despacho_requerida == hoy)
+    elif status:
         filtros.append(PedidoEgreso.status == status)
+    else:
+        filtros.append(or_(
+            PedidoEgreso.status != 'entregado',
+            and_(PedidoEgreso.status == 'entregado', PedidoEgreso.fecha_despacho_requerida == hoy),
+        ))
     if q and q.strip():
         termino = q.strip()
         filtros.append(or_(
@@ -35,7 +44,7 @@ def listar_pedidos(
     if entregas_hoy:
         filtros.append(and_(
             PedidoEgreso.status == 'entregado',
-            PedidoEgreso.fecha_despacho_requerida == date.today(),
+            PedidoEgreso.fecha_despacho_requerida == hoy,
         ))
 
     query = db.query(PedidoEgreso).filter(*filtros)

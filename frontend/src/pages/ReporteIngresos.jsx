@@ -6,7 +6,8 @@ import { usePaginatedList } from '../hooks/usePaginatedList';
 import { PageHeader } from '../components/ui/PageHeader';
 import { FilterPanel } from '../components/ui/FilterPanel';
 import { DataTable } from '../components/ui/DataTable';
-import { Field, Input, Select } from '../components/ui/Field';
+import { Field, Input } from '../components/ui/Field';
+import { Combobox } from '../components/ui/Combobox';
 import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
 
@@ -118,12 +119,14 @@ export default function ReporteIngresos() {
 
             <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading} columns="md:grid-cols-3">
                 <Field label="Proveedor">
-                    <Select {...prop('proveedor_id')}>
-                        <option value="">Todos</option>
-                        {proveedores.map((p) => (
-                            <option key={p.id} value={p.id}>{p.razon_social_nombre}</option>
-                        ))}
-                    </Select>
+                    <Combobox
+                        {...prop('proveedor_id')}
+                        placeholder="Buscar proveedor por nombre"
+                        options={[
+                            { value: '', label: 'Todos' },
+                            ...proveedores.map((p) => ({ value: p.id, label: p.razon_social_nombre })),
+                        ]}
+                    />
                 </Field>
                 <Field label="Fecha desde"><Input type="date" {...prop('fecha_desde')} /></Field>
                 <Field label="Fecha hasta"><Input type="date" {...prop('fecha_hasta')} /></Field>

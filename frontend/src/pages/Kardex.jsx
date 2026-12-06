@@ -7,7 +7,8 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { FilterPanel } from '../components/ui/FilterPanel';
 import { Badge } from '../components/ui/Badge';
 import { DataTable } from '../components/ui/DataTable';
-import { Field, Input, Select } from '../components/ui/Field';
+import { Field, Input } from '../components/ui/Field';
+import { Combobox } from '../components/ui/Combobox';
 import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
 
@@ -57,6 +58,7 @@ export default function Kardex() {
     const [filtrosAplicados, setFiltrosAplicados] = useState(null);
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     const [proveedores, setProveedores] = useState([]);
+    const [errorCodigo, setErrorCodigo] = useState('');
 
     useEffect(() => {
         api.get('/maestros/entidades', { params: { solo_activas: true } })
@@ -69,7 +71,13 @@ export default function Kardex() {
 
 
     const ejecutarBusqueda = (codigo) => {
-        const nuevo = { ...filtros, codigo: codigo ?? filtros.codigo };
+        const valor = (codigo ?? filtros.codigo).trim();
+        if (!valor) {
+            setErrorCodigo('Ingresa un código / SKU para consultar el kardex.');
+            return;
+        }
+        setErrorCodigo('');
+        const nuevo = { ...filtros, codigo: valor };
         setFiltros(nuevo);
         const params = {};
         Object.keys(nuevo).forEach(key => {
@@ -107,6 +115,7 @@ export default function Kardex() {
         setFiltros(FILTROS_INICIALES);
         setFiltrosAplicados(null);
         setBuscado(false);
+        setErrorCodigo('');
     };
 
     return (
@@ -118,24 +127,33 @@ export default function Kardex() {
             />
 
             <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading} columns="md:grid-cols-4">
-                <Field label="Código / SKU">
+                <Field label="Código / SKU" required error={errorCodigo}>
                     <SearchBar
                         value={filtros.codigo}
-                        onChange={(e) => setFiltros(prev => ({ ...prev, codigo: e.target.value }))}
+                        onChange={(e) => {
+                            setFiltros(prev => ({ ...prev, codigo: e.target.value }));
+                            if (errorCodigo) setErrorCodigo('');
+                        }}
                         onEnter={handleBuscar}
-                        onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
+                        onClear={() => {
+                            setFiltros(prev => ({ ...prev, codigo: '' }));
+                            setErrorCodigo('');
+                        }}
+                        invalid={!!errorCodigo}
                         placeholder="Escribe el código y presiona Enter"
                         tooltip="Buscar producto"
                         showLupa={false}
                     />
                 </Field>
                 <Field label="Proveedor">
-                    <Select {...prop('proveedor_id')}>
-                        <option value="">Todos</option>
-                        {proveedores.map((p) => (
-                            <option key={p.id} value={p.id}>{p.razon_social_nombre}</option>
-                        ))}
-                    </Select>
+                    <Combobox
+                        {...prop('proveedor_id')}
+                        placeholder="Buscar proveedor por nombre"
+                        options={[
+                            { value: '', label: 'Todos' },
+                            ...proveedores.map((p) => ({ value: p.id, label: p.razon_social_nombre })),
+                        ]}
+                    />
                 </Field>
                 <Field label="Fecha desde"><Input type="date" {...prop('fecha_desde')} /></Field>
                 <Field label="Fecha hasta"><Input type="date" {...prop('fecha_hasta')} /></Field>
@@ -150,7 +168,7 @@ export default function Kardex() {
                 emptyText={
                     buscado
                         ? (filtrosAplicados?.codigo ? `Sin movimientos para «${filtrosAplicados.codigo}»` : 'Sin movimientos para los filtros aplicados.')
-                        : 'Presione Consultar para ver los movimientos.'
+                        : 'Ingresa un código / SKU y presione Consultar para ver los movimientos.'
                 }
                 pagination={
                     <Pagination

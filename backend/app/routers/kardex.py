@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import Optional
 from datetime import date
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/kardex", tags=["kardex"])
 
 @router.get("", response_model=Page[KardexItemOut])
 def consultar_kardex(
-    codigo: Optional[str] = Query(None, max_length=100),
+    codigo: str = Query(..., min_length=1, max_length=100),
     proveedor_id: Optional[int] = Query(None),
     fecha_desde: Optional[date] = Query(None),
     fecha_hasta: Optional[date] = Query(None),
@@ -23,6 +23,9 @@ def consultar_kardex(
     current_user: Usuario = Depends(get_current_user)
 ):
     """Kardex de movimientos (ingresos y egresos) con saldo acumulado."""
+    codigo = codigo.strip()
+    if not codigo:
+        raise HTTPException(status_code=422, detail="El código / SKU es obligatorio para consultar el kardex.")
     resultado = obtener_kardex(db, codigo, fecha_desde, fecha_hasta, page, page_size, proveedor_id)
     return {
         "items": resultado["items"],

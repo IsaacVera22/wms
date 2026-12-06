@@ -5,7 +5,8 @@ import { usePaginatedList } from "../hooks/usePaginatedList";
 import { PageHeader } from "../components/ui/PageHeader";
 import { FilterPanel } from "../components/ui/FilterPanel";
 import { DataTable } from "../components/ui/DataTable";
-import { Field, Select } from "../components/ui/Field";
+import { Field } from "../components/ui/Field";
+import { Combobox } from "../components/ui/Combobox";
 import SearchBar from "../components/ui/SearchBar";
 import { Pagination } from "../components/ui/Pagination";
 
@@ -126,15 +127,16 @@ export default function StockDetalle() {
                     />
                 </Field>
                 <Field label="Proveedor">
-                    <Select
+                    <Combobox
+                        name="proveedor_id"
                         value={filtros.proveedor_id}
                         onChange={(e) => setFiltros(prev => ({ ...prev, proveedor_id: e.target.value }))}
-                    >
-                        <option value="">Todos los proveedores</option>
-                        {proveedores.map((p) => (
-                            <option key={p.id} value={p.id}>{p.razon_social_nombre}</option>
-                        ))}
-                    </Select>
+                        placeholder="Buscar proveedor por nombre"
+                        options={[
+                            { value: '', label: 'Todos los proveedores' },
+                            ...proveedores.map((p) => ({ value: p.id, label: p.razon_social_nombre })),
+                        ]}
+                    />
                 </Field>
             </FilterPanel>
 

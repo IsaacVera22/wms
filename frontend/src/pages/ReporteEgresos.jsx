@@ -7,6 +7,7 @@ import { FilterPanel } from '../components/ui/FilterPanel';
 import { Badge } from '../components/ui/Badge';
 import { DataTable } from '../components/ui/DataTable';
 import { Field, Input, Select } from '../components/ui/Field';
+import { Combobox } from '../components/ui/Combobox';
 import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
 
@@ -152,20 +153,28 @@ export default function ReporteEgresos() {
 
             <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading} columns="md:grid-cols-4">
                 <Field label="Proveedor" className="md:col-span-2">
-                    <Select {...prop('proveedor_id')}>
-                        <option value="">Todos</option>
-                        {proveedores.map((p) => (
-                            <option key={p.id} value={p.id}>{p.razon_social_nombre}</option>
-                        ))}
-                    </Select>
+                    <Combobox
+                        {...prop('proveedor_id')}
+                        placeholder="Buscar proveedor por nombre"
+                        options={[
+                            { value: '', label: 'Todos' },
+                            ...proveedores.map((p) => ({ value: p.id, label: p.razon_social_nombre })),
+                        ]}
+                    />
                 </Field>
                 <Field label="Consignatario" className="md:col-span-2">
-                    <Select {...prop('consignatario_id')}>
-                        <option value="">Todos</option>
-                        {consignatarios.map(c => (
-                            <option key={c.id} value={c.id}>{c.razon_social_nombre}</option>
-                        ))}
-                    </Select>
+                    <Combobox
+                        {...prop('consignatario_id')}
+                        placeholder="Buscar consignatario por RUC o nombre"
+                        minChars={1}
+                        options={[
+                            { value: '', label: 'Todos' },
+                            ...consignatarios.map((c) => ({
+                                value: c.id,
+                                label: `${c.ruc_ci} - ${c.razon_social_nombre}`,
+                            })),
+                        ]}
+                    />
                 </Field>
                 <Field label="Creación desde"><Input type="date" {...prop('creacion_desde')} /></Field>
                 <Field label="Creación hasta"><Input type="date" {...prop('creacion_hasta')} /></Field>
