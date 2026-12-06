@@ -105,6 +105,7 @@ def obtener_reporte_ingresos(
     nro_factura=None,
     nro_remision=None,
     codigo=None,
+    proveedor_id=None,
     page: int = 1,
     page_size: int = 20
 ):
@@ -149,6 +150,8 @@ def obtener_reporte_ingresos(
         query = query.filter(Ingreso.nro_remision.ilike(f"%{nro_remision.strip()}%"))
     if codigo:
         query = query.filter(Producto.codigo.ilike(f"%{codigo.strip()}%"))
+    if proveedor_id:
+        query = query.filter(Ingreso.proveedor_id == proveedor_id)
 
     sub = query.subquery()
     total = db.scalar(select(func.count()).select_from(sub)) or 0

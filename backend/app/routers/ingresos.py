@@ -26,6 +26,7 @@ def consultar_reporte_ingresos(
     nro_factura: Optional[str] = Query(None),
     nro_remision: Optional[str] = Query(None),
     codigo: Optional[str] = Query(None),
+    proveedor_id: Optional[int] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=20),
     db: Session = Depends(get_db),
@@ -39,6 +40,7 @@ def consultar_reporte_ingresos(
         nro_factura=nro_factura,
         nro_remision=nro_remision,
         codigo=codigo,
+        proveedor_id=proveedor_id,
         page=page,
         page_size=page_size
     )

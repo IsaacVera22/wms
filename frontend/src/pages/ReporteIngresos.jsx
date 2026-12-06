@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FileText } from 'lucide-react';
+import api from '../api/axios';
 
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { PageHeader } from '../components/ui/PageHeader';
 import { FilterPanel } from '../components/ui/FilterPanel';
 import { DataTable } from '../components/ui/DataTable';
-import { Field, Input } from '../components/ui/Field';
+import { Field, Input, Select } from '../components/ui/Field';
 import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
 
@@ -19,7 +20,8 @@ const FILTROS_INICIALES = {
     fecha_hasta: aISO(new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0)),
     nro_factura: '',
     nro_remision: '',
-    codigo: ''
+    codigo: '',
+    proveedor_id: '',
 };
 
 // Las columnas no dependen de ningún estado, así que van fuera del componente
@@ -61,8 +63,18 @@ const columns = [
 
 export default function ReporteIngresos() {
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
+    const [proveedores, setProveedores] = useState([]);
     // Los filtros solo se aplican al pulsar Consultar
     const [filtrosAplicados, setFiltrosAplicados] = useState(null);
+
+    useEffect(() => {
+        api.get('/maestros/entidades', { params: { solo_activas: true } })
+            .then((res) => {
+                const data = Array.isArray(res.data) ? res.data : (res.data.items || []);
+                setProveedores(data.filter((e) => e.activo !== false && (e.roles || []).some((r) => (r.nombre || '').toLowerCase() === 'proveedor')));
+            })
+            .catch(() => {});
+    }, []);
 
     const {
         items: reporteData,
@@ -107,6 +119,14 @@ export default function ReporteIngresos() {
             <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading}>
                 <Field label="Fecha desde"><Input type="date" {...prop('fecha_desde')} /></Field>
                 <Field label="Fecha hasta"><Input type="date" {...prop('fecha_hasta')} /></Field>
+                <Field label="Proveedor">
+                    <Select {...prop('proveedor_id')}>
+                        <option value="">Todos</option>
+                        {proveedores.map((p) => (
+                            <option key={p.id} value={p.id}>{p.razon_social_nombre}</option>
+                        ))}
+                    </Select>
+                </Field>
                 <Field label="Nro. factura"><Input placeholder="Ej: 001-001" {...prop('nro_factura')} /></Field>
                 <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
                 <Field label="Código / SKU">
@@ -117,6 +137,7 @@ export default function ReporteIngresos() {
                         onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
                         placeholder="Escribe el código y presiona Enter"
                         tooltip="Buscar producto"
+                        showLupa={false}
                     />
                 </Field>
             </FilterPanel>

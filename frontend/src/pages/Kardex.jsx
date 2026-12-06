@@ -1,18 +1,20 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ClipboardList } from 'lucide-react';
+import api from '../api/axios';
 
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { PageHeader } from '../components/ui/PageHeader';
 import { FilterPanel } from '../components/ui/FilterPanel';
 import { Badge } from '../components/ui/Badge';
 import { DataTable } from '../components/ui/DataTable';
-import { Field, Input } from '../components/ui/Field';
+import { Field, Input, Select } from '../components/ui/Field';
 import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
 
 
 const FILTROS_INICIALES = {
     codigo: '',
+    proveedor_id: '',
     fecha_desde: '',
     fecha_hasta: ''
 };
@@ -54,6 +56,16 @@ export default function Kardex() {
     const [buscado, setBuscado] = useState(false);
     const [filtrosAplicados, setFiltrosAplicados] = useState(null);
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
+    const [proveedores, setProveedores] = useState([]);
+
+    useEffect(() => {
+        api.get('/maestros/entidades', { params: { solo_activas: true } })
+            .then((res) => {
+                const data = Array.isArray(res.data) ? res.data : (res.data.items || []);
+                setProveedores(data.filter((e) => e.activo !== false && (e.roles || []).some((r) => (r.nombre || '').toLowerCase() === 'proveedor')));
+            })
+            .catch(() => {});
+    }, []);
 
 
     const ejecutarBusqueda = (codigo) => {
@@ -105,7 +117,7 @@ export default function Kardex() {
                 description="Historial de ingresos y egresos de un código, con saldo acumulado."
             />
 
-            <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading} columns="md:grid-cols-3">
+            <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading} columns="md:grid-cols-4">
                 <Field label="Código / SKU">
                     <SearchBar
                         value={filtros.codigo}
@@ -116,6 +128,14 @@ export default function Kardex() {
                         tooltip="Buscar producto"
                         showLupa={false}
                     />
+                </Field>
+                <Field label="Proveedor">
+                    <Select {...prop('proveedor_id')}>
+                        <option value="">Todos</option>
+                        {proveedores.map((p) => (
+                            <option key={p.id} value={p.id}>{p.razon_social_nombre}</option>
+                        ))}
+                    </Select>
                 </Field>
                 <Field label="Fecha desde"><Input type="date" {...prop('fecha_desde')} /></Field>
                 <Field label="Fecha hasta"><Input type="date" {...prop('fecha_hasta')} /></Field>

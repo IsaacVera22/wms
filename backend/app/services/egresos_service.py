@@ -294,6 +294,7 @@ def obtener_reporte_egresos(
         despacho_hasta=None,
         status=None,
         consignatario_id=None,
+        proveedor_id=None,
         nro_factura=None,
         nro_remision=None,
         codigo=None,
@@ -345,6 +346,8 @@ def obtener_reporte_egresos(
         query = query.filter(PedidoEgreso.status == status)
     if consignatario_id:
         query = query.filter(PedidoEgreso.consignatario_id == consignatario_id)
+    if proveedor_id:
+        query = query.filter(Producto.proveedor_id == proveedor_id)
     if nro_factura:
         query = query.filter(PedidoEgreso.nro_factura.ilike(f"%{nro_factura.strip()}%"))
     if nro_remision:

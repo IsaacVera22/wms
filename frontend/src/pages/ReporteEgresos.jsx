@@ -22,6 +22,7 @@ const FILTROS_INICIALES = {
     despacho_hasta: '',
     status: '',
     consignatario_id: '',
+    proveedor_id: '',
     nro_factura: '',
     nro_remision: '',
     codigo: ''
@@ -83,6 +84,7 @@ const columns = [
 
 export default function ReporteEgresos() {
     const [consignatarios, setConsignatarios] = useState([]);
+    const [proveedores, setProveedores] = useState([]);
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     // Los filtros solo se aplican al pulsar Consultar
     const [filtrosAplicados, setFiltrosAplicados] = useState(null);
@@ -111,6 +113,12 @@ export default function ReporteEgresos() {
             }
         };
         cargarConsignatarios();
+        api.get('/maestros/entidades', { params: { solo_activas: true } })
+            .then((res) => {
+                const data = Array.isArray(res?.data) ? res.data : (res?.data?.items || []);
+                setProveedores(data.filter((e) => e.activo !== false && (e.roles || []).some((r) => (r.nombre || '').toLowerCase() === 'proveedor')));
+            })
+            .catch(() => {});
     }, []);
 
     const handleChangeFilter = (e) => {
@@ -163,6 +171,14 @@ export default function ReporteEgresos() {
                         ))}
                     </Select>
                 </Field>
+                <Field label="Proveedor">
+                    <Select {...prop('proveedor_id')}>
+                        <option value="">Todos</option>
+                        {proveedores.map((p) => (
+                            <option key={p.id} value={p.id}>{p.razon_social_nombre}</option>
+                        ))}
+                    </Select>
+                </Field>
                 <Field label="Nro. factura"><Input placeholder="Ej: 001-001" {...prop('nro_factura')} /></Field>
                 <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
                 <Field label="Código / SKU">
@@ -173,6 +189,7 @@ export default function ReporteEgresos() {
                         onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
                         placeholder="Escribe el código y presiona Enter"
                         tooltip="Buscar producto"
+                        showLupa={false}
                     />
                 </Field>
             </FilterPanel>
