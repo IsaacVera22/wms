@@ -116,9 +116,7 @@ export default function ReporteIngresos() {
                 description="Consulta detallada de recepciones con filtros combinados por cabecera y producto."
             />
 
-            <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading}>
-                <Field label="Fecha desde"><Input type="date" {...prop('fecha_desde')} /></Field>
-                <Field label="Fecha hasta"><Input type="date" {...prop('fecha_hasta')} /></Field>
+            <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading} columns="md:grid-cols-3">
                 <Field label="Proveedor">
                     <Select {...prop('proveedor_id')}>
                         <option value="">Todos</option>
@@ -127,8 +125,8 @@ export default function ReporteIngresos() {
                         ))}
                     </Select>
                 </Field>
-                <Field label="Nro. factura"><Input placeholder="Ej: 001-001" {...prop('nro_factura')} /></Field>
-                <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
+                <Field label="Fecha desde"><Input type="date" {...prop('fecha_desde')} /></Field>
+                <Field label="Fecha hasta"><Input type="date" {...prop('fecha_hasta')} /></Field>
                 <Field label="Código / SKU">
                     <SearchBar
                         value={filtros.codigo}
@@ -140,6 +138,8 @@ export default function ReporteIngresos() {
                         showLupa={false}
                     />
                 </Field>
+                <Field label="Nro. factura"><Input placeholder="Ej: 001-001" {...prop('nro_factura')} /></Field>
+                <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
             </FilterPanel>
 
             <DataTable

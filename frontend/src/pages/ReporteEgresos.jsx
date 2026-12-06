@@ -150,28 +150,8 @@ export default function ReporteEgresos() {
                 description="Consulta detallada de pedidos de egresos con filtros combinados por cabecera y producto."
             />
 
-            <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading}>
-                <Field label="Creación desde"><Input type="date" {...prop('creacion_desde')} /></Field>
-                <Field label="Creación hasta"><Input type="date" {...prop('creacion_hasta')} /></Field>
-                <Field label="Despacho desde"><Input type="date" {...prop('despacho_desde')} /></Field>
-                <Field label="Despacho hasta"><Input type="date" {...prop('despacho_hasta')} /></Field>
-                <Field label="Estado">
-                    <Select {...prop('status')}>
-                        <option value="">Todos</option>
-                        <option value="pendiente">Pendiente</option>
-                        <option value="procesado">Procesado</option>
-                        <option value="entregado">Entregado</option>
-                    </Select>
-                </Field>
-                <Field label="Consignatario">
-                    <Select {...prop('consignatario_id')}>
-                        <option value="">Todos</option>
-                        {consignatarios.map(c => (
-                            <option key={c.id} value={c.id}>{c.razon_social_nombre}</option>
-                        ))}
-                    </Select>
-                </Field>
-                <Field label="Proveedor">
+            <FilterPanel onSubmit={handleBuscar} onClear={handleLimpiar} loading={loading} columns="md:grid-cols-4">
+                <Field label="Proveedor" className="md:col-span-2">
                     <Select {...prop('proveedor_id')}>
                         <option value="">Todos</option>
                         {proveedores.map((p) => (
@@ -179,8 +159,18 @@ export default function ReporteEgresos() {
                         ))}
                     </Select>
                 </Field>
-                <Field label="Nro. factura"><Input placeholder="Ej: 001-001" {...prop('nro_factura')} /></Field>
-                <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
+                <Field label="Consignatario" className="md:col-span-2">
+                    <Select {...prop('consignatario_id')}>
+                        <option value="">Todos</option>
+                        {consignatarios.map(c => (
+                            <option key={c.id} value={c.id}>{c.razon_social_nombre}</option>
+                        ))}
+                    </Select>
+                </Field>
+                <Field label="Creación desde"><Input type="date" {...prop('creacion_desde')} /></Field>
+                <Field label="Creación hasta"><Input type="date" {...prop('creacion_hasta')} /></Field>
+                <Field label="Despacho desde"><Input type="date" {...prop('despacho_desde')} /></Field>
+                <Field label="Despacho hasta"><Input type="date" {...prop('despacho_hasta')} /></Field>
                 <Field label="Código / SKU">
                     <SearchBar
                         value={filtros.codigo}
@@ -192,6 +182,16 @@ export default function ReporteEgresos() {
                         showLupa={false}
                     />
                 </Field>
+                <Field label="Estado">
+                    <Select {...prop('status')}>
+                        <option value="">Todos</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="procesado">Procesado</option>
+                        <option value="entregado">Entregado</option>
+                    </Select>
+                </Field>
+                <Field label="Nro. factura"><Input placeholder="Ej: 001-001" {...prop('nro_factura')} /></Field>
+                <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
             </FilterPanel>
 
             <DataTable
