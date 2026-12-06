@@ -538,7 +538,7 @@ export default function ItemsGrid({
                                                 disabled={sinAcceso}
                                                 autoComplete="off"
                                                 spellCheck={false}
-                                                placeholder={indice === 0 ? 'Código' : ''}
+                                                placeholder=""
                                                 className={`${resaltar ? celdaEditableResaltadaClase : inputBase} font-mono`}
                                             />
                                         </td>

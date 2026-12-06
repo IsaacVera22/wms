@@ -1,5 +1,6 @@
 import { Section } from '../ui/Section';
 import { Field, Input, Select } from '../ui/Field';
+import { Combobox } from '../ui/Combobox';
 
 export default function EgresoHeaderForm({ formData, onChange, entidades, vehiculos }) {
     const consignatarios = entidades.filter(e => e.activo && e.roles?.some(r => r.nombre === 'consignatario'));
@@ -10,31 +11,52 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
 
     return (
         <Section title="1. Datos generales de la salida">
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Fila 1: consignatario, documentos y fecha */}
                 <Field label="Consignatario" required>
-                    <Select name="consignatario_id" value={formData.consignatario_id} onChange={onChange} required>
-                        <option value="">Seleccionar consignatario</option>
-                        {consignatarios.map(cs => (
-                            <option key={cs.id} value={cs.id}>{cs.ruc_ci} - {cs.razon_social_nombre}</option>
-                        ))}
-                    </Select>
+                    <Combobox
+                        name="consignatario_id"
+                        value={formData.consignatario_id}
+                        onChange={onChange}
+                        required
+                        placeholder="Buscar por RUC o nombre"
+                        options={consignatarios.map(cs => ({
+                            value: cs.id,
+                            label: `${cs.ruc_ci} - ${cs.razon_social_nombre}`,
+                        }))}
+                    />
                 </Field>
-            </div>
 
-            {consignatarioSel && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-surface-alt rounded-control text-sm">
-                    <div>
-                        <span className="block text-sm text-muted">Dirección de entrega</span>
-                        <p className="font-medium">{consignatarioSel.direccion || 'Sin dirección registrada'}</p>
-                    </div>
-                    <div>
-                        <span className="block text-sm text-muted">Teléfono / contacto</span>
-                        <p className="font-medium">{consignatarioSel.telefono || 'Sin teléfono registrado'}</p>
-                    </div>
-                </div>
-            )}
+                <Field label="Nro. factura" required>
+                    <Input name="nro_factura" value={formData.nro_factura} onChange={onChange}
+                        placeholder="Ej: 001-001-000123" required />
+                </Field>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Field label="Nro. remisión" required>
+                    <Input name="nro_remision" value={formData.nro_remision} onChange={onChange}
+                        placeholder="Ej: REM-00982" required />
+                </Field>
+
+                <Field label="Fecha de despacho requerida" required>
+                    <Input type="date" name="fecha_despacho_requerida" value={formData.fecha_despacho_requerida}
+                        onChange={onChange} required />
+                </Field>
+
+                {/* Datos del consignatario seleccionado (ancho completo) */}
+                {consignatarioSel && (
+                    <div className="sm:col-span-2 lg:col-span-4 grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-surface-alt border border-border rounded-control text-sm">
+                        <div>
+                            <span className="block text-sm text-muted">Dirección de entrega</span>
+                            <p className="font-medium">{consignatarioSel.direccion || 'Sin dirección registrada'}</p>
+                        </div>
+                        <div>
+                            <span className="block text-sm text-muted">Teléfono / contacto</span>
+                            <p className="font-medium">{consignatarioSel.telefono || 'Sin teléfono registrado'}</p>
+                        </div>
+                    </div>
+                )}
+
+                {/* Fila 2: transporte */}
                 <Field label="Empresa de transporte">
                     <Select name="empresa_transporte_id" value={formData.empresa_transporte_id} onChange={onChange}>
                         <option value="">Seleccionar transportista</option>
@@ -62,23 +84,6 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
                             </option>
                         ))}
                     </Select>
-                </Field>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-border">
-                <Field label="Nro. factura" required>
-                    <Input name="nro_factura" value={formData.nro_factura} onChange={onChange}
-                        placeholder="Ej: 001-001-000123" required />
-                </Field>
-
-                <Field label="Nro. remisión" required>
-                    <Input name="nro_remision" value={formData.nro_remision} onChange={onChange}
-                        placeholder="Ej: REM-00982" required />
-                </Field>
-
-                <Field label="Fecha de despacho requerida" required>
-                    <Input type="date" name="fecha_despacho_requerida" value={formData.fecha_despacho_requerida}
-                        onChange={onChange} required />
                 </Field>
             </div>
         </Section>

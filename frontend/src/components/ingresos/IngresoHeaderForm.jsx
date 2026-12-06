@@ -8,7 +8,8 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
 
     return (
         <Section title="1. Datos generales de la recepción">
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Fila 1 */}
                 <Field label="Proveedor" required>
                     <Select name="proveedor_id" value={formData.proveedor_id} onChange={onChange} required>
                         <option value="">Seleccionar proveedor (RUC / nombre)</option>
@@ -17,9 +18,18 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
                         ))}
                     </Select>
                 </Field>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Field label="Nro. factura">
+                    <Input name="nro_factura" value={formData.nro_factura} onChange={onChange}
+                        placeholder="Ej: 001-001-000123" />
+                </Field>
+
+                <Field label="Nro. de remisión">
+                    <Input name="nro_remision" value={formData.nro_remision} onChange={onChange}
+                        placeholder="Ej: REM-00982" />
+                </Field>
+
+                {/* Fila 2 */}
                 <Field label="Empresa de transporte">
                     <Select name="empresa_transporte_id" value={formData.empresa_transporte_id} onChange={onChange}>
                         <option value="">Seleccionar transportista</option>
@@ -47,18 +57,6 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
                             </option>
                         ))}
                     </Select>
-                </Field>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Field label="Nro. factura">
-                    <Input name="nro_factura" value={formData.nro_factura} onChange={onChange}
-                        placeholder="Ej: 001-001-000123" />
-                </Field>
-
-                <Field label="Nro. de remisión">
-                    <Input name="nro_remision" value={formData.nro_remision} onChange={onChange}
-                        placeholder="Ej: REM-00982" />
                 </Field>
             </div>
         </Section>
