@@ -43,16 +43,9 @@ const columns = [
     { key: 'despacho', header: 'Despacho req.', render: (r) => formatearFecha(r.fecha_despacho_requerida) },
     { key: 'usuario', header: 'Usuario', render: (r) => r.usuario_egreso || '-' },
     { key: 'consignatario', header: 'Consignatario', render: (r) => r.consignatario_nombre },
-    {
-        key: 'transporte',
-        header: 'Transp. / chofer / vehículo',
-        render: (r) => (
-            <div className="text-sm">
-                <div>{r.empresa_transporte || 'S/T'}</div>
-                <div className="text-muted">{r.chofer || 'S/C'} | {r.vehiculo || 'S/V'}</div>
-            </div>
-        ),
-    },
+    { key: 'transportista', header: 'Transportista', render: (r) => r.empresa_transporte || '' },
+    { key: 'chofer', header: 'Chofer', render: (r) => r.chofer || '' },
+    { key: 'vehiculo', header: 'Vehículo', render: (r) => <span className="font-mono">{r.vehiculo || ''}</span> },
     {
         key: 'estado',
         header: 'Estado',
@@ -62,16 +55,8 @@ const columns = [
             return <Badge variant={st.variant}>{st.label}</Badge>;
         },
     },
-    {
-        key: 'docs',
-        header: 'Doc. referencia',
-        render: (r) => (
-            <div className="text-sm">
-                <div><span className="text-muted">Fact:</span> {r.nro_factura}</div>
-                <div><span className="text-muted">Rem:</span> {r.nro_remision}</div>
-            </div>
-        ),
-    },
+    { key: 'factura', header: 'Factura', render: (r) => <span className="font-mono">{r.nro_factura || ''}</span> },
+    { key: 'remision', header: 'Remisión', render: (r) => <span className="font-mono">{r.nro_remision || ''}</span> },
     { key: 'codigo', header: 'Código', render: (r) => <span className="font-mono font-medium">{r.codigo}</span> },
     {
         key: 'descripcion',
@@ -217,7 +202,7 @@ export default function ReporteEgresos() {
                 footer={
                     total > 0 && (
                         <tr>
-                            <td colSpan={9} className="px-4 py-3 text-right">Totales acumulados</td>
+                            <td colSpan={12} className="px-4 py-3 text-right">Totales acumulados</td>
                             <td className="px-4 py-3 text-right">{totalCantidad}</td>
                             <td className="px-4 py-3 text-right">{totalVolumen} m³</td>
                             <td className="px-4 py-3 text-right">{totalPeso} kg</td>
