@@ -22,7 +22,7 @@ export function DataTable({
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`px-4 py-2.5 text-sm font-semibold text-app-text ${align[col.align || 'left']}`}
+                className={`px-4 py-2.5 text-sm font-semibold text-app-text border-r border-border last:border-r-0 ${align[col.align || 'left']}`}
               >
                 {col.header}
               </th>
@@ -47,7 +47,7 @@ export function DataTable({
                 {columns.map((col, colIndex) => (
                   <td
                     key={col.key}
-                    className={`px-4 py-3 ${align[col.align || 'left']} ${colIndex === 0 ? 'font-normal' : ''}`}
+                    className={`px-4 py-3 border-r border-border last:border-r-0 ${align[col.align || 'left']} ${colIndex === 0 ? 'font-normal' : ''}`}
                   >
                     {col.render ? col.render(row, i) : row[col.key]}
                     {/* render recibe también la posición (i) de la fila */}
@@ -58,7 +58,7 @@ export function DataTable({
           )}
         </tbody>
         {footer && (
-          <tfoot className="bg-surface-alt border-t border-border font-normal">{footer}</tfoot>
+          <tfoot className="bg-surface-alt border-t border-border font-normal [&_td]:border-r [&_td]:border-border [&_td:last-child]:border-r-0">{footer}</tfoot>
           // si footer es false o null, no se dibuja nada
         )}
       </table>
