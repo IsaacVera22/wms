@@ -220,7 +220,7 @@ export default function ReporteEgresos() {
                         onChange={(e) => setFiltros(prev => ({ ...prev, codigo: e.target.value }))}
                         onEnter={handleBuscar}
                         onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
-                        placeholder="Escribe el código y presiona Enter"
+                        placeholder="Escribe el código"
                         tooltip="Buscar producto"
                         showLupa={false}
                     />

@@ -8,8 +8,7 @@ import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { Input } from '../ui/Field';
-import { ColumnFilter } from '../ui/ColumnFilter';
+import { Input, Select } from '../ui/Field';
 import { VehiculoModal } from './VehiculoModal';
 
 const TIPO_CONFIG = {
@@ -30,14 +29,31 @@ const opcionesTipo = [
 export function VehiculosList() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [vehiculoEditar, setVehiculoEditar] = useState(null);
+    const [busqueda, setBusqueda] = useState('');
     const [filtroTipo, setFiltroTipo] = useState('todos');
+    const [filtrosAplicados, setFiltrosAplicados] = useState(null);
 
     const {
         items: vehiculos, total, loading, pagina, setPagina,
-        busqueda, setBusqueda, recargar, pageSize,
+        recargar, pageSize,
     } = usePaginatedList('/maestros/vehiculos', {
-        params: { tipo: filtroTipo === 'todos' ? undefined : filtroTipo }, 
+        params: filtrosAplicados || {},
+        enabled: Boolean(filtrosAplicados),
     });
+
+    const handleConsultar = (e) => {
+        e?.preventDefault();
+        setFiltrosAplicados({
+            busqueda: busqueda.trim() || undefined,
+            tipo: filtroTipo === 'todos' ? undefined : filtroTipo,
+        });
+    };
+
+    const handleLimpiar = () => {
+        setBusqueda('');
+        setFiltroTipo('todos');
+        setFiltrosAplicados(null);
+    };
 
     const handleOpenModal = (vehiculo = null) => {
         setVehiculoEditar(vehiculo);
@@ -67,14 +83,7 @@ export function VehiculosList() {
         { key: 'marca_modelo', header: 'Marca / modelo' },
         {
             key: 'tipo',
-            header: (
-                <ColumnFilter
-                    label="Tipo"
-                    value={filtroTipo}
-                    onChange={setFiltroTipo}
-                    options={opcionesTipo}
-                />
-            ),
+            header: 'Tipo',
             render: (v) => {
                 const conf = TIPO_CONFIG[v.tipo?.toLowerCase()] || { label: v.tipo, variant: 'neutral' };
                 return <Badge variant={conf.variant} icon={null}>{conf.label}</Badge>; 
@@ -111,16 +120,34 @@ export function VehiculosList() {
                 }
             />
 
-            {/* Tarjeta de búsqueda limpia, sin el Select */}
-            <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <Input
-                    icon={Search}
-                    placeholder="Buscar por matrícula o marca/modelo..."
-                    value={busqueda}
-                    onChange={(e) => setBusqueda(e.target.value)}
-                    className="sm:w-80"
-                />
-                <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
+            <Card className="p-3">
+                <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <Input
+                        icon={Search}
+                        placeholder="Buscar por matrícula o marca/modelo..."
+                        value={busqueda}
+                        onChange={(e) => setBusqueda(e.target.value)}
+                        className="sm:w-80"
+                    />
+                    <Select
+                        value={filtroTipo}
+                        onChange={(e) => setFiltroTipo(e.target.value)}
+                        className="sm:w-56"
+                        aria-label="Tipo de vehículo"
+                    >
+                        {opcionesTipo.map((o) => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                        ))}
+                    </Select>
+                    <div className="flex items-center gap-2">
+                        <Button onClick={handleLimpiar}>Limpiar</Button>
+                        <Button type="submit" variant="primary" disabled={loading}>
+                            <Search className="w-4 h-4" />
+                            Consultar
+                        </Button>
+                    </div>
+                    <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
+                </form>
             </Card>
 
             <DataTable
@@ -128,7 +155,11 @@ export function VehiculosList() {
                 rows={vehiculos}
                 loading={loading}
                 loadingText="Cargando flota vehicular..."
-                emptyText="No se encontraron registros."
+                emptyText={
+                    filtrosAplicados
+                        ? "No se encontraron registros."
+                        : "Presione Consultar para ver la flota vehicular."
+                }
                 pagination={<Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />}
             />
 

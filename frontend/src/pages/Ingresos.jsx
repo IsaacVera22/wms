@@ -102,7 +102,7 @@ export default function Ingresos() {
       setLoading(true);
       await api.post('/ingresos', payload);
 
-      alert('Ingreso registrado con éxito. Mercadería enviada a Cuarentena.');
+      alert('Ingreso registrado con éxito. Mercadería enviada a CUARENTENA-0-0.');
 
       setFormData({
         proveedor_id: '',

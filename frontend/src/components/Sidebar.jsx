@@ -108,23 +108,21 @@ export default function Sidebar() {
 
   return (
     <aside className="bg-sidebar-bg text-sidebar-text flex flex-col shrink-0 border-r border-sidebar-border transition-all duration-300 w-56">
-      <div className="h-14 flex items-center justify-between px-3 border-b border-sidebar-border bg-sidebar-header">
-        <div className="flex items-center min-w-0">
-          <div className="min-w-0">
-            <div className="logo-text text-logo-text leading-none">miniWMS</div>
-            <div className="mt-1 text-[11px] text-sidebar-text/70 tracking-wide">Gestión de depósito</div>
-          </div>
-        </div>
+      <div className="flex flex-col gap-1 px-3 py-3 border-b border-sidebar-border bg-sidebar-header">
+        <div className="flex items-center justify-between gap-2">
+          <div className="logo-text sidebar-brand text-logo-text leading-none">WMS</div>
 
-        <button
-          type="button"
-          onClick={() => setCollapsed(true)}
-          className="ml-2 px-2 py-1 text-xs text-sidebar-text hover:text-sidebar-active-text hover:bg-sidebar-hover rounded-control transition-colors shrink-0"
-          title="Colapsar menú"
-          aria-label="Colapsar menú"
-        >
-          «
-        </button>
+          <button
+            type="button"
+            onClick={() => setCollapsed(true)}
+            className="px-2 py-1 text-xs text-sidebar-text hover:text-sidebar-active-text hover:bg-sidebar-hover rounded-control transition-colors shrink-0"
+            title="Colapsar menú"
+            aria-label="Colapsar menú"
+          >
+            «
+          </button>
+        </div>
+        <div className="text-[11px] text-sidebar-text/70 tracking-wide">Gestión de depósito</div>
       </div>
 
       <nav className="flex-1 p-2 space-y-1 overflow-y-auto">

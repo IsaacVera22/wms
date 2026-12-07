@@ -223,7 +223,7 @@ export default function Almacenamiento() {
 
   const ubicacionOrigenOptions = ubicaciones.map((ub) => ({
     value: ub.id,
-    label: `${getCodigoUbicacion(ub)}${ub.es_cuarentena ? ' (Cuarentena)' : ''}`,
+    label: getCodigoUbicacion(ub),
   }));
   const ubicacionDestinoOptions = ubicaciones
     .filter((ub) => String(ub.id) !== String(ubicacionOrigenId))

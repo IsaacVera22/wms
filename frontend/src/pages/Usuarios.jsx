@@ -8,7 +8,6 @@ import { Alert } from '../components/ui/Alert';
 import { Card } from '../components/ui/Card';
 import { PageHeader } from '../components/ui/PageHeader';
 import { DataTable } from '../components/ui/DataTable';
-import { ColumnFilter } from '../components/ui/ColumnFilter';
 import { Field, Input, Select } from '../components/ui/Field';
 import { useAuth } from '../context/AuthContext';
 import { Pagination } from '../components/ui/Pagination';
@@ -30,8 +29,10 @@ export default function Usuarios() {
   const [errorModal, setErrorModal] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [usuarioEditar, setUsuarioEditar] = useState(null);
+  const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('todos');
   const [filtroRol, setFiltroRol] = useState('todos');
+  const [filtrosAplicados, setFiltrosAplicados] = useState(null);
   const [formData, setFormData] = useState({
     nombre: '',
     apellido: '',
@@ -44,13 +45,27 @@ export default function Usuarios() {
 
   const {
     items: usuarios, setItems: setUsuarios, total, loading,
-    pagina, setPagina, busqueda, setBusqueda, recargar, pageSize,
+    pagina, setPagina, recargar, pageSize,
   } = usePaginatedList('/usuarios', {
-    params: {
+    params: filtrosAplicados || {},
+    enabled: Boolean(filtrosAplicados),
+  });
+
+  const handleConsultar = (e) => {
+    e?.preventDefault();
+    setFiltrosAplicados({
+      q: busqueda.trim() || undefined,
       rol: filtroRol === 'todos' ? undefined : filtroRol,
       activo: filtroEstado === 'todos' ? undefined : filtroEstado === 'activos',
-    },
-  });
+    });
+  };
+
+  const handleLimpiar = () => {
+    setBusqueda('');
+    setFiltroRol('todos');
+    setFiltroEstado('todos');
+    setFiltrosAplicados(null);
+  };
 
   const handleOpenModal = (user = null) => {
     setErrorModal('');
@@ -158,14 +173,15 @@ export default function Usuarios() {
     },
     {
       key: 'rol',
-      header: <ColumnFilter label="Rol" value={filtroRol} onChange={setFiltroRol} options={opcionesRol} />,
+      header: 'Rol',
       render: (u) => (
         <span className="text-sm">{u.rol === 'admin' ? 'Administrador' : 'Usuario'}</span>
       ),
     },
     {
       key: 'estado',
-      header: <ColumnFilter label="Estado" value={filtroEstado} onChange={setFiltroEstado} options={opcionesEstado} />,      align: 'center',
+      header: 'Estado',
+      align: 'center',
       render: (u) => {
         const esPropio = u.id === currentUser?.id;
         return (
@@ -219,7 +235,7 @@ export default function Usuarios() {
       <PageHeader
         icon={Users}
         title="Gestión de usuarios"
-        description="Mantenimiento de usuarios del sistema."
+        description="Administración de usuarios del sistema."
         actions={
           <Button variant="primary" onClick={() => handleOpenModal()}>
             <UserPlus className="w-4 h-4" />
@@ -228,15 +244,44 @@ export default function Usuarios() {
         }
       />
 
-      <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-        <Input
-          icon={Search}
-          placeholder="Buscar por usuario o nombre..."
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          className="sm:w-80"
-        />
-        <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
+      <Card className="p-3">
+        <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <Input
+            icon={Search}
+            placeholder="Buscar por usuario o nombre..."
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            className="sm:w-80"
+          />
+          <Select
+            value={filtroRol}
+            onChange={(e) => setFiltroRol(e.target.value)}
+            className="sm:w-52"
+            aria-label="Rol"
+          >
+            {opcionesRol.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </Select>
+          <Select
+            value={filtroEstado}
+            onChange={(e) => setFiltroEstado(e.target.value)}
+            className="sm:w-48"
+            aria-label="Estado"
+          >
+            {opcionesEstado.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </Select>
+          <div className="flex items-center gap-2">
+            <Button onClick={handleLimpiar}>Limpiar</Button>
+            <Button type="submit" variant="primary" disabled={loading}>
+              <Search className="w-4 h-4" />
+              Consultar
+            </Button>
+          </div>
+          <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
+        </form>
       </Card>
 
       <DataTable
@@ -244,7 +289,11 @@ export default function Usuarios() {
         rows={usuarios}
         loading={loading}
         loadingText="Cargando registros..."
-        emptyText="No existen registros para mostrar."
+        emptyText={
+          filtrosAplicados
+            ? "No existen registros para mostrar."
+            : "Presione Consultar para ver los usuarios."
+        }
         pagination={
           <Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />
         }

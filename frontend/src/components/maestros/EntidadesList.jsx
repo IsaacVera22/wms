@@ -8,15 +8,14 @@ import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
-import { Input } from '../ui/Field';
-import { ColumnFilter } from '../ui/ColumnFilter';
+import { Input, Select } from '../ui/Field';
 import { EntidadModal } from './EntidadModal';
 import { EntidadBadge } from './EntidadBadge';
 
 const opcionesRol = [
   { value: 'todos', label: 'Todos los roles' },
   { value: 'proveedor', label: 'Proveedor' },
-  { value: 'transporte', label: 'Transporte' },
+  { value: 'transporte', label: 'Transportista' },
   { value: 'chofer', label: 'Chofer' },
   { value: 'consignatario', label: 'Consignatario' },
 ];
@@ -28,21 +27,37 @@ const opcionesEstado = [
 ];
 
 export function EntidadesList() {
+  const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('todos');
   const [filtroRol, setFiltroRol] = useState('todos');
+  const [filtrosAplicados, setFiltrosAplicados] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [entidadEditar, setEntidadEditar] = useState(null);
 
   const {
     items: entidades, setItems: setEntidades, total, loading,
-    pagina, setPagina, busqueda, setBusqueda, recargar, pageSize,
+    pagina, setPagina, recargar, pageSize,
   } = usePaginatedList('/maestros/entidades', {
-    params: {
+    params: filtrosAplicados || {},
+    enabled: Boolean(filtrosAplicados),
+  });
+
+  const handleConsultar = (e) => {
+    e?.preventDefault();
+    setFiltrosAplicados({
       solo_activas: false,
+      q: busqueda.trim() || undefined,
       rol: filtroRol === 'todos' ? undefined : filtroRol,
       activo: filtroEstado === 'todos' ? undefined : filtroEstado === 'activos',
-    },
-  });
+    });
+  };
+
+  const handleLimpiar = () => {
+    setBusqueda('');
+    setFiltroRol('todos');
+    setFiltroEstado('todos');
+    setFiltrosAplicados(null);
+  };
 
   const handleOpenModal = (entidad = null) => {
     setEntidadEditar(entidad);
@@ -95,14 +110,7 @@ const columns = [
     },
     {
       key: 'roles',
-      header: (
-        <ColumnFilter
-          label="Roles"
-          value={filtroRol}
-          onChange={setFiltroRol}
-          options={opcionesRol}
-        />
-      ),
+      header: 'Roles',
       render: (ent) => (
         <div className="flex flex-wrap gap-1">
           {ent.roles?.map((rol) => (
@@ -131,14 +139,7 @@ const columns = [
     },
     {
       key: 'estado',
-      header: (
-        <ColumnFilter
-          label="Estado"
-          value={filtroEstado}
-          onChange={setFiltroEstado}
-          options={opcionesEstado}
-        />
-      ),
+      header: 'Estado',
       align: 'center',
       render: (ent) => (
         <button
@@ -188,15 +189,44 @@ const columns = [
                 }
       />
 
-      <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-        <Input
-          icon={Search}
-          placeholder="Buscar por RUC/CI o nombre..."
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          className="sm:w-80"
-        />
-        <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
+      <Card className="p-3">
+        <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <Input
+            icon={Search}
+            placeholder="Buscar por RUC/CI o nombre..."
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            className="sm:w-80"
+          />
+          <Select
+            value={filtroRol}
+            onChange={(e) => setFiltroRol(e.target.value)}
+            className="sm:w-52"
+            aria-label="Rol"
+          >
+            {opcionesRol.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </Select>
+          <Select
+            value={filtroEstado}
+            onChange={(e) => setFiltroEstado(e.target.value)}
+            className="sm:w-48"
+            aria-label="Estado"
+          >
+            {opcionesEstado.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </Select>
+          <div className="flex items-center gap-2">
+            <Button onClick={handleLimpiar}>Limpiar</Button>
+            <Button type="submit" variant="primary" disabled={loading}>
+              <Search className="w-4 h-4" />
+              Consultar
+            </Button>
+          </div>
+          <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
+        </form>
       </Card>
 
       <DataTable
@@ -204,7 +234,11 @@ const columns = [
         rows={entidades}
         loading={loading}
         loadingText="Cargando entidades..."
-        emptyText="No se encontraron registros."
+        emptyText={
+          filtrosAplicados
+            ? "No se encontraron registros."
+            : "Presione Consultar para ver las entidades."
+        }
         pagination={<Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />}
       />
 

@@ -500,7 +500,6 @@ def listar_racks(
 def listar_ubicaciones(
     q: Optional[str] = Query(None, max_length=100),
     rack: Optional[str] = Query(None, max_length=10),
-    es_cuarentena: Optional[bool] = Query(None),
     page: Optional[int] = Query(None, ge=1),
     page_size: int = Query(20, ge=1, le=20),
     db: Session = Depends(get_db),
@@ -509,8 +508,6 @@ def listar_ubicaciones(
     query = db.query(Ubicacion)
     if rack:
         query = query.filter(Ubicacion.rack == rack)
-    if es_cuarentena is not None:
-        query = query.filter(Ubicacion.es_cuarentena == es_cuarentena)
     cond = _buscar(q, Ubicacion.codigo_ubicacion, Ubicacion.rack)
     if cond is not None:
         query = query.filter(cond)

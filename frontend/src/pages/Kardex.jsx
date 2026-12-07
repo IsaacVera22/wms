@@ -181,7 +181,7 @@ export default function Kardex() {
                             setErrorCodigo('');
                         }}
                         invalid={!!errorCodigo}
-                        placeholder="Escribe el código y presiona Enter"
+                        placeholder="Escribe el código"
                         tooltip="Buscar producto"
                         showLupa={false}
                     />

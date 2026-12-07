@@ -246,6 +246,18 @@
   letter-spacing: 0.01em;
 }
 
+/* Marca del sidebar: rápida y dinámica, independiente de Inter */
+.sidebar-brand {
+  font-family: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  display: inline-block;
+  transform: skewX(-12deg);
+}
+
 .sidebar-item-active {
   background: var(--item-activo-fondo);
   color: var(--item-activo-texto);

@@ -7,11 +7,15 @@ const ROL_VARIANT = {
     consignatario: 'teal',
 };
 
+const ROL_LABEL = {
+    transporte: 'Transportista',
+};
+
 export const EntidadBadge = ({ rol }) => (
     <Badge 
         variant={ROL_VARIANT[rol.toLowerCase()] || 'neutral'} 
         icon={null} // <-- Esto desactiva el check y el relojito
     >
-        {rol.charAt(0).toUpperCase() + rol.slice(1)}
+        {ROL_LABEL[rol.toLowerCase()] || rol.charAt(0).toUpperCase() + rol.slice(1)}
     </Badge>
 );

@@ -115,7 +115,7 @@ export default function StockResumen() {
                         onChange={(e) => setFiltros(prev => ({ ...prev, codigo: e.target.value }))}
                         onEnter={ejecutarBusqueda}
                         onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
-                        placeholder="Escribe el código y presiona Enter"
+                        placeholder="Escribe el código"
                         tooltip="Buscar producto"
                         showLupa={false}
                     />

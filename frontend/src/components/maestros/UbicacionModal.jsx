@@ -9,7 +9,6 @@ export const UbicacionModal = ({ isOpen, onClose, onSave, ubicacionEditar }) => 
         rack: '',
         modulo: 1,
         nivel: 1,
-        es_cuarentena: false,
     });
 
     const [error, setError] = useState('');
@@ -22,14 +21,12 @@ export const UbicacionModal = ({ isOpen, onClose, onSave, ubicacionEditar }) => 
                 rack: ubicacionEditar.rack || '',
                 modulo: ubicacionEditar.modulo || 1,
                 nivel: ubicacionEditar.nivel || 1,
-                es_cuarentena: ubicacionEditar.es_cuarentena ?? false,
             });
         } else {
             setFormData({
                 rack: 'A',
                 modulo: 1,
                 nivel: 1,
-                es_cuarentena: false,
             });
         }
         setError('');
@@ -74,7 +71,6 @@ export const UbicacionModal = ({ isOpen, onClose, onSave, ubicacionEditar }) => 
             rack: formData.rack.trim().toUpperCase(),
             modulo: Number(formData.modulo),
             nivel: Number(formData.nivel),
-            es_cuarentena: formData.es_cuarentena,
         };
 
         try {
@@ -150,16 +146,6 @@ export const UbicacionModal = ({ isOpen, onClose, onSave, ubicacionEditar }) => 
                         />
                     </Field>
                 </div>
-
-                <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                    <input
-                        type="checkbox"
-                        checked={formData.es_cuarentena}
-                        onChange={(e) => setCampo('es_cuarentena', e.target.checked)}
-                        className="w-4 h-4 accent-primary"
-                    />
-                    <span>Ubicación reservada para cuarentena / control de calidad</span>
-                </label>
             </form>
         </Modal>
     );

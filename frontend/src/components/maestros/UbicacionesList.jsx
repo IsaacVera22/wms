@@ -7,27 +7,38 @@ import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
-import { Badge } from '../ui/Badge';
-import { Input } from '../ui/Field';
-import { ColumnFilter } from '../ui/ColumnFilter';
+import { Input, Select } from '../ui/Field';
 import { UbicacionModal } from './UbicacionModal';
 
 export function UbicacionesList() {
+    const [busqueda, setBusqueda] = useState('');
     const [filtroRack, setFiltroRack] = useState('todos');
-    const [filtroTipo, setFiltroTipo] = useState('todos');
+    const [filtrosAplicados, setFiltrosAplicados] = useState(null);
     const [racks, setRacks] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [ubicacionEditar, setUbicacionEditar] = useState(null);
 
     const {
         items: ubicaciones, total, loading, pagina, setPagina,
-        busqueda, setBusqueda, recargar, pageSize,
+        recargar, pageSize,
     } = usePaginatedList('/maestros/ubicaciones', {
-        params: {
-            rack: filtroRack === 'todos' ? undefined : filtroRack,
-            es_cuarentena: filtroTipo === 'todos' ? undefined : filtroTipo === 'cuarentena',
-        },
+        params: filtrosAplicados || {},
+        enabled: Boolean(filtrosAplicados),
     });
+
+    const handleConsultar = (e) => {
+        e?.preventDefault();
+        setFiltrosAplicados({
+            q: busqueda.trim() || undefined,
+            rack: filtroRack === 'todos' ? undefined : filtroRack,
+        });
+    };
+
+    const handleLimpiar = () => {
+        setBusqueda('');
+        setFiltroRack('todos');
+        setFiltrosAplicados(null);
+    };
 
     const cargarRacks = useCallback(async () => {
         try {
@@ -71,43 +82,9 @@ export function UbicacionesList() {
                 </span>
             ),
         },
-        { key: 'rack', header: (
-            <ColumnFilter
-                label="Rack"
-                value={filtroRack}
-                onChange={setFiltroRack}
-                options={[
-                    { value: 'todos', label: 'Todos los racks' },
-                    ...racks.map((r) => ({ value: r, label: `Rack ${r}` }))
-                ]}
-            />
-        ) },
+        { key: 'rack', header: 'Rack' },
         { key: 'modulo', header: 'Modulo', align: 'center' },
         { key: 'nivel', header: 'Nivel', align: 'center' },
-        {
-            key: 'tipo',
-            header: (
-                <ColumnFilter
-                    label="Tipo"
-                    value={filtroTipo}
-                    onChange={setFiltroTipo}
-                    options={[
-                        { value: 'todos', label: 'Todos los tipos' },
-                        { value: 'cuarentena', label: 'Cuarentena' },
-                        { value: 'estandar', label: 'Estandar' },
-                    ]}
-                />
-            ),
-            align: 'center',
-            render: (ub) => (
-                <Badge 
-                    variant={ub.es_cuarentena ? 'warning' : 'success'} 
-                    icon={null} // <-- Esto desactiva el check y el escudo
-                >
-                    {ub.es_cuarentena ? 'Cuarentena' : 'Estandar'}
-                </Badge>
-            ),
-        },
         {
             key: 'acciones',
             header: 'Acciones',
@@ -139,17 +116,37 @@ export function UbicacionesList() {
                 }
             />
 
-            <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <Input
-                    icon={Search}
-                    placeholder="Buscar por codigo..."
-                    value={busqueda}
-                    onChange={(e) => setBusqueda(e.target.value)}
-                    className="sm:w-72"
-                />
-                <span className="text-sm text-muted sm:ml-auto">
-                    Total posiciones: {total}
-                </span>
+            <Card className="p-3">
+                <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <Input
+                        icon={Search}
+                        placeholder="Buscar por codigo..."
+                        value={busqueda}
+                        onChange={(e) => setBusqueda(e.target.value)}
+                        className="sm:w-72"
+                    />
+                    <Select
+                        value={filtroRack}
+                        onChange={(e) => setFiltroRack(e.target.value)}
+                        className="sm:w-52"
+                        aria-label="Rack"
+                    >
+                        <option value="todos">Todos los racks</option>
+                        {racks.map((r) => (
+                            <option key={r} value={r}>Rack {r}</option>
+                        ))}
+                    </Select>
+                    <div className="flex items-center gap-2">
+                        <Button onClick={handleLimpiar}>Limpiar</Button>
+                        <Button type="submit" variant="primary" disabled={loading}>
+                            <Search className="w-4 h-4" />
+                            Consultar
+                        </Button>
+                    </div>
+                    <span className="text-sm text-muted sm:ml-auto">
+                        Total posiciones: {total}
+                    </span>
+                </form>
             </Card>
 
             <DataTable
@@ -157,7 +154,11 @@ export function UbicacionesList() {
                 rows={ubicaciones}
                 loading={loading}
                 loadingText="Cargando posiciones de deposito..."
-                emptyText="No se encontraron ubicaciones registradas."
+                emptyText={
+                    filtrosAplicados
+                        ? "No se encontraron ubicaciones registradas."
+                        : "Presione Consultar para ver las ubicaciones."
+                }
                 pagination={<Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />}
             />
 

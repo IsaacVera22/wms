@@ -215,7 +215,6 @@ class UbicacionBase(BaseModel):
     rack: str
     modulo: int
     nivel: int
-    es_cuarentena: Optional[bool] = False
 
 class UbicacionCreate(UbicacionBase):
     pass

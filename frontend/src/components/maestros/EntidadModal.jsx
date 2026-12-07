@@ -6,7 +6,7 @@ import { Field, FieldError, Input } from '../ui/Field';
 
 const ROLES_DISPONIBLES = [
     { id: 'proveedor', label: 'Proveedor' },
-    { id: 'transporte', label: 'Empresa de Transporte' },
+    { id: 'transporte', label: 'Transportista' },
     { id: 'chofer', label: 'Chofer' },
     { id: 'consignatario', label: 'Consignatario' },
 ];

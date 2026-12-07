@@ -44,7 +44,7 @@ export default function Login() {
             <Package className="w-7 h-7 text-logo-ray" />
           </div>
           <div className="space-y-1">
-            <h1 className="logo-text text-xl">miniWMS</h1>
+            <h1 className="logo-text text-xl">WMS</h1>
             <p className="text-sm text-muted">Acceso al sistema de almacenamiento</p>
           </div>
         </div>

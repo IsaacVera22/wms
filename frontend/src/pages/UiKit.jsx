@@ -58,7 +58,7 @@ export default function UiKit() {
       <PageHeader
         icon={Package}
         title="UI Kit / Catálogo de Componentes"
-        description="Vitrina visual de los componentes de diseño de miniWMS."
+        description="Vitrina visual de los componentes de diseño de WMS."
         actions={
           <Button variant="primary" onClick={() => setModalOpen(true)}>
             <Plus className="w-4 h-4" />

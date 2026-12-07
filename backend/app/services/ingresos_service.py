@@ -12,16 +12,18 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
     Ejecuta una transacción ACID que:
     1. Registra la cabecera de Ingreso (proveedor, transporte, etc.).
     2. Registra el detalle por ítem (con volumen_total_m3 y peso_total_kg).
-    3. Suma/crea stock en la ubicación física de CUARENTENA.
+    3. Suma/crea stock en la ubicación por defecto CUARENTENA-0-0.
     Sin validaciones de capacidad.
     """
     try:
-        # 1. Obtener ID de la ubicación de CUARENTENA
-        ub_cuarentena = db.query(Ubicacion).filter(Ubicacion.rack == "CUARENTENA").first()
+        # 1. Obtener la ubicación por defecto CUARENTENA-0-0
+        ub_cuarentena = db.query(Ubicacion).filter(
+            Ubicacion.codigo_ubicacion == "CUARENTENA-0-0"
+        ).first()
         if not ub_cuarentena:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Ubicación por defecto 'CUARENTENA' no encontrada en el sistema."
+                detail="Ubicación por defecto 'CUARENTENA-0-0' no encontrada en el sistema."
             )
 
         def clean_str(val):

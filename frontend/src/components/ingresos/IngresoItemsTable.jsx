@@ -89,7 +89,7 @@ const IngresoItemsTable = forwardRef(function IngresoItemsTable(
             }
             resetKey={proveedorId}
             title="2. Detalle de ítems a ingresar"
-            aside={<Badge variant="warning">Destino automático: cuarentena</Badge>}
+            aside={<Badge variant="warning">Destino automático: CUARENTENA-0-0</Badge>}
             resolverCodigos={resolverCodigos}
             aplicarResultado={aplicarResultado}
             errorFila={errorFila}

@@ -7,19 +7,32 @@ from app.models.models import Ubicacion
 
 def inicializar_ubicacion_cuarentena(db):
     try:
-        cuarentena = db.query(Ubicacion).filter(Ubicacion.es_cuarentena == True).first()
+        cuarentena = db.query(Ubicacion).filter(
+            Ubicacion.rack == "CUARENTENA",
+            Ubicacion.modulo == 0,
+            Ubicacion.nivel == 0,
+        ).first()
+
         if not cuarentena:
-            nueva_cuarentena = Ubicacion(
+            cuarentena = Ubicacion(
                 rack="CUARENTENA",
-                modulo=1,
-                nivel=1,
-                capacidad_peso_kg=999999.00,
-                capacidad_volumen_m3=999999.00,
-                es_cuarentena=True
+                modulo=0,
+                nivel=0,
+                es_cuarentena=True,
             )
-            db.add(nueva_cuarentena)
-            db.commit()
-            print("Ubicacion virtual 'CUARENTENA' creada exitosamente.")
+            db.add(cuarentena)
+            db.flush()
+
+        cuarentena.es_cuarentena = True
+
+        # Solo CUARENTENA-0-0 puede ser de tipo cuarentena.
+        db.query(Ubicacion).filter(
+            Ubicacion.id != cuarentena.id,
+            Ubicacion.es_cuarentena == True,
+        ).update({Ubicacion.es_cuarentena: False}, synchronize_session=False)
+
+        db.commit()
+        print("Ubicacion por defecto 'CUARENTENA-0-0' lista.")
     except Exception as e:
         db.rollback()
         print(f"Error al inicializar la ubicacion de cuarentena: {e}")

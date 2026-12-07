@@ -1,23 +1,55 @@
 -- ============================================================================
--- WMS Lite - Esquema consolidado de Supabase (PostgreSQL)
--- Snapshot verificado contra la base real y los modelos actuales.
+-- WMS Lite - Script completo para recrear la base de datos en Supabase
+-- PostgreSQL
 --
--- Incluye:
---   - Eliminacion de campos de recepcion de ingresos (modalidad_ingreso,
---     orden_compra, guia_transporte, despacho, nro_contenedor).
---   - Eliminacion de "lote" en inventario, ingreso_detalles y
---     pedido_egreso_asignaciones; unicidad de inventario por producto+ubicacion.
+-- QUE HACE ESTE SCRIPT
+--   - Borra todas las tablas del sistema si existen (reset total).
+--   - Crea el esquema completo con claves foraneas, checks, unicidad,
+--     columnas generadas e indices.
+--   - Inserta los roles de entidad y la unica ubicacion de cuarentena
+--     predeterminada: CUARENTENA-0-0.
+--
+-- IMPORTANTE
+--   - Es DESTRUCTIVO: elimina los datos actuales. Usar solo para crear
+--     desde cero o para reiniciar una base de prueba.
+--   - El usuario admin NO se inserta aca: el backend lo crea al arrancar
+--     (init_demo_users) con usuario "admin" / contraseña "admin". Los roles
+--     y la ubicacion de cuarentena tambien se re-verifican al iniciar.
+--   - Ejecutar completo en el SQL Editor de Supabase.
+--
+-- Esquema alineado con backend/app/models/models.py:
+--   - Sin campos de recepcion en ingresos (modalidad, orden de compra,
+--     guia de transporte, despacho, nro_contenedor).
+--   - Sin "lote" en inventario, ingreso_detalles ni asignaciones.
 --   - Sin campos de capacidad en vehiculos ni ubicaciones.
---   - Totales de volumen/peso calculados en el backend y almacenados en detalles.
---
--- Uso: ejecutar completo en una base nueva. El usuario admin se crea al
--- arrancar el backend (init_demo_users) y los roles se re-verifican alli
--- (init_demo_data), por lo que este script es seguro e idempotente en seeds.
+--   - Total de volumen/peso calculado en backend y guardado en detalles.
+--   - Una sola ubicacion de cuarentena: CUARENTENA-0-0.
 -- ============================================================================
+
+SET client_min_messages TO WARNING;
 
 BEGIN;
 
+-- ============================================================================
+-- 0. RESET (borrar todo si ya existe)
+-- ============================================================================
+DROP TABLE IF EXISTS pedido_egreso_asignaciones CASCADE;
+DROP TABLE IF EXISTS pedido_egreso_detalles CASCADE;
+DROP TABLE IF EXISTS pedidos_egreso CASCADE;
+DROP TABLE IF EXISTS inventario CASCADE;
+DROP TABLE IF EXISTS ingreso_detalles CASCADE;
+DROP TABLE IF EXISTS ingresos CASCADE;
+DROP TABLE IF EXISTS ubicaciones CASCADE;
+DROP TABLE IF EXISTS vehiculos CASCADE;
+DROP TABLE IF EXISTS productos CASCADE;
+DROP TABLE IF EXISTS entidad_roles CASCADE;
+DROP TABLE IF EXISTS roles_entidad CASCADE;
+DROP TABLE IF EXISTS entidades CASCADE;
+DROP TABLE IF EXISTS usuarios CASCADE;
+
+-- ============================================================================
 -- 1. USUARIOS
+-- ============================================================================
 CREATE TABLE usuarios (
     id SERIAL PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
@@ -31,7 +63,9 @@ CREATE TABLE usuarios (
     CONSTRAINT usuarios_rol_check CHECK (rol IN ('admin', 'usuario'))
 );
 
+-- ============================================================================
 -- 2. ENTIDADES Y ROLES
+-- ============================================================================
 CREATE TABLE entidades (
     id SERIAL PRIMARY KEY,
     ruc_ci VARCHAR(20) NOT NULL,
@@ -64,7 +98,9 @@ CREATE TABLE entidad_roles (
 
 CREATE INDEX idx_entidad_roles_rol_id ON entidad_roles (rol_id);
 
+-- ============================================================================
 -- 3. PRODUCTOS
+-- ============================================================================
 CREATE TABLE productos (
     id SERIAL PRIMARY KEY,
     proveedor_id INT NOT NULL REFERENCES entidades(id),
@@ -85,25 +121,27 @@ CREATE TABLE productos (
 );
 
 CREATE INDEX idx_productos_proveedor_id ON productos (proveedor_id);
-
 CREATE INDEX idx_productos_codigo_pattern
     ON productos (codigo varchar_pattern_ops);
-
 CREATE INDEX idx_productos_descripcion_pattern
     ON productos (descripcion text_pattern_ops);
 
+-- ============================================================================
 -- 4. VEHICULOS
+-- ============================================================================
 CREATE TABLE vehiculos (
     id SERIAL PRIMARY KEY,
     tipo VARCHAR(30) NOT NULL,
     matricula VARCHAR(20) NOT NULL,
     marca_modelo VARCHAR(100) NOT NULL,
     CONSTRAINT vehiculos_matricula_key UNIQUE (matricula),
-    CONSTRAINT vehiculos_tipo_check
+    CONSTRAINT chk_vehiculo_tipo
         CHECK (tipo IN ('camion', 'furgoneta', 'automovil', 'motocicleta'))
 );
 
+-- ============================================================================
 -- 5. UBICACIONES
+-- ============================================================================
 CREATE TABLE ubicaciones (
     id SERIAL PRIMARY KEY,
     rack VARCHAR(10) NOT NULL,
@@ -115,12 +153,13 @@ CREATE TABLE ubicaciones (
     CONSTRAINT ubicaciones_codigo_ubicacion_key UNIQUE (codigo_ubicacion)
 );
 
-INSERT INTO ubicaciones
-    (rack, modulo, nivel, es_cuarentena)
-VALUES
-    ('CUARENTENA', 0, 0, TRUE);
+-- Unica ubicacion de cuarentena / destino automatico de los ingresos.
+INSERT INTO ubicaciones (rack, modulo, nivel, es_cuarentena)
+VALUES ('CUARENTENA', 0, 0, TRUE);
 
+-- ============================================================================
 -- 6. INGRESOS
+-- ============================================================================
 CREATE TABLE ingresos (
     id SERIAL PRIMARY KEY,
     proveedor_id INT NOT NULL REFERENCES entidades(id),
@@ -149,7 +188,9 @@ CREATE TABLE ingreso_detalles (
 CREATE INDEX idx_ingreso_detalles_ingreso_id ON ingreso_detalles (ingreso_id);
 CREATE INDEX idx_ingreso_detalles_producto_id ON ingreso_detalles (producto_id);
 
+-- ============================================================================
 -- 7. INVENTARIO / STOCK
+-- ============================================================================
 CREATE TABLE inventario (
     id SERIAL PRIMARY KEY,
     producto_id INT NOT NULL REFERENCES productos(id),
@@ -162,7 +203,9 @@ CREATE TABLE inventario (
 
 CREATE INDEX idx_inventario_ubicacion_id ON inventario (ubicacion_id);
 
+-- ============================================================================
 -- 8. PEDIDOS DE EGRESO
+-- ============================================================================
 CREATE TABLE pedidos_egreso (
     id SERIAL PRIMARY KEY,
     nro_factura VARCHAR(50) NOT NULL,
@@ -175,7 +218,7 @@ CREATE TABLE pedidos_egreso (
     status VARCHAR(20) DEFAULT 'pendiente',
     usuario_egreso_id INT REFERENCES usuarios(id),
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT pedidos_egreso_status_check
+    CONSTRAINT chk_egreso_status
         CHECK (status IN ('pendiente', 'procesado', 'entregado'))
 );
 
@@ -216,7 +259,9 @@ CREATE INDEX idx_pedido_egreso_asignaciones_ubicacion_id
 
 COMMIT;
 
--- Verificacion
+-- ============================================================================
+-- VERIFICACION
+-- ============================================================================
 SELECT table_name
 FROM information_schema.tables
 WHERE table_schema = 'public'
@@ -224,4 +269,6 @@ ORDER BY table_name;
 
 SELECT id, nombre FROM roles_entidad ORDER BY id;
 
-SELECT id, codigo_ubicacion, es_cuarentena FROM ubicaciones;
+SELECT id, codigo_ubicacion, es_cuarentena
+FROM ubicaciones
+ORDER BY id;

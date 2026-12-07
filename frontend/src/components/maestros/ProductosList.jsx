@@ -6,7 +6,7 @@ import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Field';
-import { ColumnFilter } from '../ui/ColumnFilter';
+import { Combobox } from '../ui/Combobox';
 import api from '../../api/axios';
 import { ProductoModal } from './ProductoModal';
 import { usePaginatedList } from '../../hooks/usePaginatedList';
@@ -15,22 +15,26 @@ import { Pagination } from '../ui/Pagination';
 export function ProductosList() {
     const navigate = useNavigate();
     const [proveedores, setProveedores] = useState([]);
+    const [busqueda, setBusqueda] = useState('');
     const [proveedorFiltro, setProveedorFiltro] = useState('');
+    const [filtrosAplicados, setFiltrosAplicados] = useState(null);
     const [modalAbierto, setModalAbierto] = useState(false);
     const [productoEditar, setProductoEditar] = useState(null);
 
     const {
         items: productos, total, loading, pagina, setPagina,
-        busqueda, setBusqueda, recargar, pageSize,
+        recargar, pageSize,
     } = usePaginatedList('/maestros/productos', {
-        searchParam: 'busqueda',
-        params: { proveedor_id: proveedorFiltro || undefined },
+        params: filtrosAplicados || {},
+        enabled: Boolean(filtrosAplicados),
     });
 
     const cargarProveedores = async () => {
         try {
-            const res = await api.get('/maestros/entidades?rol=proveedor&solo_activas=true');
-            setProveedores(res.data);
+            const res = await api.get('/maestros/entidades', {
+                params: { rol: 'proveedor', solo_activas: false },
+            });
+            setProveedores(Array.isArray(res.data) ? res.data : (res.data.items || []));
         } catch (err) {
             console.error('Error al cargar proveedores:', err);
         }
@@ -39,6 +43,20 @@ export function ProductosList() {
     useEffect(() => {
         Promise.resolve().then(() => cargarProveedores());
     }, []);
+
+    const handleConsultar = (e) => {
+        e?.preventDefault();
+        setFiltrosAplicados({
+            busqueda: busqueda.trim() || undefined,
+            proveedor_id: proveedorFiltro || undefined,
+        });
+    };
+
+    const handleLimpiar = () => {
+        setBusqueda('');
+        setProveedorFiltro('');
+        setFiltrosAplicados(null);
+    };
 
     const handleNuevo = () => {
         setProductoEditar(null);
@@ -53,18 +71,7 @@ export function ProductosList() {
     const columns = [
         { key: 'codigo', header: 'Codigo', render: (p) => <span className="font-medium">{p.codigo}</span> },
         { key: 'descripcion', header: 'Descripcion' },
-        { key: 'proveedor', header: (
-            <ColumnFilter
-                label="Proveedor"
-                value={proveedorFiltro}
-                onChange={setProveedorFiltro}
-                options={[
-                    { value: '', label: 'Todos los proveedores' },
-                    ...proveedores.map((p) => ({ value: String(p.id), label: p.razon_social_nombre }))
-                ]}
-                defaultValue=""
-            />
-        ), render: (p) => p.proveedor?.razon_social_nombre || '-' },
+        { key: 'proveedor', header: 'Proveedor', render: (p) => p.proveedor?.razon_social_nombre || '-' },
         { key: 'dimensiones', header: 'Dimensiones', align: 'center', render: (p) => `${p.alto_cm} x ${p.largo_cm} x ${p.ancho_cm}` },
         { key: 'volumen', header: 'Volumen', align: 'center', render: (p) => `${Number(p.volumen_m3).toFixed(6)} m3` },
         { key: 'peso', header: 'Peso', align: 'center', render: (p) => `${p.peso_kg} kg` },
@@ -102,17 +109,37 @@ export function ProductosList() {
                         }
             />
 
-            <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                <Input
-                    icon={Search}
-                    placeholder="Buscar por codigo o descripcion..."
-                    value={busqueda}
-                    onChange={(e) => setBusqueda(e.target.value)}
-                    className="sm:w-80"
-                />
-                <span className="text-sm text-muted sm:ml-auto">
-                    Total registros: {total}
-                </span>
+            <Card className="p-3">
+                <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <Input
+                        icon={Search}
+                        placeholder="Buscar por codigo o descripcion..."
+                        value={busqueda}
+                        onChange={(e) => setBusqueda(e.target.value)}
+                        className="sm:w-80"
+                    />
+                    <Combobox
+                        name="proveedor_id"
+                        value={proveedorFiltro}
+                        onChange={(e) => setProveedorFiltro(e.target.value)}
+                        placeholder="Buscar proveedor por nombre"
+                        options={[
+                            { value: '', label: 'Todos los proveedores' },
+                            ...proveedores.map((p) => ({ value: String(p.id), label: p.razon_social_nombre })),
+                        ]}
+                        className="sm:w-72"
+                    />
+                    <div className="flex items-center gap-2">
+                        <Button onClick={handleLimpiar}>Limpiar</Button>
+                        <Button type="submit" variant="primary" disabled={loading}>
+                            <Search className="w-4 h-4" />
+                            Consultar
+                        </Button>
+                    </div>
+                    <span className="text-sm text-muted sm:ml-auto">
+                        Total registros: {total}
+                    </span>
+                </form>
             </Card>
 
             <DataTable
@@ -120,7 +147,11 @@ export function ProductosList() {
                 rows={productos}
                 loading={loading}
                 loadingText="Cargando catalogo..."
-                emptyText="No se encontraron productos registrados."
+                emptyText={
+                    filtrosAplicados
+                        ? "No se encontraron productos registrados."
+                        : "Presione Consultar para ver el catalogo."
+                }
                 pagination={<Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />}
             />
 
