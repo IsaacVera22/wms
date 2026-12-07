@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Download, FileText } from 'lucide-react';
+import { Columns3, Download, FileText } from 'lucide-react';
 import api from '../api/axios';
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -11,8 +11,8 @@ import { Combobox } from '../components/ui/Combobox';
 import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
 import { Button } from '../components/ui/Button';
-import { ExportExcelModal } from '../components/ui/ExportExcelModal';
-import { fetchAllPages } from '../utils/exportExcel';
+import { ColumnasModal } from '../components/ui/ColumnasModal';
+import { exportRowsToExcel, fetchAllPages } from '../utils/exportExcel';
 
 
 const aISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -89,13 +89,18 @@ const columnasExcel = [
     { key: 'peso', label: 'Peso (kg)', getValue: (r) => Number(r.peso_total_kg ?? 0).toFixed(2) },
 ];
 
+const columnasOpciones = columnasExcel.map(({ key, label }) => ({ key, label }));
+const columnasIniciales = columnasExcel.map((c) => c.key);
+
 export default function ReporteEgresos() {
     const [consignatarios, setConsignatarios] = useState([]);
     const [proveedores, setProveedores] = useState([]);
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     // Los filtros solo se aplican al pulsar Consultar
     const [filtrosAplicados, setFiltrosAplicados] = useState(null);
-    const [mostrarExportar, setMostrarExportar] = useState(false);
+    const [mostrarColumnas, setMostrarColumnas] = useState(false);
+    const [columnasVisibles, setColumnasVisibles] = useState(columnasIniciales);
+    const [exportando, setExportando] = useState(false);
 
 
     const {
@@ -149,6 +154,28 @@ export default function ReporteEgresos() {
     const totalCantidad = totales?.cantidad ?? 0;
     const totalVolumen = Number(totales?.volumen ?? 0).toFixed(6);
     const totalPeso = Number(totales?.peso ?? 0).toFixed(2);
+
+    const columnasTabla = columns.filter((c) => columnasVisibles.includes(c.key));
+    const columnasParaExcel = columnasExcel.filter((c) => columnasVisibles.includes(c.key));
+    const indiceCantidad = columnasTabla.findIndex((c) => c.key === 'cantidad');
+    const colSpanTotales = indiceCantidad >= 0 ? indiceCantidad : Math.max(columnasTabla.length - 3, 0);
+    const mostrarCantidad = columnasVisibles.includes('cantidad');
+    const mostrarVolumen = columnasVisibles.includes('volumen');
+    const mostrarPeso = columnasVisibles.includes('peso');
+
+    const handleExportar = async () => {
+        if (!filtrosAplicados || total === 0 || columnasParaExcel.length === 0 || exportando) return;
+        setExportando(true);
+        try {
+            const rows = await fetchAllPages('/egresos/reporte', filtrosAplicados || {});
+            exportRowsToExcel({ rows, columns: columnasParaExcel, fileName: 'reporte_egresos' });
+        } catch (e) {
+            console.error('Error exportando excel:', e);
+            alert('No se pudo generar el Excel.');
+        } finally {
+            setExportando(false);
+        }
+    };
 
     return (
         <div className="space-y-4 pb-12">
@@ -210,20 +237,24 @@ export default function ReporteEgresos() {
                 <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
             </FilterPanel>
 
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setMostrarColumnas(true)}>
+                    <Columns3 className="w-4 h-4" />
+                    Columnas
+                </Button>
                 <Button
                     variant="secondary"
-                    onClick={() => setMostrarExportar(true)}
-                    disabled={!filtrosAplicados || total === 0}
+                    onClick={handleExportar}
+                    disabled={!filtrosAplicados || total === 0 || exportando || columnasParaExcel.length === 0}
                 >
                     <Download className="w-4 h-4" />
-                    Descargar Excel
+                    {exportando ? 'Descargando…' : 'Descargar Excel'}
                 </Button>
             </div>
 
             <DataTable
                 nowrap
-                columns={columns}
+                columns={columnasTabla}
                 rows={reporteData}
                 loading={loading}
                 loadingText="Cargando reporte..."
@@ -233,12 +264,12 @@ export default function ReporteEgresos() {
                         : "Presione Consultar para ver el reporte."
                 }
                 footer={
-                    total > 0 && (
+                    total > 0 && columnasTabla.length > 0 && (mostrarCantidad || mostrarVolumen || mostrarPeso) && (
                         <tr>
-                            <td colSpan={12} className="px-4 py-3 text-right">Totales acumulados</td>
-                            <td className="px-4 py-3 text-right">{totalCantidad}</td>
-                            <td className="px-4 py-3 text-right">{totalVolumen} m³</td>
-                            <td className="px-4 py-3 text-right">{totalPeso} kg</td>
+                            {colSpanTotales > 0 && <td colSpan={colSpanTotales} className="px-4 py-3 text-right">Totales acumulados</td>}
+                            {mostrarCantidad && <td className="px-4 py-3 text-right">{totalCantidad}</td>}
+                            {mostrarVolumen && <td className="px-4 py-3 text-right">{totalVolumen} m³</td>}
+                            {mostrarPeso && <td className="px-4 py-3 text-right">{totalPeso} kg</td>}
                         </tr>
                     )
                 }
@@ -252,13 +283,12 @@ export default function ReporteEgresos() {
                 }
             />
 
-            <ExportExcelModal
-                isOpen={mostrarExportar}
-                onClose={() => setMostrarExportar(false)}
-                columns={columnasExcel}
-                totalLabel={`Se exportarán ${total} registros según los filtros aplicados.`}
-                fileName="reporte_egresos"
-                fetchRows={() => fetchAllPages('/egresos/reporte', filtrosAplicados || {})}
+            <ColumnasModal
+                isOpen={mostrarColumnas}
+                onClose={() => setMostrarColumnas(false)}
+                columns={columnasOpciones}
+                selectedKeys={columnasVisibles}
+                onApply={(keys) => { setColumnasVisibles(keys); setMostrarColumnas(false); }}
             />
         </div>
     );
