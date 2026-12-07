@@ -34,8 +34,8 @@ const FILTROS_INICIALES = {
 
 // Mismos estados y colores que la pantalla de Egresos
 const ESTADOS = {
-    pendiente: { label: 'Pendiente', variant: 'warning' },
-    procesado: { label: 'Procesado', variant: 'info' },
+    pendiente: { label: 'Pendiente', variant: 'danger' },
+    procesado: { label: 'Procesado', variant: 'warning' },
     entregado: { label: 'Entregado', variant: 'success' },
 };
 
