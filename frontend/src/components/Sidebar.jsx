@@ -38,34 +38,12 @@ const menu = [
   { name: 'UI Kit', path: '/ui-kit' },
 ];
 
-const inicial = (name) =>
-  name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
-
 const claseItem = (isActive, extra = '') =>
-  `sidebar-item ${isActive ? 'sidebar-item-active' : ''} ${extra}`;
+  `sidebar-item ${isActive ? 'sidebar-item-active' : ''} ${extra}`.trim();
 
-function Grupo({ item, collapsed }) {
+function Grupo({ item }) {
   const { pathname } = useLocation();
   const [abierto, setAbierto] = useState(pathname.startsWith(item.base));
-
-  if (collapsed) {
-    return (
-      <NavLink
-        to={item.children[0].path}
-        className={({ isActive }) => claseItem(isActive, 'justify-center px-0')}
-        title={item.name}
-      >
-        <span className="text-[11px] font-semibold tracking-wide">{inicial(item.name)}</span>
-      </NavLink>
-    );
-  }
-
   const grupoActivo = pathname.startsWith(item.base);
 
   return (
@@ -112,70 +90,57 @@ export default function Sidebar() {
     }
   };
 
+  if (collapsed) {
+    return (
+      <div className="shrink-0">
+        <button
+          type="button"
+          onClick={() => setCollapsed(false)}
+          className="m-2 flex h-9 w-9 items-center justify-center rounded-control border border-sidebar-border bg-sidebar-bg text-sidebar-text hover:bg-sidebar-hover hover:text-sidebar-active-text transition-colors"
+          title="Expandir menú"
+          aria-label="Expandir menú"
+        >
+          »
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <aside
-      className={`bg-sidebar-bg text-sidebar-text flex flex-col shrink-0 border-r border-sidebar-border transition-all duration-300 ${
-        collapsed ? 'w-16' : 'w-56'
-      }`}
-    >
+    <aside className="bg-sidebar-bg text-sidebar-text flex flex-col shrink-0 border-r border-sidebar-border transition-all duration-300 w-56">
       <div className="h-14 flex items-center justify-between px-3 border-b border-sidebar-border bg-sidebar-header">
-        <div className={`flex items-center min-w-0 ${collapsed ? 'w-full justify-center' : ''}`}>
-          {collapsed ? (
-            <span className="text-sm font-semibold text-logo-text tracking-wide">mW</span>
-          ) : (
-            <div className="min-w-0">
-              <div className="logo-text text-logo-text leading-none">miniWMS</div>
-              <div className="mt-1 text-[11px] text-sidebar-text/70 tracking-wide">Gestión de depósito</div>
-            </div>
-          )}
+        <div className="flex items-center min-w-0">
+          <div className="min-w-0">
+            <div className="logo-text text-logo-text leading-none">miniWMS</div>
+            <div className="mt-1 text-[11px] text-sidebar-text/70 tracking-wide">Gestión de depósito</div>
+          </div>
         </div>
 
-        {!collapsed && (
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            className="ml-2 px-2 py-1 text-xs text-sidebar-text hover:text-sidebar-active-text hover:bg-sidebar-hover rounded-control transition-colors shrink-0"
-            title="Colapsar menú"
-            aria-label="Colapsar menú"
-          >
-            «
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setCollapsed(true)}
+          className="ml-2 px-2 py-1 text-xs text-sidebar-text hover:text-sidebar-active-text hover:bg-sidebar-hover rounded-control transition-colors shrink-0"
+          title="Colapsar menú"
+          aria-label="Colapsar menú"
+        >
+          «
+        </button>
       </div>
 
-      {collapsed && (
-        <div className="px-2 py-2 border-b border-sidebar-border flex justify-center">
-          <button
-            type="button"
-            onClick={() => setCollapsed(false)}
-            className="px-2 py-1 text-xs text-sidebar-text hover:text-sidebar-active-text hover:bg-sidebar-hover rounded-control transition-colors"
-            title="Expandir menú"
-            aria-label="Expandir menú"
-          >
-            »
-          </button>
-        </div>
-      )}
-
       <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
-        {!collapsed && <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-text/60">Navegación</p>}
+        <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-text/60">Navegación</p>
         {menuVisible.map((item) => {
           if (item.children) {
-            return <Grupo key={item.base} item={item} collapsed={collapsed} />;
+            return <Grupo key={item.base} item={item} collapsed={false} />;
           }
           return (
             <NavLink
               key={item.path}
               to={item.path}
               end={item.path === '/'}
-              className={({ isActive }) => claseItem(isActive, collapsed ? 'justify-center px-0' : '')}
-              title={collapsed ? item.name : undefined}
+              className={({ isActive }) => claseItem(isActive)}
             >
-              {collapsed ? (
-                <span className="text-[11px] font-semibold tracking-wide">{inicial(item.name)}</span>
-              ) : (
-                <span className="truncate">{item.name}</span>
-              )}
+              <span className="truncate">{item.name}</span>
             </NavLink>
           );
         })}
@@ -185,10 +150,9 @@ export default function Sidebar() {
         <button
           type="button"
           onClick={handleLogout}
-          className={`sidebar-item w-full ${collapsed ? 'justify-center px-0' : ''}`}
-          title={collapsed ? 'Salir' : undefined}
+          className="sidebar-item w-full"
         >
-          {collapsed ? <span className="text-[11px] font-semibold tracking-wide">SA</span> : <span>Salir</span>}
+          <span>Salir</span>
         </button>
       </div>
     </aside>
