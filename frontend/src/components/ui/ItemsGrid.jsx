@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Section } from './Section';
 import { Button } from './Button';
@@ -34,7 +34,15 @@ const construirDetallePorDefecto = (fila, cantidad) => ({
     peso_total_kg: Number((fila.producto.peso_kg * cantidad).toFixed(2)),
 });
 
-export default function ItemsGrid({
+const normalizarCantidadPegada = (valor, esColumnaUnica) => {
+    const texto = (valor ?? '').trim();
+    if (texto === '') return esColumnaUnica ? '' : '1';
+    const numero = Number(texto.replace(',', '.'));
+    if (Number.isFinite(numero)) return String(numero);
+    return texto;
+};
+
+const ItemsGrid = forwardRef(function ItemsGrid({
     enabled,
     disabledMessage,
     resetKey,
@@ -53,7 +61,7 @@ export default function ItemsGrid({
     maxRows = MAX_ITEMS_POR_DOCUMENTO,
     cantidadAgregarPorDefecto = CANTIDAD_POR_DEFECTO,
     requiereStock = false,
-}) {
+}, ref) {
     const crearFilasIniciales = useCallback((rows) => {
         const resultado = (rows || []).map((row) => {
             const producto = row.producto ? { ...row.producto } : null;
@@ -61,8 +69,8 @@ export default function ItemsGrid({
             let estado = row.estado;
             if (!estado) {
                 if (!codigo) estado = 'vacio';
-                else if (!producto) estado = 'pending';
-                else if (requiereStock && producto.stock_disponible == null) estado = 'pending';
+                else if (!producto) estado = 'borrador';
+                else if (requiereStock && producto.stock_disponible == null) estado = 'borrador';
                 else estado = 'ok';
             }
             return nuevaFila({
@@ -81,15 +89,23 @@ export default function ItemsGrid({
     const [cantidadAgregar, setCantidadAgregar] = useState(String(cantidadAgregarPorDefecto));
     const [resolviendo, setResolviendo] = useState(false);
     const [aviso, setAviso] = useState('');
+    const [resumenPegado, setResumenPegado] = useState('');
 
     const inputsRef = useRef(new Map());
-    const enVueloRef = useRef(new Set());
+    const ultimaSolicitudRef = useRef(new Map());
     const filasRef = useRef(filas);
     const initialRowsRef = useRef(initialRows);
     const resetAnteriorRef = useRef(resetKey);
+    const resolverCodigosRef = useRef(resolverCodigos);
+    const aplicarResultadoRef = useRef(aplicarResultado);
 
     const sinAcceso = !enabled;
     const excedeMaximo = (initialRows?.length || 0) > maxRows;
+
+    useEffect(() => { resolverCodigosRef.current = resolverCodigos; }, [resolverCodigos]);
+    useEffect(() => { aplicarResultadoRef.current = aplicarResultado; }, [aplicarResultado]);
+    useEffect(() => { filasRef.current = filas; }, [filas]);
+    useEffect(() => { initialRowsRef.current = initialRows; }, [initialRows]);
 
     const registrarRef = (key, campo) => (elemento) => {
         const entrada = inputsRef.current.get(key) || {};
@@ -107,58 +123,10 @@ export default function ItemsGrid({
         });
     };
 
-    const resolverFilasIniciales = useCallback(async (filasBase) => {
-        if (!enabled) return;
-        const codigos = [];
-        const vistos = new Set();
-        for (const fila of filasBase) {
-            const codigo = (fila.codigo || '').trim();
-            if (!codigo) continue;
-            if (fila.producto && (!requiereStock || fila.producto.stock_disponible != null)) continue;
-            const clave = normalizarCodigo(codigo);
-            if (vistos.has(clave)) continue;
-            vistos.add(clave);
-            codigos.push(codigo);
-        }
-        if (codigos.length === 0) return;
-
-        setResolviendo(true);
-        try {
-            const mapa = await resolverCodigos(codigos);
-            setFilas((previas) => previas.map((fila) => {
-                const clave = normalizarCodigo(fila.codigo);
-                if (!clave || !vistos.has(clave)) return fila;
-                return aplicarResultado(fila, mapa.get(clave));
-            }));
-        } catch {
-            setAviso('No se pudieron validar los códigos iniciales.');
-        } finally {
-            setResolviendo(false);
-        }
-    }, [aplicarResultado, enabled, requiereStock, resolverCodigos]);
-
-    useEffect(() => {
-        initialRowsRef.current = initialRows;
-    }, [initialRows]);
-
-    useEffect(() => {
-        filasRef.current = filas;
-    }, [filas]);
-
-    // Resolver códigos precargados (por ejemplo al editar un egreso).
-    useEffect(() => {
-        resolverFilasIniciales(filasRef.current);
-    }, [resolverFilasIniciales]);
-
-    // Al cambiar de contexto (proveedor/consignatario) se reinicia la grilla.
-    useEffect(() => {
-        if (resetAnteriorRef.current === resetKey) return;
-        resetAnteriorRef.current = resetKey;
-        const filasBase = crearFilasIniciales(initialRowsRef.current);
-        setFilas(filasBase);
-        setAviso('');
-        resolverFilasIniciales(filasBase);
-    }, [resetKey, crearFilasIniciales, resolverFilasIniciales]);
+    const esCodigoActual = (key, codigo) => {
+        const actual = filasRef.current.find((f) => f.key === key);
+        return actual ? normalizarCodigo(actual.codigo) === normalizarCodigo(codigo) : false;
+    };
 
     const fusionarDuplicados = (filasActuales) => {
         const porCodigo = new Map();
@@ -183,37 +151,114 @@ export default function ItemsGrid({
         return resultado;
     };
 
-    const resolverFila = useCallback(async (fila) => {
-        const codigo = (fila.codigo || '').trim();
-        if (!codigo || !enabled) return false;
+    const resolverCodigosBatch = useCallback(async (codigos) => {
+        const unicos = [];
+        const vistos = new Set();
+        for (const codigo of codigos) {
+            const valor = (codigo || '').trim();
+            if (!valor) continue;
+            const clave = normalizarCodigo(valor);
+            if (vistos.has(clave)) continue;
+            vistos.add(clave);
+            unicos.push(valor);
+        }
+        if (unicos.length === 0) return new Map();
+        return resolverCodigosRef.current(unicos);
+    }, []);
 
-        const clave = normalizarCodigo(codigo);
-        if (enVueloRef.current.has(clave)) return false;
-        enVueloRef.current.add(clave);
+    const resolverFilasIniciales = useCallback(async (filasBase) => {
+        if (!enabled) return;
+        const codigos = [];
+        const vistos = new Set();
+        for (const fila of filasBase) {
+            const codigo = (fila.codigo || '').trim();
+            if (!codigo) continue;
+            if (fila.producto && (!requiereStock || fila.producto.stock_disponible != null)) continue;
+            const clave = normalizarCodigo(codigo);
+            if (vistos.has(clave)) continue;
+            vistos.add(clave);
+            codigos.push(codigo);
+        }
+        if (codigos.length === 0) return;
+
         setResolviendo(true);
         try {
-            const mapa = await resolverCodigos([codigo]);
+            const mapa = await resolverCodigosBatch(codigos);
+            const aplicar = aplicarResultadoRef.current;
+            setFilas((previas) => previas.map((fila) => {
+                const clave = normalizarCodigo(fila.codigo);
+                if (!clave || !vistos.has(clave)) return fila;
+                return aplicar(fila, mapa.get(clave));
+            }));
+        } catch {
+            setAviso('No se pudieron validar los códigos iniciales.');
+        } finally {
+            setResolviendo(false);
+        }
+    }, [enabled, requiereStock, resolverCodigosBatch]);
+
+    // Al cambiar de contexto (proveedor/consignatario) se reinicia la grilla.
+    useEffect(() => {
+        if (resetAnteriorRef.current === resetKey) return;
+        resetAnteriorRef.current = resetKey;
+        const filasBase = crearFilasIniciales(initialRowsRef.current);
+        setFilas(filasBase);
+        setAviso('');
+        setResumenPegado('');
+        resolverFilasIniciales(filasBase);
+    }, [resetKey, crearFilasIniciales, resolverFilasIniciales]);
+
+    // Resolver códigos precargados (por ejemplo al editar un egreso).
+    useEffect(() => {
+        resolverFilasIniciales(filasRef.current);
+    }, [resolverFilasIniciales]);
+
+    const resolverFila = useCallback(async (fila) => {
+        const codigo = (fila.codigo || '').trim();
+        if (!codigo || !enabled) return { estado: 'vacio', ignorado: true };
+
+        const clave = normalizarCodigo(codigo);
+        const solicitudId = (ultimaSolicitudRef.current.get(fila.key) || 0) + 1;
+        ultimaSolicitudRef.current.set(fila.key, solicitudId);
+
+        setResolviendo(true);
+        try {
+            const mapa = await resolverCodigosBatch([codigo]);
             const item = mapa.get(clave);
-            const aplicada = aplicarResultado({ ...fila, codigo }, item);
+            const aplicar = aplicarResultadoRef.current;
+            const aplicada = aplicar({ ...fila, codigo }, item);
+
+            if (ultimaSolicitudRef.current.get(fila.key) !== solicitudId || !esCodigoActual(fila.key, codigo)) {
+                return { estado: aplicada.estado, ignorado: true };
+            }
+
             setFilas((previas) => {
-                const actualizada = previas.map((f) =>
-                    f.key === fila.key ? aplicarResultado(f, item) : f
-                );
+                const actualizada = previas.map((f) => {
+                    if (f.key !== fila.key) return f;
+                    if (normalizarCodigo(f.codigo) !== clave) return f;
+                    return aplicar(f, item);
+                });
                 return fusionarDuplicados(actualizada);
             });
-            return aplicada.estado === 'ok';
+            return { estado: aplicada.estado, ignorado: false };
         } catch {
+            if (ultimaSolicitudRef.current.get(fila.key) !== solicitudId || !esCodigoActual(fila.key, codigo)) {
+                return { estado: 'invalido', ignorado: true };
+            }
             setFilas((previas) => previas.map((f) =>
-                f.key === fila.key
+                f.key === fila.key && normalizarCodigo(f.codigo) === clave
                     ? { ...f, producto: null, estado: 'invalido', error: 'Código no encontrado' }
                     : f
             ));
-            return false;
+            return { estado: 'invalido', ignorado: false };
         } finally {
-            enVueloRef.current.delete(clave);
+            if (ultimaSolicitudRef.current.get(fila.key) === solicitudId) {
+                // solo apaga si no hay otra solicitud más nueva de esta fila; globalmente
+                // puede haber otras, pero mantenemos simple con un toggle por fin de request
+            }
             setResolviendo(false);
         }
-    }, [aplicarResultado, enabled, resolverCodigos]);
+    }, [enabled, resolverCodigosBatch]);
 
     const parsearPegado = (texto) => {
         const lineas = texto.replace(/\r/g, '').split('\n');
@@ -225,13 +270,7 @@ export default function ItemsGrid({
             const columnas = linea.split('\t');
             const codigo = (columnas[0] || '').trim();
             if (!codigo) continue;
-
-            const cantidadTexto = (columnas[1] ?? '').trim();
-            let cantidad = '1';
-            if (cantidadTexto !== '') {
-                const numero = Number(cantidadTexto.replace(',', '.'));
-                cantidad = Number.isFinite(numero) ? String(numero) : '';
-            }
+            const cantidad = normalizarCantidadPegada(columnas[1], columnas.length === 1);
             items.push({ codigo, cantidad });
         }
 
@@ -241,10 +280,11 @@ export default function ItemsGrid({
             const clave = normalizarCodigo(item.codigo);
             if (indicePorCodigo.has(clave)) {
                 const indice = indicePorCodigo.get(clave);
-                const total = aNumero(combinados[indice].cantidad) + aNumero(item.cantidad);
+                const actual = combinados[indice].cantidad;
+                const total = aNumero(actual) + aNumero(item.cantidad);
                 combinados[indice] = {
                     ...combinados[indice],
-                    cantidad: total > 0 ? String(total) : combinados[indice].cantidad,
+                    cantidad: total > 0 ? String(total) : (actual || item.cantidad),
                 };
             } else {
                 indicePorCodigo.set(clave, combinados.length);
@@ -254,21 +294,29 @@ export default function ItemsGrid({
         return combinados;
     };
 
-    const aplicarPegado = async (filaInicio, texto) => {
+    const aplicarPegado = async (filaInicio, texto, campoOrigen = 'codigo') => {
         const items = parsearPegado(texto);
         if (items.length === 0) return;
 
         setAviso('');
+        setResumenPegado('');
         setResolviendo(true);
         let mapa;
         try {
-            mapa = await resolverCodigos(items.map((item) => item.codigo));
+            mapa = await resolverCodigosBatch(items.map((item) => item.codigo));
         } catch {
             setAviso('No se pudieron resolver los códigos pegados.');
+            setResolviendo(false);
             return;
         } finally {
             setResolviendo(false);
         }
+
+        const aplicar = aplicarResultadoRef.current;
+        let validas = 0;
+        let conError = 0;
+        let totalPegadas = 0;
+        let seAlcanzoMaximo = false;
 
         setFilas((previas) => {
             const nuevas = previas.map((fila) => ({ ...fila }));
@@ -277,20 +325,24 @@ export default function ItemsGrid({
                 if (!nuevas[i].codigo.trim()) vaciasDisponibles.push(i);
             }
             let punteroVacia = 0;
-            let seAlcanzoMaximo = false;
 
             for (const item of items) {
-                const itemResuelto = mapa.get(normalizarCodigo(item.codigo));
                 const clave = normalizarCodigo(item.codigo);
+                const itemResuelto = mapa.get(clave);
 
                 const existente = nuevas.findIndex((fila) => normalizarCodigo(fila.codigo) === clave);
                 if (existente >= 0) {
                     const destino = nuevas[existente];
                     const total = aNumero(destino.cantidad) + aNumero(item.cantidad);
-                    nuevas[existente] = aplicarResultado(
-                        { ...destino, cantidad: total > 0 ? String(total) : destino.cantidad },
-                        itemResuelto
-                    );
+                    const fusionada = {
+                        ...destino,
+                        cantidad: total > 0 ? String(total) : (destino.cantidad || item.cantidad),
+                    };
+                    const aplicada = aplicar(fusionada, itemResuelto);
+                    nuevas[existente] = aplicada;
+                    totalPegadas += 1;
+                    if (aplicada.estado === 'ok' && cantidadValida(aplicada.cantidad) && !errorFila(aplicada, nuevas)) validas += 1;
+                    else conError += 1;
                     continue;
                 }
 
@@ -307,10 +359,14 @@ export default function ItemsGrid({
                     indiceDestino = nuevas.length - 1;
                 }
 
-                nuevas[indiceDestino] = aplicarResultado(
+                const aplicada = aplicar(
                     { ...nuevas[indiceDestino], codigo: item.codigo, cantidad: item.cantidad },
                     itemResuelto
                 );
+                nuevas[indiceDestino] = aplicada;
+                totalPegadas += 1;
+                if (aplicada.estado === 'ok' && cantidadValida(aplicada.cantidad) && !errorFila(aplicada, nuevas)) validas += 1;
+                else conError += 1;
             }
 
             while (nuevas.length < minRows) nuevas.push(nuevaFila());
@@ -318,27 +374,62 @@ export default function ItemsGrid({
             if (seAlcanzoMaximo) {
                 setAviso(`Se alcanzó el máximo de ${maxRows} filas; algunas filas pegadas no se agregaron.`);
             }
+
+            const primerCodigo = items[0]?.codigo;
+            if (primerCodigo) {
+                const idx = nuevas.findIndex((f) => normalizarCodigo(f.codigo) === normalizarCodigo(primerCodigo));
+                if (idx >= 0) enfocar(nuevas[idx].key, campoOrigen === 'cantidad' ? 'cantidad' : 'codigo');
+            }
+
             return nuevas.slice(0, maxRows);
         });
+
+        setResumenPegado(`${validas} de ${totalPegadas} filas válidas, ${conError} con error.`);
     };
 
-    const manejarPegado = (evento, filaInicio) => {
+    const manejarPegado = (evento, filaInicio, campo = 'codigo') => {
         if (sinAcceso) return;
         const texto = evento.clipboardData?.getData('text') ?? '';
-        if (!texto.includes('\n') && !texto.includes('\t')) return;
+        const esMulticelda = texto.includes('\n') || texto.includes('\t');
+        const esCodigoSimple = campo === 'codigo' && !esMulticelda && texto.trim().length > 0;
+
+        // Pegar una sola cantidad como celda simple: dejar comportamiento nativo.
+        if (!esMulticelda && !esCodigoSimple) return;
+
         evento.preventDefault();
-        aplicarPegado(filaInicio, texto);
+        if (esCodigoSimple) {
+            const codigo = texto.trim();
+            const fila = filasRef.current[filaInicio];
+            if (!fila) return;
+            setAviso('');
+            setResumenPegado('');
+            setFilas((previas) => previas.map((f, i) => (
+                i === filaInicio
+                    ? { ...f, codigo, producto: null, estado: 'borrador', error: '' }
+                    : f
+            )));
+            // Validar de inmediato tras actualizar el estado.
+            setTimeout(() => {
+                const actual = filasRef.current[filaInicio];
+                if (actual && normalizarCodigo(actual.codigo) === normalizarCodigo(codigo)) {
+                    resolverFila({ key: actual.key, codigo: actual.codigo });
+                }
+            }, 0);
+            return;
+        }
+        aplicarPegado(filaInicio, texto, campo);
     };
 
     const manejarCodigoChange = (key, valor) => {
         setAviso('');
+        setResumenPegado('');
         setFilas((previas) => previas.map((fila) => {
             if (fila.key !== key) return fila;
             return {
                 ...fila,
                 codigo: valor,
                 producto: null,
-                estado: valor.trim() ? 'pending' : 'vacio',
+                estado: valor.trim() ? 'borrador' : 'vacio',
                 error: '',
             };
         }));
@@ -357,36 +448,62 @@ export default function ItemsGrid({
 
         const codigo = (evento.currentTarget.value || '').trim();
         if (!codigo) {
-            const indice = filas.findIndex((f) => f.key === fila.key);
-            if (indice >= 0 && indice < filas.length - 1) enfocar(filas[indice + 1].key, 'codigo');
+            const indice = filasRef.current.findIndex((f) => f.key === fila.key);
+            if (indice >= 0 && indice < filasRef.current.length - 1) enfocar(filasRef.current[indice + 1].key, 'codigo');
             return;
         }
 
-        const valido = await resolverFila({ key: fila.key, codigo });
-        if (valido) enfocar(fila.key, 'cantidad');
+        const resultado = await resolverFila({ key: fila.key, codigo });
+        if (resultado.estado === 'ok') enfocar(fila.key, 'cantidad');
     };
 
     const manejarCantidadEnter = (evento, fila, indice) => {
         if (evento.key !== 'Enter') return;
         evento.preventDefault();
 
-        if (indice < filas.length - 1) {
-            enfocar(filas[indice + 1].key, 'codigo');
+        const filasActuales = filasRef.current;
+        if (indice < filasActuales.length - 1) {
+            enfocar(filasActuales[indice + 1].key, 'codigo');
             return;
         }
 
-        if (filas.length >= maxRows) return;
+        if (filasActuales.length >= maxRows) return;
         const nueva = nuevaFila();
         setFilas((previas) => [...previas, nueva]);
         enfocar(nueva.key, 'codigo');
+    };
+
+    const focoSigueEnFila = (key) => {
+        const entrada = inputsRef.current.get(key);
+        const active = document.activeElement;
+        return Boolean(entrada && (entrada.codigo === active || entrada.cantidad === active));
     };
 
     const manejarCodigoBlur = (evento, fila) => {
         if (sinAcceso) return;
         const codigo = (evento.currentTarget.value || '').trim();
         if (!codigo) return;
-        if (fila.estado === 'ok' || fila.estado === 'invalido') return;
-        resolverFila({ key: fila.key, codigo });
+        requestAnimationFrame(() => {
+            if (focoSigueEnFila(fila.key)) return;
+            const actual = filasRef.current.find((f) => f.key === fila.key);
+            if (!actual) return;
+            if (actual.estado === 'ok' || actual.estado === 'invalido') return;
+            if (normalizarCodigo(actual.codigo) !== normalizarCodigo(codigo)) return;
+            resolverFila({ key: fila.key, codigo: actual.codigo });
+        });
+    };
+
+    const manejarCantidadBlur = (_evento, fila) => {
+        if (sinAcceso) return;
+        requestAnimationFrame(() => {
+            if (focoSigueEnFila(fila.key)) return;
+            const actual = filasRef.current.find((f) => f.key === fila.key);
+            if (!actual) return;
+            const codigo = (actual.codigo || '').trim();
+            if (!codigo) return;
+            if (actual.estado === 'ok' || actual.estado === 'invalido') return;
+            resolverFila({ key: fila.key, codigo: actual.codigo });
+        });
     };
 
     const agregarFilas = () => {
@@ -405,6 +522,7 @@ export default function ItemsGrid({
     };
 
     const eliminarFila = (key) => {
+        ultimaSolicitudRef.current.delete(key);
         setFilas((previas) => {
             const restantes = previas.filter((fila) => fila.key !== key);
             while (restantes.length < minRows) restantes.push(nuevaFila());
@@ -429,13 +547,40 @@ export default function ItemsGrid({
                 else validos.push(fila);
             } else if (fila.estado === 'invalido') {
                 invalidos.push(fila);
-            } else {
+            } else if (fila.estado === 'pending') {
                 pendientes.push(fila);
             }
+            // 'borrador' (editando/sin validar) y 'vacio' no cuentan como pendientes.
         }
 
         return { validos, invalidos, cantidadErronea, pendientes, conError };
     }, [filas, errorFila]);
+
+    const calcularDetalles = useCallback((filasFuente) => {
+        // Recalcula resumen local para un conjunto de filas dado (usado en commit).
+        const validos = [];
+        const invalidos = [];
+        const cantidadErronea = [];
+        const pendientes = [];
+        const conError = [];
+        for (const fila of filasFuente) {
+            const codigo = (fila.codigo || '').trim();
+            if (!codigo) continue;
+            if (fila.estado === 'ok') {
+                if (!cantidadValida(fila.cantidad)) cantidadErronea.push(fila);
+                else if (errorFila(fila, filasFuente)) conError.push(fila);
+                else validos.push(fila);
+            } else if (fila.estado === 'invalido') {
+                invalidos.push(fila);
+            } else if (fila.estado === 'pending' || fila.estado === 'borrador') {
+                pendientes.push(fila);
+            }
+        }
+        const detalles = validos.map((fila) => construirDetalle(fila, Number(fila.cantidad)));
+        const filasConCodigo = validos.length + invalidos.length + cantidadErronea.length + pendientes.length + conError.length;
+        const valido = Boolean(enabled) && !excedeMaximo && detalles.length > 0 && filasConCodigo === validos.length;
+        return { detalles, valido, resumen: { validos, invalidos, cantidadErronea, pendientes, conError } };
+    }, [construirDetalle, enabled, errorFila, excedeMaximo]);
 
     useEffect(() => {
         const detalles = resumen.validos.map((fila) => {
@@ -458,6 +603,58 @@ export default function ItemsGrid({
             filasConCodigo === resumen.validos.length
         );
     }, [resumen, enabled, excedeMaximo, construirDetalle, onDetallesChange, onValidChange]);
+
+    const commit = useCallback(async () => {
+        if (!enabled || excedeMaximo) {
+            return { detalles: [], valido: false };
+        }
+
+        // Validar automáticamente filas con código escrito que no estén validadas.
+        const actuales = filasRef.current;
+        const porValidar = actuales.filter((fila) => {
+            const codigo = (fila.codigo || '').trim();
+            if (!codigo) return false;
+            if (fila.estado === 'ok' || fila.estado === 'invalido') return false;
+            return true; // borrador / pending
+        });
+
+        let filasBase = actuales;
+        if (porValidar.length > 0) {
+            setResolviendo(true);
+            try {
+                const mapa = await resolverCodigosBatch(porValidar.map((f) => f.codigo));
+                const aplicar = aplicarResultadoRef.current;
+                filasBase = fusionarDuplicados(actuales.map((fila) => {
+                    const codigo = (fila.codigo || '').trim();
+                    if (!codigo) return fila;
+                    if (fila.estado === 'ok' || fila.estado === 'invalido') return fila;
+                    const clave = normalizarCodigo(codigo);
+                    return aplicar({ ...fila, codigo }, mapa.get(clave));
+                }));
+                // Aplicar al estado para que la UI refleje el resultado.
+                setFilas(filasBase);
+            } catch {
+                // Marcar las pendientes como inválidas para mostrar feedback claro.
+                filasBase = actuales.map((fila) => {
+                    const codigo = (fila.codigo || '').trim();
+                    if (!codigo) return fila;
+                    if (fila.estado === 'ok' || fila.estado === 'invalido') return fila;
+                    return { ...fila, producto: null, estado: 'invalido', error: 'Código no encontrado' };
+                });
+                setFilas(filasBase);
+            } finally {
+                setResolviendo(false);
+            }
+        }
+
+        const resultado = calcularDetalles(filasBase);
+        // Sincronizar callbacks con el resultado final.
+        onDetallesChange?.(resultado.detalles);
+        onValidChange?.(resultado.valido);
+        return { detalles: resultado.detalles, valido: resultado.valido };
+    }, [enabled, excedeMaximo, resolverCodigosBatch, calcularDetalles, onDetallesChange, onValidChange]);
+
+    useImperativeHandle(ref, () => ({ commit }), [commit]);
 
     const mensajesAlerta = generarAlertas?.({ filas, resumen }) ?? [];
 
@@ -498,6 +695,7 @@ export default function ItemsGrid({
                 </p>
             )}
             {aviso && <p className="text-sm text-danger">{aviso}</p>}
+            {resumenPegado && <p className="text-sm text-muted">{resumenPegado}</p>}
 
             <div className={`border border-border rounded-card overflow-hidden ${sinAcceso ? 'opacity-60' : ''}`}>
                 <div className="overflow-x-auto">
@@ -534,7 +732,7 @@ export default function ItemsGrid({
                                                 onChange={(e) => manejarCodigoChange(fila.key, e.target.value)}
                                                 onKeyDown={(e) => manejarCodigoEnter(e, fila)}
                                                 onBlur={(e) => manejarCodigoBlur(e, fila)}
-                                                onPaste={(e) => manejarPegado(e, indice)}
+                                                onPaste={(e) => manejarPegado(e, indice, 'codigo')}
                                                 disabled={sinAcceso}
                                                 autoComplete="off"
                                                 spellCheck={false}
@@ -551,7 +749,8 @@ export default function ItemsGrid({
                                                 value={fila.cantidad}
                                                 onChange={(e) => manejarCantidadChange(fila.key, e.target.value)}
                                                 onKeyDown={(e) => manejarCantidadEnter(e, fila, indice)}
-                                                onPaste={(e) => manejarPegado(e, indice)}
+                                                onBlur={(e) => manejarCantidadBlur(e, fila)}
+                                                onPaste={(e) => manejarPegado(e, indice, 'cantidad')}
                                                 disabled={sinAcceso}
                                                 className={`${resaltar ? celdaEditableResaltadaClase : inputBase} text-right`}
                                             />
@@ -626,4 +825,6 @@ export default function ItemsGrid({
             </div>
         </Section>
     );
-}
+});
+
+export default ItemsGrid;

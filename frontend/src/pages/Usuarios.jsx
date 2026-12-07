@@ -147,14 +147,14 @@ export default function Usuarios() {
 
   const columns = [
     {
+      key: 'nombre',
+      header: 'Nombre',
+      render: (u) => <span className="font-medium">{u.nombre} {u.apellido}</span>,
+    },
+    {
       key: 'usuario',
-      header: 'Nombre / usuario',
-      render: (u) => (
-        <div className="flex flex-col">
-          <span className="font-medium">{u.nombre} {u.apellido}</span>
-          <span className="text-sm font-mono text-primary-text">@{u.username}</span>
-        </div>
-      ),
+      header: 'Usuario',
+      render: (u) => <span className="text-sm font-mono text-primary-text">@{u.username}</span>,
     },
     {
       key: 'rol',

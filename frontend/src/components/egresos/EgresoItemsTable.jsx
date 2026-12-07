@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { forwardRef, useCallback, useMemo } from 'react';
 import { Badge } from '../ui/Badge';
 import ItemsGrid from '../ui/ItemsGrid';
 import { aNumero, cantidadValida, normalizarCodigo } from '../ui/itemsGridUtils';
@@ -9,14 +9,14 @@ const formatearLista = (valores) => {
     return valores.length > 10 ? `${lista}…` : lista;
 };
 
-export default function EgresoItemsTable({
+const EgresoItemsTable = forwardRef(function EgresoItemsTable({
     consignatarioId,
     setDetalles,
     onValidChange,
     initialDetalles = [],
     resetKey = 'nuevo',
     stockReservado = {},
-}) {
+}, ref) {
     const resolverCodigos = useCallback(async (codigos) => {
         const unicos = [];
         const vistos = new Set();
@@ -77,7 +77,6 @@ export default function EgresoItemsTable({
 
     const errorFila = useCallback((fila, filas) => {
         if (fila.estado === 'invalido') return fila.error || 'Código no encontrado';
-        if (fila.estado === 'pending') return 'Presiona Enter para validar';
         if (fila.estado !== 'ok' || !fila.producto) return '';
         if (!cantidadValida(fila.cantidad)) return 'Cantidad vacía o 0';
 
@@ -125,11 +124,6 @@ export default function EgresoItemsTable({
                 `${resumen.cantidadErronea.length} ${resumen.cantidadErronea.length === 1 ? 'fila tiene' : 'filas tienen'} cantidad vacía o 0`
             );
         }
-        if (resumen.pendientes.length > 0) {
-            mensajes.push(
-                `${resumen.pendientes.length} ${resumen.pendientes.length === 1 ? 'código está' : 'códigos están'} sin validar (presiona Enter)`
-            );
-        }
 
         return mensajes;
     }, [evaluarStock]);
@@ -156,6 +150,7 @@ export default function EgresoItemsTable({
 
     return (
         <ItemsGrid
+            ref={ref}
             enabled={Boolean(consignatarioId)}
             disabledMessage={
                 <>
@@ -176,4 +171,6 @@ export default function EgresoItemsTable({
             onValidChange={onValidChange}
         />
     );
-}
+});
+
+export default EgresoItemsTable;

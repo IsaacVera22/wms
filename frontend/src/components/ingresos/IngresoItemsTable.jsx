@@ -1,10 +1,13 @@
-import { useCallback } from 'react';
+import { forwardRef, useCallback } from 'react';
 import { Badge } from '../ui/Badge';
 import ItemsGrid from '../ui/ItemsGrid';
 import { cantidadValida, normalizarCodigo } from '../ui/itemsGridUtils';
 import api from '../../api/axios';
 
-export default function IngresoItemsTable({ proveedorId, setDetalles, onValidChange }) {
+const IngresoItemsTable = forwardRef(function IngresoItemsTable(
+    { proveedorId, setDetalles, onValidChange },
+    ref
+) {
     const resolverCodigos = useCallback(async (codigos) => {
         const unicos = [];
         const vistos = new Set();
@@ -52,7 +55,6 @@ export default function IngresoItemsTable({ proveedorId, setDetalles, onValidCha
     const errorFila = useCallback((fila) => {
         if (fila.estado === 'invalido') return fila.error || 'Código no encontrado';
         if (fila.estado === 'ok' && !cantidadValida(fila.cantidad)) return 'Cantidad vacía o 0';
-        if (fila.estado === 'pending') return 'Presiona Enter para validar';
         return '';
     }, []);
 
@@ -72,17 +74,13 @@ export default function IngresoItemsTable({ proveedorId, setDetalles, onValidCha
                 `${resumen.cantidadErronea.length} ${resumen.cantidadErronea.length === 1 ? 'fila tiene' : 'filas tienen'} cantidad vacía o 0`
             );
         }
-        if (resumen.pendientes.length > 0) {
-            mensajes.push(
-                `${resumen.pendientes.length} ${resumen.pendientes.length === 1 ? 'código está' : 'códigos están'} sin validar (presiona Enter)`
-            );
-        }
 
         return mensajes;
     }, []);
 
     return (
         <ItemsGrid
+            ref={ref}
             enabled={Boolean(proveedorId)}
             disabledMessage={
                 <>
@@ -100,4 +98,6 @@ export default function IngresoItemsTable({ proveedorId, setDetalles, onValidCha
             onValidChange={onValidChange}
         />
     );
-}
+});
+
+export default IngresoItemsTable;

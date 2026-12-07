@@ -144,9 +144,8 @@ export default function Almacenamiento() {
     setCantidad('');
   };
 
-  const handleBuscarYSeleccionar = (e) => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
+  const confirmarCodigo = (e) => {
+    e?.preventDefault?.();
     const termino = origen.busqueda.trim().toLowerCase();
     if (!termino) {
       setErrorMsg('Escribe un código o descripción para buscar.');
@@ -167,6 +166,11 @@ export default function Almacenamiento() {
       setItemSeleccionado(null);
       setCantidad('');
     }
+  };
+
+  const handleBuscarYSeleccionar = (e) => {
+    if (e.key !== 'Enter') return;
+    confirmarCodigo(e);
   };
 
   const handleSubmit = async (e) => {
@@ -267,22 +271,26 @@ export default function Almacenamiento() {
             </Field>
 
             <Field label="Código / producto en origen" required>
-              <SearchBar
-                value={origen.busqueda}
-                onChange={(e) => origen.setBusqueda(e.target.value)}
-                onEnter={handleBuscarYSeleccionar}
-                onClear={() => { origen.setBusqueda(''); setItemSeleccionado(null); setErrorMsg(''); }}
-                placeholder="Escribe el código y presiona Enter"
-                tooltip="Buscar producto"
-                disabled={!ubicacionOrigenId || submitting}
-                className="mb-2"
-              />
-              
-              <p className="text-sm text-muted">
-                {!ubicacionOrigenId
-                  ? 'Selecciona una ubicación de origen para buscar.'
-                  : 'Escribe el código o descripción y presiona Enter, o usa la lupa.'}
-              </p>
+              <div className="flex gap-2 mb-2">
+                <SearchBar
+                  value={origen.busqueda}
+                  onChange={(e) => origen.setBusqueda(e.target.value)}
+                  onEnter={handleBuscarYSeleccionar}
+                  onClear={() => { origen.setBusqueda(''); setItemSeleccionado(null); setErrorMsg(''); }}
+                  placeholder="Ingrese el código"
+                  tooltip="Buscar producto"
+                  disabled={!ubicacionOrigenId || submitting}
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={confirmarCodigo}
+                  disabled={!ubicacionOrigenId || submitting || !origen.busqueda.trim()}
+                >
+                  Confirmar código
+                </Button>
+              </div>
               <Pagination
                 page={origen.pagina}
                 pageSize={origen.pageSize}
@@ -297,9 +305,13 @@ export default function Almacenamiento() {
                   <Package className="w-4 h-4" />
                   Información de existencia
                 </div>
-                <p className="flex justify-between">
-                  <span className="text-muted">ID producto</span>
-                  <span>{itemSeleccionado.producto_id}</span>
+                <p className="flex justify-between gap-3">
+                  <span className="text-muted">Código</span>
+                  <span className="font-mono">{itemSeleccionado.producto?.codigo || '—'}</span>
+                </p>
+                <p className="flex justify-between gap-3">
+                  <span className="text-muted">Descripción</span>
+                  <span className="text-right">{itemSeleccionado.producto?.descripcion || '—'}</span>
                 </p>
                 <p className="flex justify-between">
                   <span className="text-muted">Stock disponible</span>

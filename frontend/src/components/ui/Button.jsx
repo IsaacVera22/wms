@@ -4,6 +4,7 @@ const variants = {
   danger: 'bg-danger text-white border-transparent hover:opacity-90',
   warning: 'bg-traffic-yellow text-app-text border-transparent hover:brightness-95',
   success: 'bg-traffic-green text-white border-transparent hover:brightness-95',
+  info: 'bg-info text-white border-transparent hover:brightness-95',
 };
 
 const sizes = {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDownLeft, Save, RefreshCw } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Button } from '../components/ui/Button';
@@ -12,6 +12,7 @@ export default function Ingresos() {
   const [entidades, setEntidades] = useState([]);
   const [vehiculos, setVehiculos] = useState([]);
   const [itemsValidos, setItemsValidos] = useState(false);
+  const itemsRef = useRef(null);
 
   const [formData, setFormData] = useState({
     proveedor_id: '',
@@ -65,11 +66,22 @@ export default function Ingresos() {
       alert('Debes seleccionar un proveedor.');
       return;
     }
-    if (detalles.length === 0) {
+
+    let detallesAGuardar = detalles;
+    let validosAhora = itemsValidos;
+    if (itemsRef.current?.commit) {
+      const resultado = await itemsRef.current.commit();
+      detallesAGuardar = resultado.detalles;
+      validosAhora = resultado.valido;
+      setDetalles(detallesAGuardar);
+      setItemsValidos(validosAhora);
+    }
+
+    if (detallesAGuardar.length === 0) {
       alert('Debes agregar al menos un producto al detalle.');
       return;
     }
-    if (!itemsValidos) {
+    if (!validosAhora) {
       alert('Corrige los códigos o cantidades marcados antes de guardar.');
       return;
     }
@@ -80,7 +92,7 @@ export default function Ingresos() {
       empresa_transporte_id: formData.empresa_transporte_id ? Number(formData.empresa_transporte_id) : null,
       chofer_id: formData.chofer_id ? Number(formData.chofer_id) : null,
       vehiculo_id: formData.vehiculo_id ? Number(formData.vehiculo_id) : null,
-      detalles: detalles.map(d => ({
+      detalles: detallesAGuardar.map(d => ({
         producto_id: d.producto_id,
         cantidad: d.cantidad,
       })),
@@ -132,6 +144,7 @@ export default function Ingresos() {
       />
 
       <IngresoItemsTable
+        ref={itemsRef}
         proveedorId={formData.proveedor_id}
         setDetalles={setDetalles}
         onValidChange={setItemsValidos}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogOut, Save, RefreshCw, ListFilter, Plus, CheckCircle, Truck, Clock, Pencil, Trash2, Search } from 'lucide-react';
 import { usePaginatedList } from '../hooks/usePaginatedList';
@@ -17,7 +17,7 @@ import { ValidarPreparacionModal } from '../components/egresos/ValidarPreparacio
 
 const STATUS_CONFIG = {
     pendiente: { label: 'Pendiente', variant: 'danger' },
-    procesado: { label: 'Procesado', variant: 'info' },
+    procesado: { label: 'Procesado', variant: 'warning' },
     entregado: { label: 'Entregado', variant: 'success' },
 };
 
@@ -56,7 +56,6 @@ export default function Egresos() {
         params: { status: filtroStatus === 'todos' ? undefined : filtroStatus },
     });
 
-    const entregasHoy = usePaginatedList('/egresos', { params: { entregas_hoy: true } });
     const hoy = new Date().toLocaleDateString('es-ES');
 
     const [entidades, setEntidades] = useState([]);
@@ -70,6 +69,7 @@ export default function Egresos() {
     const [detalles, setDetalles] = useState([]);
     const [detallesIniciales, setDetallesIniciales] = useState([]);
     const [itemsValidos, setItemsValidos] = useState(false);
+    const itemsRef = useRef(null);
 
     const cargarMaestros = async () => {
         try {
@@ -156,11 +156,21 @@ export default function Egresos() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (detalles.length === 0) {
+        let detallesAGuardar = detalles;
+        let validosAhora = itemsValidos;
+        if (itemsRef.current?.commit) {
+            const resultado = await itemsRef.current.commit();
+            detallesAGuardar = resultado.detalles;
+            validosAhora = resultado.valido;
+            setDetalles(detallesAGuardar);
+            setItemsValidos(validosAhora);
+        }
+
+        if (detallesAGuardar.length === 0) {
             alert("Debes agregar al menos un producto al detalle del egreso.");
             return;
         }
-        if (!itemsValidos) {
+        if (!validosAhora) {
             alert("Corrige los códigos, cantidades o existencias marcados antes de guardar.");
             return;
         }
@@ -171,7 +181,7 @@ export default function Egresos() {
             empresa_transporte_id: formData.empresa_transporte_id ? Number(formData.empresa_transporte_id) : null,
             chofer_id: formData.chofer_id ? Number(formData.chofer_id) : null,
             vehiculo_id: formData.vehiculo_id ? Number(formData.vehiculo_id): null,
-            detalles: detalles.map(d => ({
+            detalles: detallesAGuardar.map(d => ({
                 producto_id: d.producto_id,
                 cantidad: d.cantidad
             }))
@@ -215,7 +225,6 @@ export default function Egresos() {
             });
             alert("Pedido entregado correctamente.");
             recargar({ silent: true });
-            entregasHoy.recargar({ silent: true });
         } catch (err) {
             alert(mensajeError(err, "Error al entregar el pedido."));
         }
@@ -233,26 +242,10 @@ export default function Egresos() {
     const columns = [
         { key: 'id', header: '# Reg.', render: (p) => <span className="font-medium">#{p.id}</span> },
         { key: 'consignatario', header: 'Consignatario', render: (p) => p.consignatario?.razon_social_nombre || '-' },
-        {
-            key: 'docs',
-            header: 'Factura / remisión',
-            render: (p) => (
-                <div className="font-mono">
-                    <div>F: {p.nro_factura}</div>
-                    <div className="text-sm text-muted">R: {p.nro_remision}</div>
-                </div>
-            ),
-        },
-        {
-            key: 'transporte',
-            header: 'Chofer / vehículo',
-            render: (p) => (
-                <div>
-                    <div>{p.chofer?.razon_social_nombre || 'No asignado'}</div>
-                    <div className="text-sm font-mono text-muted">{p.vehiculo?.matricula || '-'}</div>
-                </div>
-            ),
-        },
+        { key: 'factura', header: 'Factura', render: (p) => <span className="font-mono">{p.nro_factura || '-'}</span> },
+        { key: 'remision', header: 'Remisión', render: (p) => <span className="font-mono">{p.nro_remision || '-'}</span> },
+        { key: 'chofer', header: 'Chofer', render: (p) => p.chofer?.razon_social_nombre || 'No asignado' },
+        { key: 'vehiculo', header: 'Vehículo', render: (p) => <span className="font-mono">{p.vehiculo?.matricula || '-'}</span> },
         { key: 'fecha', header: 'Fecha despacho', align: 'center', render: (p) => p.fecha_despacho_requerida },
         {
             key: 'status',
@@ -295,7 +288,7 @@ export default function Egresos() {
                     )}
 
                     {p.status === 'procesado' && (
-                        <Button size="sm" variant="primary" onClick={() => handleMarcarEntregado(p.id)}>
+                        <Button size="sm" variant="info" onClick={() => handleMarcarEntregado(p.id)}>
                             <Truck className="w-3 h-3" />
                             Confirmar entrega
                         </Button>
@@ -351,6 +344,7 @@ export default function Egresos() {
                     />
 
                     <EgresoItemsTable
+                        ref={itemsRef}
                         consignatarioId={formData.consignatario_id}
                         setDetalles={setDetalles}
                         onValidChange={setItemsValidos}
@@ -361,23 +355,14 @@ export default function Egresos() {
                 </form>
             ) : (
                 <>
-                    <Card className="p-3 space-y-3">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                                <h2 className="flex items-center gap-2 text-sm font-semibold text-success">
-                                    <CheckCircle className="w-4 h-4" />
-                                    Entregas completadas · {hoy}
-                                </h2>
-                                <p className="text-sm text-muted">
-                                    Entregas del día. Consulta por fecha:{' '}
-                                    <Link to="/reportes/egresos" className="text-primary-text underline">
-                                        Reporte de egresos
-                                    </Link>.
-                                </p>
-                            </div>
-                            <span className="text-sm text-muted">Total: {entregasHoy.total} entregas</span>
-                        </div>
-                    </Card>
+                    {filtroStatus === 'entregado' && (
+                        <p className="px-1 text-sm text-muted">
+                            Solo se muestran entregas de hoy ({hoy}).{' '}
+                            <Link to="/reportes/egresos" className="underline hover:text-app-text">
+                                Ver por fecha en reporte de egresos
+                            </Link>
+                        </p>
+                    )}
 
                     <Card className="p-3 flex flex-wrap items-center justify-between gap-3">
                         <SegmentedControl options={OPCIONES_STATUS} value={filtroStatus} onChange={setFiltroStatus} />
