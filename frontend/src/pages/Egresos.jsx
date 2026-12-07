@@ -384,6 +384,7 @@ export default function Egresos() {
                     </Card>
 
                     <DataTable
+                        nowrap
                         columns={columns}
                         rows={pedidos}
                         loading={loading}
