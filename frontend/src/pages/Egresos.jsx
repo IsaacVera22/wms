@@ -242,10 +242,11 @@ export default function Egresos() {
     const columns = [
         { key: 'id', header: '# Reg.', render: (p) => <span className="font-medium">#{p.id}</span> },
         { key: 'consignatario', header: 'Consignatario', render: (p) => p.consignatario?.razon_social_nombre || '-' },
-        { key: 'factura', header: 'Factura', render: (p) => <span className="font-mono">{p.nro_factura || '-'}</span> },
-        { key: 'remision', header: 'Remisión', render: (p) => <span className="font-mono">{p.nro_remision || '-'}</span> },
-        { key: 'chofer', header: 'Chofer', render: (p) => p.chofer?.razon_social_nombre || 'No asignado' },
-        { key: 'vehiculo', header: 'Vehículo', render: (p) => <span className="font-mono">{p.vehiculo?.matricula || '-'}</span> },
+        { key: 'factura', header: 'Factura', render: (p) => <span className="font-mono">{p.nro_factura || ''}</span> },
+        { key: 'remision', header: 'Remisión', render: (p) => <span className="font-mono">{p.nro_remision || ''}</span> },
+        { key: 'transportista', header: 'Transportista', render: (p) => p.empresa_transporte?.razon_social_nombre || '' },
+        { key: 'chofer', header: 'Chofer', render: (p) => p.chofer?.razon_social_nombre || '' },
+        { key: 'vehiculo', header: 'Vehículo', render: (p) => <span className="font-mono">{p.vehiculo?.matricula || ''}</span> },
         { key: 'fecha', header: 'Fecha despacho', align: 'center', render: (p) => p.fecha_despacho_requerida },
         {
             key: 'status',

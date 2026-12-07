@@ -5,7 +5,7 @@ from app.models.models import PedidoEgreso, PedidoEgresoDetalle, PedidoEgresoAsi
 from app.schemas.schemas import PedidoEgresoCreate, PedidoEgresoUpdate
 from app.services.inventario_service import stock_disponible_por_producto
 import traceback
-from datetime import datetime, time
+from datetime import date, datetime, time
 
 
 def obtener_stock_disponible(producto_id: int, db: Session) -> int:
@@ -122,6 +122,11 @@ def validar_y_calcular_detalles(detalles_data, db: Session):
 
 def crear_pedido_egreso(pedido_data: PedidoEgresoCreate, usuario: Usuario, db: Session) -> PedidoEgreso:
     try:
+        if pedido_data.fecha_despacho_requerida < date.today():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="La fecha de despacho requerida no puede ser anterior a la fecha actual."
+            )
         detalles_calculados = validar_y_calcular_detalles(pedido_data.detalles, db)
 
         nuevo_pedido = PedidoEgreso(
@@ -170,6 +175,13 @@ def actualizar_pedido_egreso(pedido_id: int, pedido_data: PedidoEgresoUpdate, db
         # Extraer campos modificados
         data_dict = pedido_data.model_dump(exclude_unset=True)
         detalles_data = data_dict.pop('detalles', None)
+
+        fecha_despacho = data_dict.get('fecha_despacho_requerida')
+        if fecha_despacho is not None and fecha_despacho < date.today():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="La fecha de despacho requerida no puede ser anterior a la fecha actual."
+            )
 
         # Actualizar campos simples
         for key, value in data_dict.items():

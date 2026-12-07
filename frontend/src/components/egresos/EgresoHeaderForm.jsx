@@ -2,6 +2,14 @@ import { Section } from '../ui/Section';
 import { Field, Input } from '../ui/Field';
 import { Combobox } from '../ui/Combobox';
 
+const hoyLocal = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+};
+
 export default function EgresoHeaderForm({ formData, onChange, entidades, vehiculos }) {
     const consignatarios = entidades.filter(e => e.activo && e.roles?.some(r => r.nombre === 'consignatario'));
     const transportistas = entidades.filter(e => e.activo && e.roles?.some(r => r.nombre === 'transporte'));
@@ -49,7 +57,7 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
 
                 <Field label="Fecha de despacho requerida" required>
                     <Input type="date" name="fecha_despacho_requerida" value={formData.fecha_despacho_requerida}
-                        onChange={onChange} required />
+                        onChange={onChange} min={hoyLocal()} required />
                 </Field>
 
                 {/* Datos del consignatario seleccionado (ancho completo) */}
