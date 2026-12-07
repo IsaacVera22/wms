@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LogOut, Save, RefreshCw, ListFilter, Plus, CheckCircle, Truck, Clock, Pencil, Trash2, Search } from 'lucide-react';
+import { LogOut, Save, RefreshCw, ListFilter, Plus, CheckCircle, Truck, Clock, Pencil, Trash2, Search, Eye } from 'lucide-react';
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { Pagination } from '../components/ui/Pagination';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -14,6 +14,7 @@ import api from '../api/axios';
 import EgresoHeaderForm from '../components/egresos/EgresoHeaderForm';
 import EgresoItemsTable from '../components/egresos/EgresoItemsTable';
 import { ValidarPreparacionModal } from '../components/egresos/ValidarPreparacionModal';
+import { EgresoDetalleModal } from '../components/egresos/EgresoDetalleModal';
 
 const STATUS_CONFIG = {
     pendiente: { label: 'Pendiente', variant: 'danger' },
@@ -62,6 +63,7 @@ export default function Egresos() {
     const [vehiculos, setVehiculos] = useState([]);
 
     const [pedidoAValidar, setPedidoAValidar] = useState(null);
+    const [pedidoDetalle, setPedidoDetalle] = useState(null);
 
     const [formData, setFormData] = useState(FORM_VACIO);
     const [pedidoEditando, setPedidoEditando] = useState(null);
@@ -263,6 +265,10 @@ export default function Egresos() {
             align: 'right',
             render: (p) => (
                 <div className="flex items-center justify-end gap-1">
+                    <Button size="sm" variant="secondary" onClick={() => setPedidoDetalle(p)} title="Ver detalle">
+                        <Eye className="w-4 h-4" />
+                        Detalle
+                    </Button>
                     {p.status === 'pendiente' && (
                         <>
                             <button
@@ -401,6 +407,14 @@ export default function Egresos() {
                     onClose={() => setPedidoAValidar(null)}
                     pedido={pedidoAValidar}
                     onConfirmar={handleConfirmarProcesado}
+                />
+            )}
+
+            {pedidoDetalle && (
+                <EgresoDetalleModal
+                    isOpen={!!pedidoDetalle}
+                    onClose={() => setPedidoDetalle(null)}
+                    pedido={pedidoDetalle}
                 />
             )}
         </div>
