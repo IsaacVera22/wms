@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, Download } from 'lucide-react';
 import api from '../api/axios';
 
 import { usePaginatedList } from '../hooks/usePaginatedList';
@@ -11,6 +11,9 @@ import { Field, Input } from '../components/ui/Field';
 import { Combobox } from '../components/ui/Combobox';
 import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
+import { Button } from '../components/ui/Button';
+import { ExportExcelModal } from '../components/ui/ExportExcelModal';
+import { fetchAllPages } from '../utils/exportExcel';
 
 
 const FILTROS_INICIALES = {
@@ -53,12 +56,24 @@ const columns = [
     { key: 'saldo', header: 'Saldo', align: 'right', render: (r) => <span className="font-medium">{r.saldo}</span> },
 ];
 
+const columnasExcel = [
+    { key: 'fecha', label: 'Fecha', getValue: (r) => new Date(r.fecha).toLocaleString('es-PY') },
+    { key: 'tipo', label: 'Tipo', getValue: (r) => (r.tipo === 'ingreso' ? 'Ingreso' : 'Egreso') },
+    { key: 'codigo', label: 'Código', getValue: (r) => r.codigo || '' },
+    { key: 'descripcion', label: 'Descripción', getValue: (r) => r.descripcion || '' },
+    { key: 'factura_ingreso', label: 'Factura ingreso', getValue: (r) => r.factura_ingreso || '' },
+    { key: 'factura_egreso', label: 'Factura egreso', getValue: (r) => r.factura_egreso || '' },
+    { key: 'cantidad', label: 'Cantidad', getValue: (r) => r.cantidad ?? '' },
+    { key: 'saldo', label: 'Saldo', getValue: (r) => r.saldo ?? '' },
+];
+
 export default function Kardex() {
     const [buscado, setBuscado] = useState(false);
     const [filtrosAplicados, setFiltrosAplicados] = useState(null);
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     const [proveedores, setProveedores] = useState([]);
     const [errorCodigo, setErrorCodigo] = useState('');
+    const [mostrarExportar, setMostrarExportar] = useState(false);
 
     useEffect(() => {
         api.get('/maestros/entidades', { params: { solo_activas: true } })
@@ -159,6 +174,17 @@ export default function Kardex() {
                 <Field label="Fecha hasta"><Input type="date" {...prop('fecha_hasta')} /></Field>
             </FilterPanel>
 
+            <div className="flex justify-end">
+                <Button
+                    variant="secondary"
+                    onClick={() => setMostrarExportar(true)}
+                    disabled={!buscado || total === 0}
+                >
+                    <Download className="w-4 h-4" />
+                    Descargar Excel
+                </Button>
+            </div>
+
             <DataTable
                 nowrap
                 columns={columns}
@@ -178,6 +204,15 @@ export default function Kardex() {
                         onPageChange={setPagina}
                     />
                 }
+            />
+
+            <ExportExcelModal
+                isOpen={mostrarExportar}
+                onClose={() => setMostrarExportar(false)}
+                columns={columnasExcel}
+                totalLabel={`Se exportarán ${total} movimientos según los filtros aplicados.`}
+                fileName={`kardex_${(filtrosAplicados?.codigo || 'producto').replace(/[^a-zA-Z0-9_-]/g, '_')}`}
+                fetchRows={() => fetchAllPages('/kardex', filtrosAplicados || {})}
             />
         </div>
     );

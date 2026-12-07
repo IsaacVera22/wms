@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FileText } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 import api from '../api/axios';
 
 import { usePaginatedList } from '../hooks/usePaginatedList';
@@ -10,6 +10,9 @@ import { Field, Input } from '../components/ui/Field';
 import { Combobox } from '../components/ui/Combobox';
 import SearchBar from '../components/ui/SearchBar';
 import { Pagination } from '../components/ui/Pagination';
+import { Button } from '../components/ui/Button';
+import { ExportExcelModal } from '../components/ui/ExportExcelModal';
+import { fetchAllPages } from '../utils/exportExcel';
 
 
 const aISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -47,11 +50,28 @@ const columns = [
     { key: 'peso', header: 'Peso (kg)', align: 'right', render: (r) => Number(r.peso_total_kg).toFixed(2) },
 ];
 
+const columnasExcel = [
+    { key: 'fecha', label: 'Fecha ingreso', getValue: (r) => new Date(r.fecha_ingreso).toLocaleString('es-PY') },
+    { key: 'usuario', label: 'Usuario', getValue: (r) => r.usuario_ingreso || '' },
+    { key: 'proveedor', label: 'Proveedor', getValue: (r) => r.proveedor_nombre || '' },
+    { key: 'transportista', label: 'Transportista', getValue: (r) => r.empresa_transporte || '' },
+    { key: 'chofer', label: 'Chofer', getValue: (r) => r.chofer || '' },
+    { key: 'vehiculo', label: 'Vehículo', getValue: (r) => r.vehiculo || '' },
+    { key: 'factura', label: 'Factura', getValue: (r) => r.nro_factura || '' },
+    { key: 'remision', label: 'Remisión', getValue: (r) => r.nro_remision || '' },
+    { key: 'codigo', label: 'Código', getValue: (r) => r.codigo || '' },
+    { key: 'descripcion', label: 'Descripción', getValue: (r) => r.descripcion || '' },
+    { key: 'cantidad', label: 'Cantidad', getValue: (r) => r.cantidad ?? '' },
+    { key: 'volumen', label: 'Volumen (m³)', getValue: (r) => Number(r.volumen_total_m3 ?? 0).toFixed(6) },
+    { key: 'peso', label: 'Peso (kg)', getValue: (r) => Number(r.peso_total_kg ?? 0).toFixed(2) },
+];
+
 export default function ReporteIngresos() {
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     const [proveedores, setProveedores] = useState([]);
     // Los filtros solo se aplican al pulsar Consultar
     const [filtrosAplicados, setFiltrosAplicados] = useState(null);
+    const [mostrarExportar, setMostrarExportar] = useState(false);
 
     useEffect(() => {
         api.get('/maestros/entidades', { params: { solo_activas: true } })
@@ -130,6 +150,17 @@ export default function ReporteIngresos() {
                 <Field label="Nro. remisión"><Input placeholder="Ej: REM-001" {...prop('nro_remision')} /></Field>
             </FilterPanel>
 
+            <div className="flex justify-end">
+                <Button
+                    variant="secondary"
+                    onClick={() => setMostrarExportar(true)}
+                    disabled={!filtrosAplicados || total === 0}
+                >
+                    <Download className="w-4 h-4" />
+                    Descargar Excel
+                </Button>
+            </div>
+
             <DataTable
                 nowrap
                 columns={columns}
@@ -160,6 +191,15 @@ export default function ReporteIngresos() {
                         onPageChange={setPagina}
                     />
                 }
+            />
+
+            <ExportExcelModal
+                isOpen={mostrarExportar}
+                onClose={() => setMostrarExportar(false)}
+                columns={columnasExcel}
+                totalLabel={`Se exportarán ${total} registros según los filtros aplicados.`}
+                fileName="reporte_ingresos"
+                fetchRows={() => fetchAllPages('/ingresos/reporte', filtrosAplicados || {})}
             />
         </div>
     );
