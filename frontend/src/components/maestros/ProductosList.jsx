@@ -7,6 +7,7 @@ import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Field';
 import { Combobox } from '../ui/Combobox';
+import { Alert } from '../ui/Alert';
 import api from '../../api/axios';
 import { ProductoModal } from './ProductoModal';
 import { usePaginatedList } from '../../hooks/usePaginatedList';
@@ -20,6 +21,7 @@ export function ProductosList() {
     const [filtrosAplicados, setFiltrosAplicados] = useState(null);
     const [modalAbierto, setModalAbierto] = useState(false);
     const [productoEditar, setProductoEditar] = useState(null);
+    const [successMsg, setSuccessMsg] = useState('');
 
     const {
         items: productos, total, loading, pagina, setPagina,
@@ -59,13 +61,24 @@ export function ProductosList() {
     };
 
     const handleNuevo = () => {
+        setSuccessMsg('');
         setProductoEditar(null);
         setModalAbierto(true);
     };
 
     const handleEditar = (producto) => {
+        setSuccessMsg('');
         setProductoEditar(producto);
         setModalAbierto(true);
+    };
+
+    const handleSave = async (payload, esEdicion) => {
+        setSuccessMsg(
+            esEdicion
+                ? `El producto "${payload.codigo} - ${payload.descripcion}" se modificó correctamente.`
+                : `El producto "${payload.codigo} - ${payload.descripcion}" se creó correctamente.`
+        );
+        await recargar({ silent: true });
     };
 
     const columns = [
@@ -108,6 +121,8 @@ export function ProductosList() {
                         </div>
                         }
             />
+
+            <Alert variant="success">{successMsg}</Alert>
 
             <Card className="p-3">
                 <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -158,7 +173,7 @@ export function ProductosList() {
             <ProductoModal
                 isOpen={modalAbierto}
                 onClose={() => setModalAbierto(false)}
-                onSave={() => recargar({ silent: true })}
+                onSave={handleSave}
                 productoEditar={productoEditar}
                 proveedores={proveedores}
             />

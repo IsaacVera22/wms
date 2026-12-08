@@ -139,6 +139,7 @@ export default function Almacenamiento() {
 
   const handleOrigenChange = (e) => {
     const origId = e.target.value;
+    setSuccessMsg('');
     setUbicacionOrigenId(origId);
     setItemSeleccionado(null);
     setCantidad('');
@@ -146,6 +147,7 @@ export default function Almacenamiento() {
 
   const confirmarCodigo = (e) => {
     e?.preventDefault?.();
+    setSuccessMsg('');
     const termino = origen.busqueda.trim().toLowerCase();
     if (!termino) {
       setErrorMsg('Escribe un código o descripción para buscar.');
@@ -274,9 +276,9 @@ export default function Almacenamiento() {
               <div className="flex gap-2 mb-2">
                 <SearchBar
                   value={origen.busqueda}
-                  onChange={(e) => origen.setBusqueda(e.target.value)}
+                  onChange={(e) => { setSuccessMsg(''); origen.setBusqueda(e.target.value); }}
                   onEnter={handleBuscarYSeleccionar}
-                  onClear={() => { origen.setBusqueda(''); setItemSeleccionado(null); setErrorMsg(''); }}
+                  onClear={() => { origen.setBusqueda(''); setItemSeleccionado(null); setErrorMsg(''); setSuccessMsg(''); }}
                   placeholder="Ingrese el código"
                   tooltip="Buscar producto"
                   disabled={!ubicacionOrigenId || submitting}
@@ -327,7 +329,7 @@ export default function Almacenamiento() {
                 max={itemSeleccionado ? itemSeleccionado.cantidad : ''}
                 placeholder="Ingrese cantidad"
                 value={cantidad}
-                onChange={(e) => setCantidad(e.target.value)}
+                onChange={(e) => { setSuccessMsg(''); setCantidad(e.target.value); }}
                 disabled={!itemSeleccionado || submitting}
                 required
               />
@@ -340,7 +342,7 @@ export default function Almacenamiento() {
               <Combobox
                 name="ubicacion_destino"
                 value={ubicacionDestinoId}
-                onChange={(e) => setUbicacionDestinoId(e.target.value)}
+                onChange={(e) => { setSuccessMsg(''); setUbicacionDestinoId(e.target.value); }}
                 disabled={loading || submitting}
                 required
                 placeholder="Buscar ubicación de destino"

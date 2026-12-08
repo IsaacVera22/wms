@@ -65,6 +65,32 @@ def listar_usuarios(
 
     return {"items": items, "total": total, "page": page, "page_size": page_size}
 
+@router.post("", response_model=UsuarioOut, status_code=status.HTTP_201_CREATED)
+def crear_usuario(
+    usuario_data: UsuarioCreate,
+    db: Session = Depends(get_db),
+):
+    username = usuario_data.username.strip()
+    if not username:
+        raise HTTPException(status_code=400, detail="El nombre de usuario es obligatorio.")
+
+    existe = db.query(Usuario).filter(Usuario.username == username).first()
+    if existe:
+        raise HTTPException(status_code=400, detail="El nombre de usuario ya está en uso.")
+
+    usuario = Usuario(
+        nombre=usuario_data.nombre,
+        apellido=usuario_data.apellido,
+        username=username,
+        password_hash=hash_password(usuario_data.password),
+        rol=usuario_data.rol,
+        activo=usuario_data.activo if usuario_data.activo is not None else True,
+    )
+    db.add(usuario)
+    db.commit()
+    db.refresh(usuario)
+    return usuario
+
 @router.put("/{usuario_id}", response_model=UsuarioOut)
 def actualizar_usuario(
     usuario_id: int,

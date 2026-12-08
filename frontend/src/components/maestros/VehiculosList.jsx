@@ -9,6 +9,7 @@ import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { Input, Select } from '../ui/Field';
+import { Alert } from '../ui/Alert';
 import { VehiculoModal } from './VehiculoModal';
 
 const TIPO_CONFIG = {
@@ -29,6 +30,7 @@ const opcionesTipo = [
 export function VehiculosList() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [vehiculoEditar, setVehiculoEditar] = useState(null);
+    const [successMsg, setSuccessMsg] = useState('');
     const [busqueda, setBusqueda] = useState('');
     const [filtroTipo, setFiltroTipo] = useState('todos');
     const [filtrosAplicados, setFiltrosAplicados] = useState(null);
@@ -56,6 +58,7 @@ export function VehiculosList() {
     };
 
     const handleOpenModal = (vehiculo = null) => {
+        setSuccessMsg('');
         setVehiculoEditar(vehiculo);
         setIsModalOpen(true);
     };
@@ -68,8 +71,10 @@ export function VehiculosList() {
     const handleSaveVehiculo = async (formData, id) => {
         if (id) {
             await api.put(`/maestros/vehiculos/${id}`, formData);
+            setSuccessMsg(`El vehículo "${formData.matricula} - ${formData.marca_modelo}" se modificó correctamente.`);
         } else {
             await api.post('/maestros/vehiculos', formData);
+            setSuccessMsg(`El vehículo "${formData.matricula} - ${formData.marca_modelo}" se creó correctamente.`);
         }
         await recargar({ silent: true });
     };
@@ -119,6 +124,8 @@ export function VehiculosList() {
                     </Button>
                 }
             />
+
+            <Alert variant="success">{successMsg}</Alert>
 
             <Card className="p-3">
                 <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">

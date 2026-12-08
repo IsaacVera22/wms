@@ -1,0 +1,78 @@
+ERRORES ENCONTRADOS - WMS Lite
+================================
+
+PRIORIDAD ALTA (FUNCIONAL)
+--------------------------------
+1. Búsqueda de vehículos no filtra.
+   Archivo: frontend/src/components/maestros/VehiculosList.jsx:47
+   Detalle: envía el parámetro "busqueda", pero el backend de vehículos espera "q".
+   Backend: backend/app/routers/maestros.py:596
+
+2. Editar "CUARENTENA-0-0" muestra valores incorrectos.
+   Archivo: frontend/src/components/maestros/UbicacionModal.jsx:22-23
+   Detalle: "modulo: 0 || 1" y "nivel: 0 || 1" convierten 0 en 1; al guardar,
+   el backend rechaza la ubicación por ser la de cuarentena.
+
+3. "recargar" con enabled=false borra la lista.
+   Archivo: frontend/src/hooks/usePaginatedList.js
+   Detalle: crear/editar sin haber presionado Consultar no refleja cambios
+   (consecuencia del modo estricto).
+
+4. Proveedores inactivos en el modal de producto.
+   Archivo: frontend/src/components/maestros/ProductosList.jsx
+   Detalle: ahora carga todos los proveedores (solo_activas: false); el formulario
+   de nuevo producto permite asignar uno inactivo.
+
+5. "logout()" usado antes de declararse.
+   Archivo: frontend/src/context/AuthContext.jsx:18
+   Detalle: funciona por el orden de ejecución del efecto, pero es frágil y rompe lint.
+
+ERRORES DE LINT (14)
+--------------------------------
+6.  ValidarPreparacionModal.jsx:14 -> react-hooks/set-state-in-effect
+7.  EntidadModal.jsx:1 -> React sin usar
+8.  EntidadModal.jsx:32 -> react-hooks/set-state-in-effect
+9.  ProductoModal.jsx:1 -> React sin usar
+10. ProductoModal.jsx:31 -> react-hooks/set-state-in-effect
+11. UbicacionModal.jsx:1 -> React sin usar
+12. UbicacionModal.jsx:20 -> react-hooks/set-state-in-effect
+13. VehiculoModal.jsx:1 -> React sin usar
+14. VehiculoModal.jsx:27 -> react-hooks/set-state-in-effect
+15. SearchBar.jsx:11 -> "tooltip" sin usar
+16. SearchBar.jsx:15 -> "showLupa" sin usar
+17. SearchBar.jsx:25 -> "handleLupa" sin usar
+18. AuthContext.jsx:18 -> variable usada antes de declararse
+19. AuthContext.jsx:48 -> react-refresh/only-export-components
+
+BACKEND / BASE DE DATOS
+--------------------------------
+20. Seed de cuarentena silencia errores.
+    Archivo: backend/main.py
+    Detalle: si falla la creación de "CUARENTENA-0-0", solo imprime y la app
+    arranca igual; luego los ingresos fallan.
+
+21. Ingresos dependen de una ubicación exacta.
+    Archivo: backend/app/services/ingresos_service.py:20
+    Detalle: si no existe "CUARENTENA-0-0", todo ingreso devuelve 500.
+
+22. Normalización sin mover stock.
+    Detalle: el seed marca otras ubicaciones de cuarentena como estándar, pero
+    el inventario que tenían queda en esa ubicación.
+
+23. supabase_copia.txt es destructivo.
+    Detalle: borra todas las tablas; además no crea el usuario admin
+    (lo hace el backend al iniciar).
+
+24. Sin migración incremental.
+    Detalle: el cambio a "CUARENTENA-0-0" depende del seed al arrancar o del
+    script de reset.
+
+UX / CONSISTENCIA
+--------------------------------
+25. Las pantallas con modo estricto inician vacías; puede parecer que no cargan.
+
+26. SearchBar mantiene props de una lupa que ya no se renderiza
+    (tooltip, showLupa, onLupa).
+
+27. Los Select de filtros en Entidades/Usuarios no tienen etiqueta visible
+    (solo aria-label).

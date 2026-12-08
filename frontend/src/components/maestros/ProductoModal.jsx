@@ -84,7 +84,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
             } else {
                 await api.post('/maestros/productos', payload);
             }
-            onSave();
+            onSave(payload, Boolean(productoEditar));
             onClose();
         } catch (err) {
             setError(err.response?.data?.detail || 'Ocurrio un error al guardar el producto.');

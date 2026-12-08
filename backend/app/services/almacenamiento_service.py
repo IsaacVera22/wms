@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
-from app.models.models import Inventario, Ubicacion
+from app.models.models import Inventario, Producto, Ubicacion
 from app.schemas.schemas import TransferenciaStockRequest
 
 
@@ -37,12 +37,16 @@ def ejecutar_transferencia_stock(
                 detail="La ubicación de destino especificada no existe."
             )
 
-        # 3. Operación en Ubicación de Origen: Restar stock
+        # 3. Obtener el producto para reportar código y descripción
+        producto = db.query(Producto).filter(Producto.id == transferencia.producto_id).first()
+        producto_desc = f"{producto.codigo} - {producto.descripcion}" if producto else f"ID {transferencia.producto_id}"
+
+        # 4. Operación en Ubicación de Origen: Restar stock
         stock_origen.cantidad -= transferencia.cantidad
         if stock_origen.cantidad == 0:
             db.delete(stock_origen)
 
-        # 4. Operación en Ubicación de Destino: Sumar o crear registro
+        # 5. Operación en Ubicación de Destino: Sumar o crear registro
         stock_destino = db.query(Inventario).filter(
             Inventario.ubicacion_id == transferencia.ubicacion_destino_id,
             Inventario.producto_id == transferencia.producto_id
@@ -62,7 +66,7 @@ def ejecutar_transferencia_stock(
 
         return {
             "status": "success",
-            "message": f"Se transfirieron {transferencia.cantidad} unidades del producto ID {transferencia.producto_id} "
+            "message": f"Se transfirieron {transferencia.cantidad} unidades del producto {producto_desc} "
                        f"exitosamente a la ubicación {ub_destino.codigo_ubicacion or ub_destino.rack}."
         }
 

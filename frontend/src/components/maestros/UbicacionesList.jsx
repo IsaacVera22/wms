@@ -8,6 +8,7 @@ import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Field';
+import { Alert } from '../ui/Alert';
 import { UbicacionModal } from './UbicacionModal';
 
 export function UbicacionesList() {
@@ -17,6 +18,7 @@ export function UbicacionesList() {
     const [racks, setRacks] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [ubicacionEditar, setUbicacionEditar] = useState(null);
+    const [successMsg, setSuccessMsg] = useState('');
 
     const {
         items: ubicaciones, total, loading, pagina, setPagina,
@@ -54,6 +56,7 @@ export function UbicacionesList() {
     }, [cargarRacks]);
 
     const handleOpenModal = (ub = null) => {
+        setSuccessMsg('');
         setUbicacionEditar(ub);
         setIsModalOpen(true);
     };
@@ -64,10 +67,13 @@ export function UbicacionesList() {
     };
 
     const handleSaveUbicacion = async (formData, id) => {
+        const codigo = `${formData.rack}-${formData.modulo}-${formData.nivel}`;
         if (id) {
             await api.put(`/maestros/ubicaciones/${id}`, formData);
+            setSuccessMsg(`La ubicación "${codigo}" se modificó correctamente.`);
         } else {
             await api.post('/maestros/ubicaciones', formData);
+            setSuccessMsg(`La ubicación "${codigo}" se creó correctamente.`);
         }
         await Promise.all([recargar({ silent: true }), cargarRacks()]);
     };
@@ -115,6 +121,8 @@ export function UbicacionesList() {
                     </Button>
                 }
             />
+
+            <Alert variant="success">{successMsg}</Alert>
 
             <Card className="p-3">
                 <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">

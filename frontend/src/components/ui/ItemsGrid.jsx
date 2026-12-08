@@ -90,6 +90,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
     const [resolviendo, setResolviendo] = useState(false);
     const [aviso, setAviso] = useState('');
     const [resumenPegado, setResumenPegado] = useState('');
+    const [filaActiva, setFilaActiva] = useState(null);
 
     const inputsRef = useRef(new Map());
     const ultimaSolicitudRef = useRef(new Map());
@@ -441,20 +442,32 @@ const ItemsGrid = forwardRef(function ItemsGrid({
         ));
     };
 
-    const manejarCodigoEnter = async (evento, fila) => {
-        if (evento.key !== 'Enter') return;
-        evento.preventDefault();
-        if (sinAcceso) return;
+    const manejarCodigoKeyDown = async (evento, fila) => {
+        const esEnter = evento.key === 'Enter';
+        const esTab = evento.key === 'Tab' && !evento.shiftKey;
+        if (!esEnter && !esTab) return;
 
         const codigo = (evento.currentTarget.value || '').trim();
         if (!codigo) {
+            if (!esEnter) return;
+            evento.preventDefault();
+            if (sinAcceso) return;
             const indice = filasRef.current.findIndex((f) => f.key === fila.key);
             if (indice >= 0 && indice < filasRef.current.length - 1) enfocar(filasRef.current[indice + 1].key, 'codigo');
             return;
         }
 
-        const resultado = await resolverFila({ key: fila.key, codigo });
-        if (resultado.estado === 'ok') enfocar(fila.key, 'cantidad');
+        if (esEnter) {
+            evento.preventDefault();
+            if (sinAcceso) return;
+            const resultado = await resolverFila({ key: fila.key, codigo });
+            if (resultado.estado === 'ok') enfocar(fila.key, 'cantidad');
+            return;
+        }
+
+        // Tab: autocompleta la descripción y deja que el foco pase a la cantidad.
+        if (sinAcceso) return;
+        resolverFila({ key: fila.key, codigo });
     };
 
     const manejarCantidadEnter = (evento, fila, indice) => {
@@ -482,8 +495,11 @@ const ItemsGrid = forwardRef(function ItemsGrid({
     const manejarCodigoBlur = (evento, fila) => {
         if (sinAcceso) return;
         const codigo = (evento.currentTarget.value || '').trim();
-        if (!codigo) return;
         requestAnimationFrame(() => {
+            if (!focoSigueEnFila(fila.key)) {
+                setFilaActiva((actual) => (actual === fila.key ? null : actual));
+            }
+            if (!codigo) return;
             if (focoSigueEnFila(fila.key)) return;
             const actual = filasRef.current.find((f) => f.key === fila.key);
             if (!actual) return;
@@ -496,6 +512,9 @@ const ItemsGrid = forwardRef(function ItemsGrid({
     const manejarCantidadBlur = (_evento, fila) => {
         if (sinAcceso) return;
         requestAnimationFrame(() => {
+            if (!focoSigueEnFila(fila.key)) {
+                setFilaActiva((actual) => (actual === fila.key ? null : actual));
+            }
             if (focoSigueEnFila(fila.key)) return;
             const actual = filasRef.current.find((f) => f.key === fila.key);
             if (!actual) return;
@@ -656,7 +675,16 @@ const ItemsGrid = forwardRef(function ItemsGrid({
 
     useImperativeHandle(ref, () => ({ commit }), [commit]);
 
-    const mensajesAlerta = generarAlertas?.({ filas, resumen }) ?? [];
+    const resumenParaAlertas = useMemo(() => (
+        filaActiva
+            ? {
+                ...resumen,
+                cantidadErronea: resumen.cantidadErronea.filter((fila) => fila.key !== filaActiva),
+            }
+            : resumen
+    ), [resumen, filaActiva]);
+
+    const mensajesAlerta = generarAlertas?.({ filas, resumen: resumenParaAlertas }) ?? [];
 
     const filasTotales = filaParaTotales
         ? filas.filter((fila) => fila.codigo.trim() && filaParaTotales(fila, filas))
@@ -712,7 +740,11 @@ const ItemsGrid = forwardRef(function ItemsGrid({
                         </thead>
                         <tbody>
                             {filas.map((fila, indice) => {
-                                const error = errorFila(fila, filas);
+                                const errorBase = errorFila(fila, filas);
+                                const error =
+                                    filaActiva === fila.key && fila.estado === 'ok' && !cantidadValida(fila.cantidad)
+                                        ? ''
+                                        : errorBase;
                                 const resaltar = fila.estado === 'invalido' ||
                                     (fila.estado === 'ok' && Boolean(error));
                                 const cantidad = aNumero(fila.cantidad);
@@ -730,7 +762,8 @@ const ItemsGrid = forwardRef(function ItemsGrid({
                                                 type="text"
                                                 value={fila.codigo}
                                                 onChange={(e) => manejarCodigoChange(fila.key, e.target.value)}
-                                                onKeyDown={(e) => manejarCodigoEnter(e, fila)}
+                                                onKeyDown={(e) => manejarCodigoKeyDown(e, fila)}
+                                                onFocus={() => setFilaActiva(fila.key)}
                                                 onBlur={(e) => manejarCodigoBlur(e, fila)}
                                                 onPaste={(e) => manejarPegado(e, indice, 'codigo')}
                                                 disabled={sinAcceso}
@@ -749,6 +782,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
                                                 value={fila.cantidad}
                                                 onChange={(e) => manejarCantidadChange(fila.key, e.target.value)}
                                                 onKeyDown={(e) => manejarCantidadEnter(e, fila, indice)}
+                                                onFocus={() => setFilaActiva(fila.key)}
                                                 onBlur={(e) => manejarCantidadBlur(e, fila)}
                                                 onPaste={(e) => manejarPegado(e, indice, 'cantidad')}
                                                 disabled={sinAcceso}

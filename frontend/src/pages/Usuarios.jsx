@@ -27,6 +27,7 @@ const opcionesEstado = [
 export default function Usuarios() {
   const { user: currentUser } = useAuth();
   const [errorModal, setErrorModal] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [usuarioEditar, setUsuarioEditar] = useState(null);
   const [busqueda, setBusqueda] = useState('');
@@ -69,6 +70,7 @@ export default function Usuarios() {
 
   const handleOpenModal = (user = null) => {
     setErrorModal('');
+    setSuccessMsg('');
     if (user) {
       setUsuarioEditar(user);
       setFormData({
@@ -116,6 +118,7 @@ export default function Usuarios() {
         if (!updatePayload.password) delete updatePayload.password;
 
         await api.put(`/usuarios/${usuarioEditar.id}`, updatePayload);
+        setSuccessMsg(`El usuario ${formData.username} se actualizó correctamente.`);
       } else {
         if (!formData.password) {
           setErrorModal('La contraseña es obligatoria para nuevos usuarios.');
@@ -125,6 +128,7 @@ export default function Usuarios() {
         delete createPayload.confirmPassword;
 
         await api.post('/usuarios', createPayload);
+        setSuccessMsg(`El usuario ${formData.username} se creó correctamente.`);
       }
 
       handleCloseModal();
@@ -243,6 +247,8 @@ export default function Usuarios() {
           </Button>
         }
       />
+
+      <Alert variant="success">{successMsg}</Alert>
 
       <Card className="p-3">
         <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">

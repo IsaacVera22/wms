@@ -9,6 +9,7 @@ import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Field';
+import { Alert } from '../ui/Alert';
 import { EntidadModal } from './EntidadModal';
 import { EntidadBadge } from './EntidadBadge';
 
@@ -33,6 +34,7 @@ export function EntidadesList() {
   const [filtrosAplicados, setFiltrosAplicados] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [entidadEditar, setEntidadEditar] = useState(null);
+  const [successMsg, setSuccessMsg] = useState('');
 
   const {
     items: entidades, setItems: setEntidades, total, loading,
@@ -60,6 +62,7 @@ export function EntidadesList() {
   };
 
   const handleOpenModal = (entidad = null) => {
+    setSuccessMsg('');
     setEntidadEditar(entidad);
     setIsModalOpen(true);
   };
@@ -72,8 +75,10 @@ export function EntidadesList() {
   const handleSaveEntidad = async (formData, id) => {
     if (id) {
       await api.put(`/maestros/entidades/${id}`, formData);
+      setSuccessMsg(`La entidad "${formData.razon_social_nombre}" se modificó correctamente.`);
     } else {
       await api.post('/maestros/entidades', formData);
+      setSuccessMsg(`La entidad "${formData.razon_social_nombre}" se creó correctamente.`);
     }
     await recargar({ silent: true });
   };
@@ -188,6 +193,8 @@ const columns = [
                   </Button>
                 }
       />
+
+      <Alert variant="success">{successMsg}</Alert>
 
       <Card className="p-3">
         <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
