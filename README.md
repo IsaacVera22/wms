@@ -4,6 +4,18 @@ Aplicación web para gestionar operaciones básicas de un almacén. Permite cont
 
 Proyecto realizado como parte de mi portafolio personal.
 
+## 🚀 Demo en línea
+
+**Aplicación:** https://wms-isaacvera.vercel.app
+
+| Componente    | Servicio | Enlace |
+|---------------|----------|--------|
+| Frontend      | Vercel   | https://wms-isaacvera.vercel.app |
+| Backend (API) | Render   | https://wms-vc3x.onrender.com/docs |
+| Base de datos | Supabase | Privada |
+
+> El backend usa el plan gratuito de Render, por lo que la primera carga puede tardar alrededor de un minuto.
+
 ## ¿Qué se puede hacer?
 
 - Iniciar sesión con usuarios del sistema
@@ -42,7 +54,7 @@ Proyecto realizado como parte de mi portafolio personal.
 
 ```bash
 git clone <URL_DEL_REPOSITORIO>
-cd wms_lite
+cd wms
 ```
 
 ### 2. Configurar el backend
@@ -87,14 +99,14 @@ npm run dev
 
 La aplicación quedará disponible en `http://localhost:5173`.
 
-## Usuario de prueba
+## Usuario inicial (solo en local)
 
 Al iniciar por primera vez, el sistema crea un usuario administrador por defecto:
 
 - **Usuario:** `admin`
 - **Contraseña:** `admin`
 
-> Recomendado cambiar estas credenciales en un entorno real.
+> Cambia estas credenciales antes de publicar la aplicación.
 
 ## Estado del proyecto
 

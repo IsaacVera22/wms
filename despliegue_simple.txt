@@ -1,0 +1,72 @@
+OPCIÓN SIMPLE PARA DESPLEGAR WMS LITE (para compartir por link)
+
+Este proyecto tiene 3 partes: frontend (React), backend (FastAPI) y base de datos (PostgreSQL).
+Conviene desplegarlas por separado.
+
+1) BASE DE DATOS: Supabase (Postgres)
+- Crea un proyecto en Supabase.
+- Copia la URL de conexión de la base de datos.
+- Úsala como DATABASE_URL (formato: postgresql+psycopg://usuario:password@host:5432/nombre_db).
+
+2) BACKEND: Render
+- Conecta tu repositorio de GitHub y selecciona la carpeta "backend".
+- Comando de inicio: uvicorn main:app --host 0.0.0.0 --port $PORT
+- Variables de entorno:
+  DATABASE_URL = URL de Supabase
+  SECRET_KEY = una clave larga y aleatoria
+  ALGORITHM = HS256
+  ACCESS_TOKEN_EXPIRE_MINUTES = 480
+- La plataforma te dará una URL tipo: https://tu-api.onrender.com
+- PASOS PARA DESPLIEGUE EN RENDER:
+  1. Ve a render.com y crea una cuenta
+  2. Haz clic en "New" → "Connect a service" → "Web Service"
+  3. Selecciona tu repositorio de GitHub
+  4. Configura:
+     - Name: nombre para tu API
+     - Environment: Python
+     - Build Command: pip install -r requirements.txt
+     - Start Command: uvicorn main:app --host 0.0.0.0 --port $PORT
+  5. En "Environment Variables" agrega:
+     - DATABASE_URL: URL de Supabase
+     - SECRET_KEY: clave larga y aleatoria
+     - ALGORITHM: HS256
+     - ACCESS_TOKEN_EXPIRE_MINUTES: 480
+  6. Haz clic "Create Web Service"
+- Tu backend estará disponible en: https://tu-api.onrender.com
+
+3) FRONTEND: Vercel
+- Importa tu repositorio en Vercel y configura:
+  Root Directory: frontend
+  Build Command: npm run build
+  Output: dist
+- Variable de entorno:
+  VITE_API_BASE_URL = https://tu-api.onrender.com
+  (ya está soportado en frontend/src/api/axios.js)
+- Vercel te dará el link público para compartir.
+
+QUÉ TENER EN CUENTA
+- Frontend y backend quedan en dominios distintos: configura bien VITE_API_BASE_URL y revisa CORS.
+- El backend crea tablas y un usuario demo al iniciar (backend/main.py); verifica que la DB esté lista.
+- Usa HTTPS (Vercel/Render lo dan por defecto).
+- Guarda secretos solo en variables de entorno de la plataforma, nunca en GitHub.
+
+PELIGROS A EVITAR (IMPORTANTE)
+- No dejes admin/admin público: cualquiera con el link podría entrar y borrar/modificar datos. Cámbialo o crea un usuario demo limitado.
+- No subas el archivo .env al repo (revisa el .gitignore).
+- SECRET_KEY débil: usa una cadena aleatoria larga.
+- CORS abierto (allow_origins=["*"] en backend/main.py): cómodo para demo, pero mejor limitarlo al dominio de tu frontend.
+- Datos públicos sin control: si es demo, asume que pueden borrar todo; considera una base "de demo" separada, backups o reseteo periódico.
+- Sin límites de abuso: no hay rate limiting; para portafolio suele bastar, pero no lo expongas como sistema real.
+- Costos/"sleep": los planes gratis (Render) pueden "dormir" el servidor y tardar en responder la primera vez.
+
+FLUJO DE TRABAJO DESPUÉS DE CONFIGURADO:
+1. Haces cambios en tu código local
+2. git add . && git commit -m "descripción de cambios"
+3. git push origin main (o tu rama)
+4. Tanto Render como Vercel detectan el push y despliegan automáticamente
+5. No necesitas "conectar de nuevo" cada vez - la conexión es permanente
+
+NOTA SOBRE CORS:
+- En backend/main.py, el CORS está configurado con allow_origins=["*"] para facilitar el desarrollo
+- Para producción, recomienda limitarlo al dominio exacto de tu frontend en Vercel
+- Cuando tengas el dominio personalizado de Vercel, actualiza allow_origins en el backend
