@@ -11,49 +11,57 @@ import { Input, Select } from '../ui/Field';
 import { Alert } from '../ui/Alert';
 import { UbicacionModal } from './UbicacionModal';
 
+const SIN_FILTRO = 'todos';
+
 export function UbicacionesList() {
-    const [busqueda, setBusqueda] = useState('');
-    const [filtroRack, setFiltroRack] = useState('todos');
-    const [filtrosAplicados, setFiltrosAplicados] = useState(null);
-    const [racks, setRacks] = useState([]);
+    const [filtroRack, setFiltroRack] = useState(SIN_FILTRO);
+    const [filtroModulo, setFiltroModulo] = useState(SIN_FILTRO);
+    const [filtroNivel, setFiltroNivel] = useState(SIN_FILTRO);
+    const [opciones, setOpciones] = useState({ racks: [], modulos: [], niveles: [] });
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [ubicacionEditar, setUbicacionEditar] = useState(null);
     const [successMsg, setSuccessMsg] = useState('');
 
     const {
-        items: ubicaciones, total, loading, pagina, setPagina,
-        recargar, pageSize,
+        items: ubicaciones, total, loading, error, pagina, setPagina,
+        busqueda, setBusqueda, recargar, pageSize,
     } = usePaginatedList('/maestros/ubicaciones', {
-        params: filtrosAplicados || {},
-        enabled: Boolean(filtrosAplicados),
+        params: {
+            rack: filtroRack === SIN_FILTRO ? undefined : filtroRack,
+            modulo: filtroModulo === SIN_FILTRO ? undefined : filtroModulo,
+            nivel: filtroNivel === SIN_FILTRO ? undefined : filtroNivel,
+        },
     });
 
-    const handleConsultar = (e) => {
-        e?.preventDefault();
-        setFiltrosAplicados({
-            q: busqueda.trim() || undefined,
-            rack: filtroRack === 'todos' ? undefined : filtroRack,
-        });
-    };
+    const hayFiltros =
+        busqueda.trim() !== '' ||
+        filtroRack !== SIN_FILTRO ||
+        filtroModulo !== SIN_FILTRO ||
+        filtroNivel !== SIN_FILTRO;
 
     const handleLimpiar = () => {
         setBusqueda('');
-        setFiltroRack('todos');
-        setFiltrosAplicados(null);
+        setFiltroRack(SIN_FILTRO);
+        setFiltroModulo(SIN_FILTRO);
+        setFiltroNivel(SIN_FILTRO);
     };
 
-    const cargarRacks = useCallback(async () => {
+    const cargarFiltros = useCallback(async () => {
         try {
-            const res = await api.get('/maestros/ubicaciones/racks');
-            setRacks(res.data);
+            const res = await api.get('/maestros/ubicaciones/filtros');
+            setOpciones({
+                racks: res.data.racks || [],
+                modulos: res.data.modulos || [],
+                niveles: res.data.niveles || [],
+            });
         } catch (err) {
-            console.error('Error al cargar racks:', err);
+            console.error('Error al cargar filtros de ubicaciones:', err);
         }
     }, []);
 
     useEffect(() => {
-        Promise.resolve().then(() => cargarRacks());
-    }, [cargarRacks]);
+        Promise.resolve().then(() => cargarFiltros());
+    }, [cargarFiltros]);
 
     const handleOpenModal = (ub = null) => {
         setSuccessMsg('');
@@ -75,13 +83,13 @@ export function UbicacionesList() {
             await api.post('/maestros/ubicaciones', formData);
             setSuccessMsg(`La ubicación "${codigo}" se creó correctamente.`);
         }
-        await Promise.all([recargar({ silent: true }), cargarRacks()]);
+        await Promise.all([recargar({ silent: true }), cargarFiltros()]);
     };
 
     const columns = [
         {
             key: 'codigo',
-            header: 'Codigo de ubicacion',
+            header: 'Código de ubicación',
             render: (ub) => (
                 <span className="font-mono font-medium text-primary-text">
                     {ub.codigo_ubicacion || `${ub.rack}-${ub.modulo}-${ub.nivel}`}
@@ -89,7 +97,7 @@ export function UbicacionesList() {
             ),
         },
         { key: 'rack', header: 'Rack' },
-        { key: 'modulo', header: 'Modulo', align: 'center' },
+        { key: 'modulo', header: 'Módulo', align: 'center' },
         { key: 'nivel', header: 'Nivel', align: 'center' },
         {
             key: 'acciones',
@@ -113,11 +121,11 @@ export function UbicacionesList() {
             <PageHeader
                 icon={MapPin}
                 title="Layout de ubicaciones"
-                description="Administracion de posiciones fisicas del deposito y estanterias."
+                description="Administración de posiciones físicas del depósito y estanterías."
                 actions={
                     <Button variant="primary" onClick={() => handleOpenModal()}>
                         <Plus className="w-4 h-4" />
-                        Nueva ubicacion
+                        Nueva ubicación
                     </Button>
                 }
             />
@@ -125,10 +133,10 @@ export function UbicacionesList() {
             <Alert variant="success">{successMsg}</Alert>
 
             <Card className="p-3">
-                <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
                     <Input
                         icon={Search}
-                        placeholder="Buscar por codigo..."
+                        placeholder="Buscar por código de ubicación..."
                         value={busqueda}
                         onChange={(e) => setBusqueda(e.target.value)}
                         className="sm:w-72"
@@ -136,38 +144,64 @@ export function UbicacionesList() {
                     <Select
                         value={filtroRack}
                         onChange={(e) => setFiltroRack(e.target.value)}
-                        className="sm:w-52"
+                        className="sm:w-48"
                         aria-label="Rack"
                     >
-                        <option value="todos">Todos los racks</option>
-                        {racks.map((r) => (
+                        <option value={SIN_FILTRO}>Todos los racks</option>
+                        {opciones.racks.map((r) => (
                             <option key={r} value={r}>Rack {r}</option>
                         ))}
                     </Select>
-                    <div className="flex items-center gap-2">
+                    <Select
+                        value={filtroModulo}
+                        onChange={(e) => setFiltroModulo(e.target.value)}
+                        className="sm:w-56"
+                        aria-label="Módulo"
+                    >
+                        <option value={SIN_FILTRO}>Todos los módulos</option>
+                        {opciones.modulos.map((m) => (
+                            <option key={m} value={m}>Módulo {m}</option>
+                        ))}
+                    </Select>
+                    <Select
+                        value={filtroNivel}
+                        onChange={(e) => setFiltroNivel(e.target.value)}
+                        className="sm:w-52"
+                        aria-label="Nivel"
+                    >
+                        <option value={SIN_FILTRO}>Todos los niveles</option>
+                        {opciones.niveles.map((n) => (
+                            <option key={n} value={n}>Nivel {n}</option>
+                        ))}
+                    </Select>
+                    {hayFiltros && (
                         <Button onClick={handleLimpiar}>Limpiar</Button>
-                        <Button type="submit" variant="primary" disabled={loading}>
-                            <Search className="w-4 h-4" />
-                            Consultar
-                        </Button>
-                    </div>
-                    <span className="text-sm text-muted sm:ml-auto">
-                        Total posiciones: {total}
-                    </span>
-                </form>
+                    )}
+                </div>
             </Card>
 
             <DataTable
                 columns={columns}
                 rows={ubicaciones}
                 loading={loading}
-                loadingText="Cargando posiciones de deposito..."
+                loadingText="Cargando posiciones de depósito..."
+                error={error}
+                onRetry={recargar}
+                errorText="No se pudieron cargar las ubicaciones."
                 emptyText={
-                    filtrosAplicados
-                        ? "No se encontraron ubicaciones registradas."
-                        : "Presione Consultar para ver las ubicaciones."
+                    hayFiltros
+                        ? "No se encontraron ubicaciones con los filtros aplicados."
+                        : "No hay ubicaciones registradas."
                 }
-                pagination={<Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />}
+                pagination={
+                    <Pagination
+                        page={pagina}
+                        pageSize={pageSize}
+                        total={total}
+                        onPageChange={setPagina}
+                        totalLabel="Total posiciones"
+                    />
+                }
             />
 
             {isModalOpen && (

@@ -30,10 +30,8 @@ export default function Usuarios() {
   const [successMsg, setSuccessMsg] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [usuarioEditar, setUsuarioEditar] = useState(null);
-  const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('todos');
   const [filtroRol, setFiltroRol] = useState('todos');
-  const [filtrosAplicados, setFiltrosAplicados] = useState(null);
   const [formData, setFormData] = useState({
     nombre: '',
     apellido: '',
@@ -45,27 +43,21 @@ export default function Usuarios() {
   });
 
   const {
-    items: usuarios, setItems: setUsuarios, total, loading,
-    pagina, setPagina, recargar, pageSize,
+    items: usuarios, setItems: setUsuarios, total, loading, error,
+    pagina, setPagina, busqueda, setBusqueda, recargar, pageSize,
   } = usePaginatedList('/usuarios', {
-    params: filtrosAplicados || {},
-    enabled: Boolean(filtrosAplicados),
-  });
-
-  const handleConsultar = (e) => {
-    e?.preventDefault();
-    setFiltrosAplicados({
-      q: busqueda.trim() || undefined,
+    params: {
       rol: filtroRol === 'todos' ? undefined : filtroRol,
       activo: filtroEstado === 'todos' ? undefined : filtroEstado === 'activos',
-    });
-  };
+    },
+  });
+
+  const hayFiltros = busqueda.trim() !== '' || filtroRol !== 'todos' || filtroEstado !== 'todos';
 
   const handleLimpiar = () => {
     setBusqueda('');
     setFiltroRol('todos');
     setFiltroEstado('todos');
-    setFiltrosAplicados(null);
   };
 
   const handleOpenModal = (user = null) => {
@@ -251,7 +243,7 @@ export default function Usuarios() {
       <Alert variant="success">{successMsg}</Alert>
 
       <Card className="p-3">
-        <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <Input
             icon={Search}
             placeholder="Buscar por usuario o nombre..."
@@ -279,15 +271,9 @@ export default function Usuarios() {
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </Select>
-          <div className="flex items-center gap-2">
-            <Button onClick={handleLimpiar}>Limpiar</Button>
-            <Button type="submit" variant="primary" disabled={loading}>
-              <Search className="w-4 h-4" />
-              Consultar
-            </Button>
-          </div>
+          <Button onClick={handleLimpiar}>Limpiar</Button>
           <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
-        </form>
+        </div>
       </Card>
 
       <DataTable
@@ -295,10 +281,13 @@ export default function Usuarios() {
         rows={usuarios}
         loading={loading}
         loadingText="Cargando registros..."
+        error={error}
+        onRetry={recargar}
+        errorText="No se pudieron cargar los usuarios."
         emptyText={
-          filtrosAplicados
-            ? "No existen registros para mostrar."
-            : "Presione Consultar para ver los usuarios."
+          hayFiltros
+            ? "No se encontraron usuarios con los filtros aplicados."
+            : "No hay usuarios registrados."
         }
         pagination={
           <Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />

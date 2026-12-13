@@ -12,8 +12,6 @@ import { Pagination } from "../components/ui/Pagination";
 
 import api from "../api/axios";
 
-const FILTROS_INICIALES = { codigo: "", proveedor_id: "" };
-
 const columns = [
     { key: "codigo", header: "Código", render: (d) => <span className="font-medium">{d.codigo}</span> },
     { key: "descripcion", header: "Descripción" },
@@ -44,8 +42,7 @@ const columns = [
 export default function StockResumen() {
     const [mensaje, setMensaje] = useState("");
     const [proveedores, setProveedores] = useState([]);
-    const [filtros, setFiltros] = useState(FILTROS_INICIALES);
-    const [filtrosAplicados, setFiltrosAplicados] = useState(null);
+    const [proveedor, setProveedor] = useState("");
 
     useEffect(() => {
         api.get('/maestros/entidades', { params: { solo_activas: true } })
@@ -60,45 +57,46 @@ export default function StockResumen() {
         items: datos,
         total,
         loading,
+        error,
         pagina,
         setPagina,
+        busqueda,
+        setBusqueda,
+        busquedaDebounced,
+        recargar,
         pageSize,
     } = usePaginatedList("/stock/resumen", {
         params: {
-            busqueda: filtrosAplicados?.codigo || undefined,
-            proveedor_id: filtrosAplicados?.proveedor_id ? Number(filtrosAplicados.proveedor_id) : undefined,
+            proveedor_id: proveedor ? Number(proveedor) : undefined,
         },
-        enabled: Boolean(filtrosAplicados),
+        searchParam: "busqueda",
     });
 
-    const ejecutarBusqueda = async (e) => {
-        if (e) e.preventDefault();
-        const termino = filtros.codigo.trim();
-        const aplicados = { ...filtros, codigo: termino };
-        setFiltros(aplicados);
-        setFiltrosAplicados(aplicados);
-        setMensaje("");
-        if (!termino) return;
-        try {
-            const res = await api.get("/stock/resumen", {
-                params: { busqueda: termino, proveedor_id: aplicados.proveedor_id ? Number(aplicados.proveedor_id) : undefined, page: 1, page_size: 20 },
+    useEffect(() => {
+        if (loading || error || total > 0 || !busquedaDebounced) return undefined;
+
+        let cancelado = false;
+        api.get("/maestros/productos", { params: { busqueda: busquedaDebounced, page: 1, page_size: 20 } })
+            .then((res) => {
+                if (cancelado) return;
+                const productos = Array.isArray(res.data) ? res.data : (res.data.items || []);
+                const existe = productos.some((p) => (p.codigo || "").toLowerCase() === busquedaDebounced.toLowerCase());
+                setMensaje(existe ? "El código existe pero no tiene stock disponible." : "El código no existe.");
+            })
+            .catch(() => {
+                if (!cancelado) setMensaje("Error al buscar el código.");
             });
-            const items = res.data.items || [];
-            if (items.length > 0) return;
-            const prodRes = await api.get("/maestros/productos", { params: { busqueda: termino, page: 1, page_size: 20 } });
-            const productos = Array.isArray(prodRes.data) ? prodRes.data : (prodRes.data.items || []);
-            const existe = productos.some((p) => (p.codigo || "").toLowerCase() === termino.toLowerCase());
-            setMensaje(existe ? "El código existe pero no tiene stock disponible." : "El código no existe.");
-        } catch {
-            setMensaje("Error al buscar el código.");
-        }
-    };
+
+        return () => { cancelado = true; };
+    }, [loading, error, total, busquedaDebounced]);
 
     const limpiar = () => {
-        setFiltros(FILTROS_INICIALES);
-        setFiltrosAplicados(null);
+        setBusqueda("");
+        setProveedor("");
         setMensaje("");
     };
+
+    const sinResultados = busquedaDebounced || proveedor;
 
     return (
         <div className="space-y-4">
@@ -108,13 +106,18 @@ export default function StockResumen() {
                 description="Cantidad disponible por producto."
             />
 
-            <FilterPanel onSubmit={ejecutarBusqueda} onClear={limpiar} loading={loading} columns="md:grid-cols-2">
+            <FilterPanel
+                onSubmit={(e) => e.preventDefault()}
+                onClear={limpiar}
+                loading={loading}
+                columns="md:grid-cols-2"
+                showSubmit={false}
+            >
                 <Field label="Código / SKU">
                     <SearchBar
-                        value={filtros.codigo}
-                        onChange={(e) => setFiltros(prev => ({ ...prev, codigo: e.target.value }))}
-                        onEnter={ejecutarBusqueda}
-                        onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
+                        value={busqueda}
+                        onChange={(e) => { setMensaje(""); setBusqueda(e.target.value); }}
+                        onClear={() => { setMensaje(""); setBusqueda(""); }}
                         placeholder="Escribe el código"
                         tooltip="Buscar producto"
                         showLupa={false}
@@ -123,8 +126,8 @@ export default function StockResumen() {
                 <Field label="Proveedor">
                     <Combobox
                         name="proveedor_id"
-                        value={filtros.proveedor_id}
-                        onChange={(e) => setFiltros(prev => ({ ...prev, proveedor_id: e.target.value }))}
+                        value={proveedor}
+                        onChange={(e) => { setMensaje(""); setProveedor(e.target.value); }}
                         placeholder="Buscar proveedor por nombre"
                         options={[
                             { value: '', label: 'Todos los proveedores' },
@@ -141,10 +144,13 @@ export default function StockResumen() {
                 rows={datos}
                 rowKey="codigo"
                 loading={loading}
+                error={error}
+                onRetry={recargar}
+                errorText="No se pudo cargar el stock."
                 emptyText={
-                    filtrosAplicados
-                        ? (filtrosAplicados.codigo ? `Sin resultados para «${filtrosAplicados.codigo}»` : "Sin resultados")
-                        : "Presione Consultar para ver el stock."
+                    sinResultados
+                        ? (busquedaDebounced ? `Sin resultados para «${busquedaDebounced}»` : "Sin resultados")
+                        : "No hay stock registrado."
                 }
                 pagination={
                     <Pagination

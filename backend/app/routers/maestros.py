@@ -228,7 +228,7 @@ def listar_productos(
     if cond is not None:
         query = query.filter(cond)
 
-    orden = [Producto.creado_en.desc(), Producto.id.desc()]
+    orden = [Producto.codigo.asc(), Producto.id.asc()]
     if page is None:
         return query.order_by(*orden).all()
     return _paginar(query, orden, page, page_size)
@@ -496,10 +496,25 @@ def listar_racks(
     return [r for (r,) in db.query(Ubicacion.rack).distinct().order_by(Ubicacion.rack).all()]
 
 
+@router.get("/ubicaciones/filtros")
+def listar_filtros_ubicaciones(
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Valores disponibles para los filtros de ubicaciones."""
+    return {
+        "racks": [r for (r,) in db.query(Ubicacion.rack).distinct().order_by(Ubicacion.rack).all()],
+        "modulos": [m for (m,) in db.query(Ubicacion.modulo).distinct().order_by(Ubicacion.modulo).all()],
+        "niveles": [n for (n,) in db.query(Ubicacion.nivel).distinct().order_by(Ubicacion.nivel).all()],
+    }
+
+
 @router.get("/ubicaciones", response_model=Union[Page[UbicacionOut], List[UbicacionOut]])
 def listar_ubicaciones(
     q: Optional[str] = Query(None, max_length=100),
     rack: Optional[str] = Query(None, max_length=10),
+    modulo: Optional[int] = Query(None, ge=1),
+    nivel: Optional[int] = Query(None, ge=1),
     page: Optional[int] = Query(None, ge=1),
     page_size: int = Query(20, ge=1, le=20),
     db: Session = Depends(get_db),
@@ -508,6 +523,10 @@ def listar_ubicaciones(
     query = db.query(Ubicacion)
     if rack:
         query = query.filter(Ubicacion.rack == rack)
+    if modulo is not None:
+        query = query.filter(Ubicacion.modulo == modulo)
+    if nivel is not None:
+        query = query.filter(Ubicacion.nivel == nivel)
     cond = _buscar(q, Ubicacion.codigo_ubicacion, Ubicacion.rack)
     if cond is not None:
         query = query.filter(cond)
@@ -611,7 +630,7 @@ def listar_vehiculos(
     if cond is not None:
         query = query.filter(cond)
 
-    orden = [Vehiculo.id.desc()]
+    orden = [Vehiculo.matricula.asc(), Vehiculo.id.asc()]
     if page is None:
         return query.order_by(*orden).all()
     return _paginar(query, orden, page, page_size)

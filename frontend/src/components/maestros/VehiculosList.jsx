@@ -31,30 +31,22 @@ export function VehiculosList() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [vehiculoEditar, setVehiculoEditar] = useState(null);
     const [successMsg, setSuccessMsg] = useState('');
-    const [busqueda, setBusqueda] = useState('');
     const [filtroTipo, setFiltroTipo] = useState('todos');
-    const [filtrosAplicados, setFiltrosAplicados] = useState(null);
 
     const {
-        items: vehiculos, total, loading, pagina, setPagina,
-        recargar, pageSize,
+        items: vehiculos, total, loading, error, pagina, setPagina,
+        busqueda, setBusqueda, recargar, pageSize,
     } = usePaginatedList('/maestros/vehiculos', {
-        params: filtrosAplicados || {},
-        enabled: Boolean(filtrosAplicados),
+        params: {
+            tipo: filtroTipo === 'todos' ? undefined : filtroTipo,
+        },
     });
 
-    const handleConsultar = (e) => {
-        e?.preventDefault();
-        setFiltrosAplicados({
-            busqueda: busqueda.trim() || undefined,
-            tipo: filtroTipo === 'todos' ? undefined : filtroTipo,
-        });
-    };
+    const hayFiltros = busqueda.trim() !== '' || filtroTipo !== 'todos';
 
     const handleLimpiar = () => {
         setBusqueda('');
         setFiltroTipo('todos');
-        setFiltrosAplicados(null);
     };
 
     const handleOpenModal = (vehiculo = null) => {
@@ -91,7 +83,7 @@ export function VehiculosList() {
             header: 'Tipo',
             render: (v) => {
                 const conf = TIPO_CONFIG[v.tipo?.toLowerCase()] || { label: v.tipo, variant: 'neutral' };
-                return <Badge variant={conf.variant} icon={null}>{conf.label}</Badge>; 
+                return <Badge variant={conf.variant} icon={null}>{conf.label}</Badge>;
             },
         },
         {
@@ -128,7 +120,7 @@ export function VehiculosList() {
             <Alert variant="success">{successMsg}</Alert>
 
             <Card className="p-3">
-                <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                     <Input
                         icon={Search}
                         placeholder="Buscar por matrícula o marca/modelo..."
@@ -146,15 +138,10 @@ export function VehiculosList() {
                             <option key={o.value} value={o.value}>{o.label}</option>
                         ))}
                     </Select>
-                    <div className="flex items-center gap-2">
+                    {hayFiltros && (
                         <Button onClick={handleLimpiar}>Limpiar</Button>
-                        <Button type="submit" variant="primary" disabled={loading}>
-                            <Search className="w-4 h-4" />
-                            Consultar
-                        </Button>
-                    </div>
-                    <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
-                </form>
+                    )}
+                </div>
             </Card>
 
             <DataTable
@@ -162,12 +149,23 @@ export function VehiculosList() {
                 rows={vehiculos}
                 loading={loading}
                 loadingText="Cargando flota vehicular..."
+                error={error}
+                onRetry={recargar}
+                errorText="No se pudo cargar la flota vehicular."
                 emptyText={
-                    filtrosAplicados
-                        ? "No se encontraron registros."
-                        : "Presione Consultar para ver la flota vehicular."
+                    hayFiltros
+                        ? "No se encontraron vehículos con los filtros aplicados."
+                        : "No hay vehículos registrados."
                 }
-                pagination={<Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />}
+                pagination={
+                    <Pagination
+                        page={pagina}
+                        pageSize={pageSize}
+                        total={total}
+                        onPageChange={setPagina}
+                        totalLabel="Total registros"
+                    />
+                }
             />
 
             {isModalOpen && (

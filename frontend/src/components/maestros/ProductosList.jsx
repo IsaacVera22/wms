@@ -16,20 +16,23 @@ import { Pagination } from '../ui/Pagination';
 export function ProductosList() {
     const navigate = useNavigate();
     const [proveedores, setProveedores] = useState([]);
-    const [busqueda, setBusqueda] = useState('');
     const [proveedorFiltro, setProveedorFiltro] = useState('');
-    const [filtrosAplicados, setFiltrosAplicados] = useState(null);
     const [modalAbierto, setModalAbierto] = useState(false);
     const [productoEditar, setProductoEditar] = useState(null);
     const [successMsg, setSuccessMsg] = useState('');
 
     const {
-        items: productos, total, loading, pagina, setPagina,
-        recargar, pageSize,
+        items: productos, total, loading, error, pagina, setPagina,
+        busqueda, setBusqueda, buscarAhora, recargar, pageSize,
     } = usePaginatedList('/maestros/productos', {
-        params: filtrosAplicados || {},
-        enabled: Boolean(filtrosAplicados),
+        params: {
+            proveedor_id: proveedorFiltro || undefined,
+        },
+        searchParam: 'busqueda',
+        minSearchLength: 2,
     });
+
+    const hayFiltros = busqueda.trim() !== '' || proveedorFiltro !== '';
 
     const cargarProveedores = async () => {
         try {
@@ -46,18 +49,9 @@ export function ProductosList() {
         Promise.resolve().then(() => cargarProveedores());
     }, []);
 
-    const handleConsultar = (e) => {
-        e?.preventDefault();
-        setFiltrosAplicados({
-            busqueda: busqueda.trim() || undefined,
-            proveedor_id: proveedorFiltro || undefined,
-        });
-    };
-
     const handleLimpiar = () => {
         setBusqueda('');
         setProveedorFiltro('');
-        setFiltrosAplicados(null);
     };
 
     const handleNuevo = () => {
@@ -81,13 +75,20 @@ export function ProductosList() {
         await recargar({ silent: true });
     };
 
+    const handleBuscarEnter = (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            buscarAhora();
+        }
+    };
+
     const columns = [
-        { key: 'codigo', header: 'Codigo', render: (p) => <span className="font-medium">{p.codigo}</span> },
-        { key: 'descripcion', header: 'Descripcion' },
+        { key: 'codigo', header: 'Código', render: (p) => <span className="font-medium">{p.codigo}</span> },
+        { key: 'descripcion', header: 'Descripción' },
         { key: 'proveedor', header: 'Proveedor', render: (p) => p.proveedor?.razon_social_nombre || '-' },
-        { key: 'dimensiones', header: 'Dimensiones', align: 'center', render: (p) => `${p.alto_cm} x ${p.largo_cm} x ${p.ancho_cm}` },
-        { key: 'volumen', header: 'Volumen', align: 'center', render: (p) => `${Number(p.volumen_m3).toFixed(6)} m3` },
-        { key: 'peso', header: 'Peso', align: 'center', render: (p) => `${p.peso_kg} kg` },
+        { key: 'dimensiones', header: 'Dimensiones', align: 'center', render: (p) => `${p.alto_cm} x ${p.largo_cm} x ${p.ancho_cm} cm` },
+        { key: 'volumen', header: 'Volumen', align: 'right', render: (p) => `${Number(p.volumen_m3).toFixed(6)} m³` },
+        { key: 'peso', header: 'Peso', align: 'right', render: (p) => `${p.peso_kg} kg` },
         { key: 'acciones', header: 'Acciones', align: 'right',
             render: (p) => (
                 <button
@@ -106,31 +107,32 @@ export function ProductosList() {
         <div className="space-y-4">
             <PageHeader
                 icon={Package}
-                title="Catalogo de productos"
-                description="Administración de dimensiones y pesos del catálogo del almacén."
+                title="Catálogo de productos"
+                description="Administración de dimensiones y pesos del catálogo del depósito."
                 actions={
-                        <div className="flex items-center gap-2">
-                            <Button onClick={() => navigate('/maestros/productos/carga-masiva')}>
-                                <ListPlus className="w-4 h-4" />
-                                Carga masiva
-                            </Button>
-                            <Button variant="primary" onClick={handleNuevo}>
-                                <Plus className="w-4 h-4" />
-                                Nuevo producto
-                            </Button>
-                        </div>
-                        }
+                    <div className="flex items-center gap-2">
+                        <Button onClick={() => navigate('/maestros/productos/carga-masiva')}>
+                            <ListPlus className="w-4 h-4" />
+                            Carga masiva
+                        </Button>
+                        <Button variant="primary" onClick={handleNuevo}>
+                            <Plus className="w-4 h-4" />
+                            Nuevo producto
+                        </Button>
+                    </div>
+                }
             />
 
             <Alert variant="success">{successMsg}</Alert>
 
             <Card className="p-3">
-                <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                     <Input
                         icon={Search}
-                        placeholder="Buscar por codigo o descripcion..."
+                        placeholder="Buscar por código o descripción..."
                         value={busqueda}
                         onChange={(e) => setBusqueda(e.target.value)}
+                        onKeyDown={handleBuscarEnter}
                         className="sm:w-80"
                     />
                     <Combobox
@@ -144,30 +146,34 @@ export function ProductosList() {
                         ]}
                         className="sm:w-72"
                     />
-                    <div className="flex items-center gap-2">
+                    {hayFiltros && (
                         <Button onClick={handleLimpiar}>Limpiar</Button>
-                        <Button type="submit" variant="primary" disabled={loading}>
-                            <Search className="w-4 h-4" />
-                            Consultar
-                        </Button>
-                    </div>
-                    <span className="text-sm text-muted sm:ml-auto">
-                        Total registros: {total}
-                    </span>
-                </form>
+                    )}
+                </div>
             </Card>
 
             <DataTable
                 columns={columns}
                 rows={productos}
                 loading={loading}
-                loadingText="Cargando catalogo..."
+                loadingText="Cargando catálogo..."
+                error={error}
+                onRetry={recargar}
+                errorText="No se pudo cargar el catálogo."
                 emptyText={
-                    filtrosAplicados
-                        ? "No se encontraron productos registrados."
-                        : "Presione Consultar para ver el catalogo."
+                    hayFiltros
+                        ? "No se encontraron productos con los filtros aplicados."
+                        : "No hay productos registrados."
                 }
-                pagination={<Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />}
+                pagination={
+                    <Pagination
+                        page={pagina}
+                        pageSize={pageSize}
+                        total={total}
+                        onPageChange={setPagina}
+                        totalLabel="Total registros"
+                    />
+                }
             />
 
             <ProductoModal

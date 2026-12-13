@@ -9,16 +9,17 @@ import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Field';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { Alert } from '../ui/Alert';
 import { EntidadModal } from './EntidadModal';
 import { EntidadBadge } from './EntidadBadge';
 
 const opcionesRol = [
-  { value: 'todos', label: 'Todos los roles' },
-  { value: 'proveedor', label: 'Proveedor' },
-  { value: 'transporte', label: 'Transportista' },
-  { value: 'chofer', label: 'Chofer' },
-  { value: 'consignatario', label: 'Consignatario' },
+  { value: 'todos', label: 'Todos' },
+  { value: 'proveedor', label: 'Proveedores' },
+  { value: 'transporte', label: 'Transportistas' },
+  { value: 'chofer', label: 'Choferes' },
+  { value: 'consignatario', label: 'Consignatarios' },
 ];
 
 const opcionesEstado = [
@@ -28,37 +29,29 @@ const opcionesEstado = [
 ];
 
 export function EntidadesList() {
-  const [busqueda, setBusqueda] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState('todos');
+  const [filtroEstado, setFiltroEstado] = useState('activos');
   const [filtroRol, setFiltroRol] = useState('todos');
-  const [filtrosAplicados, setFiltrosAplicados] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [entidadEditar, setEntidadEditar] = useState(null);
   const [successMsg, setSuccessMsg] = useState('');
 
   const {
-    items: entidades, setItems: setEntidades, total, loading,
-    pagina, setPagina, recargar, pageSize,
+    items: entidades, setItems: setEntidades, total, loading, error,
+    pagina, setPagina, busqueda, setBusqueda, recargar, pageSize,
   } = usePaginatedList('/maestros/entidades', {
-    params: filtrosAplicados || {},
-    enabled: Boolean(filtrosAplicados),
+    params: {
+      solo_activas: false,
+      rol: filtroRol === 'todos' ? undefined : filtroRol,
+      activo: filtroEstado === 'activos' ? true : filtroEstado === 'inactivos' ? false : undefined,
+    },
   });
 
-  const handleConsultar = (e) => {
-    e?.preventDefault();
-    setFiltrosAplicados({
-      solo_activas: false,
-      q: busqueda.trim() || undefined,
-      rol: filtroRol === 'todos' ? undefined : filtroRol,
-      activo: filtroEstado === 'todos' ? undefined : filtroEstado === 'activos',
-    });
-  };
+  const hayFiltros = busqueda.trim() !== '' || filtroRol !== 'todos' || filtroEstado !== 'activos';
 
   const handleLimpiar = () => {
     setBusqueda('');
     setFiltroRol('todos');
-    setFiltroEstado('todos');
-    setFiltrosAplicados(null);
+    setFiltroEstado('activos');
   };
 
   const handleOpenModal = (entidad = null) => {
@@ -101,7 +94,7 @@ export function EntidadesList() {
     }
   };
 
-const columns = [
+  const columns = [
     {
       key: 'ruc_ci',
       header: 'RUC / C.I.',
@@ -131,16 +124,6 @@ const columns = [
       key: 'telefono',
       header: 'Teléfono',
       render: (ent) => <span className="text-sm">{ent.telefono || '-'}</span>
-    },
-    {
-      key: 'email',
-      header: 'Email',
-      render: (ent) => <span className="text-sm text-muted">{ent.email || '-'}</span>
-    },
-    {
-      key: 'direccion',
-      header: 'Dirección',
-      render: (ent) => <span className="text-sm max-w-[200px] truncate block" title={ent.direccion}>{ent.direccion || '-'}</span>
     },
     {
       key: 'estado',
@@ -187,17 +170,20 @@ const columns = [
         title="Directorio de entidades"
         description="Registro y administración de proveedores, transportistas, choferes y consignatarios."
         actions={
-                  <Button variant="primary" onClick={() => handleOpenModal()}>
-                    <Plus className="w-4 h-4" />
-                    Nueva entidad
-                  </Button>
-                }
+          <Button variant="primary" onClick={() => handleOpenModal()}>
+            <Plus className="w-4 h-4" />
+            Nueva entidad
+          </Button>
+        }
       />
 
       <Alert variant="success">{successMsg}</Alert>
 
-      <Card className="p-3">
-        <form onSubmit={handleConsultar} className="flex flex-col sm:flex-row sm:items-center gap-3">
+      <Card className="p-3 space-y-3">
+        <div className="overflow-x-auto pb-1">
+          <SegmentedControl options={opcionesRol} value={filtroRol} onChange={setFiltroRol} />
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <Input
             icon={Search}
             placeholder="Buscar por RUC/CI o nombre..."
@@ -205,16 +191,6 @@ const columns = [
             onChange={(e) => setBusqueda(e.target.value)}
             className="sm:w-80"
           />
-          <Select
-            value={filtroRol}
-            onChange={(e) => setFiltroRol(e.target.value)}
-            className="sm:w-52"
-            aria-label="Rol"
-          >
-            {opcionesRol.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </Select>
           <Select
             value={filtroEstado}
             onChange={(e) => setFiltroEstado(e.target.value)}
@@ -225,15 +201,10 @@ const columns = [
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </Select>
-          <div className="flex items-center gap-2">
+          {hayFiltros && (
             <Button onClick={handleLimpiar}>Limpiar</Button>
-            <Button type="submit" variant="primary" disabled={loading}>
-              <Search className="w-4 h-4" />
-              Consultar
-            </Button>
-          </div>
-          <span className="text-sm text-muted sm:ml-auto">Total registros: {total}</span>
-        </form>
+          )}
+        </div>
       </Card>
 
       <DataTable
@@ -241,12 +212,23 @@ const columns = [
         rows={entidades}
         loading={loading}
         loadingText="Cargando entidades..."
+        error={error}
+        onRetry={recargar}
+        errorText="No se pudieron cargar las entidades."
         emptyText={
-          filtrosAplicados
-            ? "No se encontraron registros."
-            : "Presione Consultar para ver las entidades."
+          hayFiltros
+            ? "No se encontraron entidades con los filtros aplicados."
+            : "No hay entidades activas registradas."
         }
-        pagination={<Pagination page={pagina} pageSize={pageSize} total={total} onPageChange={setPagina} />}
+        pagination={
+          <Pagination
+            page={pagina}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={setPagina}
+            totalLabel="Total registros"
+          />
+        }
       />
 
       {isModalOpen && (

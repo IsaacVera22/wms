@@ -87,7 +87,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
             onSave(payload, Boolean(productoEditar));
             onClose();
         } catch (err) {
-            setError(err.response?.data?.detail || 'Ocurrio un error al guardar el producto.');
+            setError(err.response?.data?.detail || 'Ocurrió un error al guardar el producto.');
         } finally {
             setLoading(false);
         }
@@ -124,7 +124,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
                         </Select>
                     </Field>
 
-                    <Field label="Codigo" required>
+                    <Field label="Código" required>
                         <Input
                             name="codigo"
                             value={formData.codigo}
@@ -135,7 +135,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
                     </Field>
                 </div>
 
-                <Field label="Descripcion" required>
+                <Field label="Descripción" required>
                     <Input
                         name="descripcion"
                         value={formData.descripcion}
@@ -163,7 +163,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
                     ))}
                 </div>
 
-                <Field label="Volumen unitario (estimado)">
+                <Field label="Volumen unitario (m³)">
                     <Input value={`${volumenCalculado} m3`} disabled />
                 </Field>
             </form>

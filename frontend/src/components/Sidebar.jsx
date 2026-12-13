@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronsDown, ChevronsUp } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const menu = [
@@ -35,22 +36,20 @@ const menu = [
       { name: 'Kardex', path: '/reportes/kardex' },
     ],
   },
-  { name: 'UI Kit', path: '/ui-kit' },
 ];
 
 const claseItem = (isActive, extra = '') =>
   `sidebar-item ${isActive ? 'sidebar-item-active' : ''} ${extra}`.trim();
 
-function Grupo({ item }) {
+function Grupo({ item, abierto, onToggle }) {
   const { pathname } = useLocation();
-  const [abierto, setAbierto] = useState(pathname.startsWith(item.base));
   const grupoActivo = pathname.startsWith(item.base);
 
   return (
     <div className="space-y-0.5">
       <button
         type="button"
-        onClick={() => setAbierto((v) => !v)}
+        onClick={onToggle}
         className={`sidebar-item w-full ${grupoActivo ? 'sidebar-item-open' : ''}`}
         aria-expanded={abierto}
       >
@@ -78,7 +77,23 @@ function Grupo({ item }) {
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const { user, logout } = useAuth() || {};
+  const { pathname } = useLocation();
   const menuVisible = menu.filter((item) => !item.soloAdmin || user?.rol === 'admin');
+  const grupos = menuVisible.filter((item) => item.children);
+  const [abiertos, setAbiertos] = useState(() =>
+    Object.fromEntries(
+      grupos.map((item) => [item.base, pathname.startsWith(item.base)])
+    )
+  );
+  const todosAbiertos = grupos.every((item) => abiertos[item.base]);
+  const toggleTodos = () => {
+    setAbiertos(
+      Object.fromEntries(grupos.map((item) => [item.base, !todosAbiertos]))
+    );
+  };
+  const toggleGrupo = (base) => {
+    setAbiertos((prev) => ({ ...prev, [base]: !prev[base] }));
+  };
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -126,10 +141,16 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
-        <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-text/60">Navegación</p>
         {menuVisible.map((item) => {
           if (item.children) {
-            return <Grupo key={item.base} item={item} collapsed={false} />;
+            return (
+              <Grupo
+                key={item.base}
+                item={item}
+                abierto={abiertos[item.base]}
+                onToggle={() => toggleGrupo(item.base)}
+              />
+            );
           }
           return (
             <NavLink
@@ -142,6 +163,14 @@ export default function Sidebar() {
             </NavLink>
           );
         })}
+        <button
+          type="button"
+          onClick={toggleTodos}
+          className="w-full flex items-center gap-1.5 px-2 py-1 mt-1 text-[11px] text-sidebar-text/60 hover:text-sidebar-active-text hover:bg-sidebar-hover rounded-control transition-colors"
+        >
+          {todosAbiertos ? <ChevronsUp size={14} /> : <ChevronsDown size={14} />}
+          <span>{todosAbiertos ? 'Colapsar todo' : 'Desplegar todo'}</span>
+        </button>
       </nav>
 
       <div className="p-2 border-t border-sidebar-border">

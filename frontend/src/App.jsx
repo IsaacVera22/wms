@@ -14,7 +14,6 @@ import StockResumen from './pages/StockResumen';
 import StockDetalle from './pages/StockDetalle';
 import ReporteEgresos from './pages/ReporteEgresos';
 import Kardex from './pages/Kardex';
-import UiKit from './pages/UiKit';
 
 const ProtectedRoute = ({ children, soloAdmin = false }) => {
   const { user, loading } = useAuth();
@@ -74,7 +73,6 @@ export default function App() {
             <Route path='/reportes/kardex' element={<Kardex/>} />
             <Route path='/stock/resumen' element={<StockResumen />} />
             <Route path='/stock/detalle' element={<StockDetalle />} />
-            <Route path='/ui-kit' element={<UiKit />} />
           </Route>
           
           <Route path='*' element={<Navigate to="/" replace />} />

@@ -1,10 +1,12 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-export function Pagination({ page, pageSize, total, onPageChange }) {
-    const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
-  if (total <= pageSize) return null;
+// totalLabel: si se indica, la paginación se dibuja siempre y muestra ese total
+// (aunque solo haya una página). Sin totalLabel se conserva el comportamiento previo.
+export function Pagination({ page, pageSize, total, onPageChange, totalLabel = null }) {
+  const totalPaginas = Math.max(1, Math.ceil(total / pageSize));
+  if (total <= pageSize && !totalLabel) return null;
 
-  const desde = (page - 1) * pageSize + 1;
+  const desde = total > 0 ? (page - 1) * pageSize + 1 : 0;
   const hasta = Math.min(page * pageSize, total);
 
   const btn =
@@ -14,21 +16,23 @@ export function Pagination({ page, pageSize, total, onPageChange }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 border-t border-border bg-table-head-bg">
       <span className="text-sm text-muted">
-        Mostrando {desde}–{hasta} de {total}
+        {totalLabel ? `${totalLabel}: ${total}` : `Mostrando ${desde}–${hasta} de ${total}`}
       </span>
-      <div className="flex items-center gap-2">
-        <button type="button" className={btn} disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
-          <ChevronLeft className="w-4 h-4" />
-          Anterior
-        </button>
-        <span className="text-sm text-muted px-1">
-          Página {page} de {totalPaginas}
-        </span>
-        <button type="button" className={btn} disabled={page >= totalPaginas} onClick={() => onPageChange(page + 1)}>
-          Siguiente
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
+      {total > pageSize && (
+        <div className="flex items-center gap-2">
+          <button type="button" className={btn} disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+            <ChevronLeft className="w-4 h-4" />
+            Anterior
+          </button>
+          <span className="text-sm text-muted px-1">
+            Página {page} de {totalPaginas}
+          </span>
+          <button type="button" className={btn} disabled={page >= totalPaginas} onClick={() => onPageChange(page + 1)}>
+            Siguiente
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,15 +3,17 @@ import api from '../api/axios';
 
 export function usePaginatedList(
   url,
-  { params = {}, pageSize = 20, searchParam = 'q', debounceMs = 300, enabled = true } = {}
+  { params = {}, pageSize = 20, searchParam = 'q', debounceMs = 300, minSearchLength = 0, enabled = true } = {}
 ) {
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [totales, setTotales] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [busqueda, setBusqueda] = useState('');
   const [busquedaDebounced, setBusquedaDebounced] = useState('');
   const reqId = useRef(0);
+  const debounceRef = useRef(null);
 
   const paramsKey = JSON.stringify(params);
   const filtroKey = `${paramsKey}|${busquedaDebounced}`;
@@ -23,9 +25,19 @@ export function usePaginatedList(
   const setPagina = useCallback((page) => setPag({ key: filtroKey, page }), [filtroKey]);
 
   useEffect(() => {
-    const t = setTimeout(() => setBusquedaDebounced(busqueda.trim()), debounceMs);
-    return () => clearTimeout(t);
-  }, [busqueda, debounceMs]);
+    const texto = busqueda.trim();
+    debounceRef.current = setTimeout(() => {
+      // Por debajo del mínimo no se busca; Enter puede forzar la búsqueda igualmente.
+      setBusquedaDebounced(texto.length >= minSearchLength ? texto : '');
+    }, debounceMs);
+    return () => clearTimeout(debounceRef.current);
+  }, [busqueda, debounceMs, minSearchLength]);
+
+  // Ejecuta la búsqueda al instante (p. ej. al presionar Enter con un lector de códigos).
+  const buscarAhora = useCallback(() => {
+    clearTimeout(debounceRef.current);
+    setBusquedaDebounced(busqueda.trim());
+  }, [busqueda]);
 
   const recargar = useCallback(async ({ silent = false } = {}) => {
     const mio = ++reqId.current; // descarta respuestas viejas
@@ -35,6 +47,7 @@ export function usePaginatedList(
       setItems([]);
       setTotal(0);
       setTotales(null);
+      setError(null);
       setLoading(false);
       return;
     }
@@ -61,8 +74,11 @@ export function usePaginatedList(
       setItems(res.data.items);
       setTotal(res.data.total);
       setTotales(res.data.totales ?? null);
+      setError(null);
     } catch (err) {
+      if (mio !== reqId.current) return;
       console.error(`Error al cargar ${url}:`, err);
+      setError(err);
     } finally {
       if (mio === reqId.current) setLoading(false);
     }
@@ -72,5 +88,5 @@ export function usePaginatedList(
     Promise.resolve().then(() => recargar());
   }, [recargar]);
 
-  return { items, setItems, total, totales, loading, pagina, setPagina, busqueda, setBusqueda, setBusquedaDebounced, recargar, pageSize };
+  return { items, setItems, total, totales, loading, error, pagina, setPagina, busqueda, setBusqueda, setBusquedaDebounced, buscarAhora, recargar, pageSize };
 }

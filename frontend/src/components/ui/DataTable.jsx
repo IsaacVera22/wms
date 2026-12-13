@@ -1,4 +1,5 @@
 import { Card } from './Card';
+import { Button } from './Button';
 
 const align = { left: 'text-left', center: 'text-center', right: 'text-right' };
 
@@ -8,6 +9,9 @@ export function DataTable({
   rowKey = 'id',
   loading = false,
   loadingText = 'Cargando...',
+  error = null,
+  onRetry,
+  errorText = 'No se pudieron cargar los datos.',
   emptyText = 'No hay registros.',
   footer = null, // filas <tr> extra al pie, por ejemplo los totales
   flat = false,  // true = sin tarjeta propia, para usarla dentro de una Section
@@ -33,6 +37,15 @@ export function DataTable({
           {loading ? (
             <tr>
               <td colSpan={columns.length} className="py-10 text-center text-muted">{loadingText}</td>
+            </tr>
+          ) : error ? (
+            <tr>
+              <td colSpan={columns.length} className="py-10 text-center">
+                <p className="text-sm text-danger mb-3">{errorText}</p>
+                {onRetry && (
+                  <Button size="sm" onClick={onRetry}>Reintentar</Button>
+                )}
+              </td>
             </tr>
           ) : rows.length === 0 ? (
             <tr>
