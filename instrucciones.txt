@@ -1,0 +1,23 @@
+Hacé únicamente estos ajustes de estilo en el logo del login y del sidebar:
+
+1. Título "WMS" del login: usá el mismo tamaño de fuente que el "WMS" del
+   sidebar. El del sidebar no cambia de tamaño.
+
+2. Ícono del sidebar: ponelo dentro de un cuadrado con fondo celeste, con el
+   mismo color de fondo, color de ícono y estilo de bordes redondeados que el
+   del login.
+
+3. Consistencia: el cuadrado y el ícono deben medir lo mismo en el login y en
+   el sidebar (40x40 px el cuadrado y 24x24 px el ícono), con la misma
+   proporción de bordes redondeados. Si es posible, reutilizá un mismo
+   componente o las mismas clases.
+
+Restricciones:
+- Conservá la disposición actual: en el login, ícono arriba y "WMS" abajo;
+  en el sidebar, ícono a la izquierda de "WMS".
+- El subtítulo, el botón de colapsar y el resto de la interfaz quedan igual.
+- No cambies lógica, rutas, dependencias ni el backend, y no refactorices
+  código ajeno a este logo.
+- Si el logo no entra bien en el sidebar, avisame antes de modificar otra cosa.
+
+Al terminar, indicá qué archivos modificaste.

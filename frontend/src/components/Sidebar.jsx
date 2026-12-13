@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronsDown, ChevronsUp } from 'lucide-react';
+import { Package, ChevronsDown, ChevronsUp } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const menu = [
@@ -125,7 +125,12 @@ export default function Sidebar() {
     <aside className="bg-sidebar-bg text-sidebar-text flex flex-col shrink-0 border-r border-sidebar-border transition-all duration-300 w-56">
       <div className="flex flex-col gap-1 px-3 py-3 border-b border-sidebar-border bg-sidebar-header">
         <div className="flex items-center justify-between gap-2">
-          <div className="logo-text sidebar-brand text-logo-text leading-none">WMS</div>
+          <div className="flex items-center gap-1">
+            <div className="w-10 h-10 rounded-box border-border flex items-center justify-center">
+              <Package className="w-6 h-6 text-white" />
+            </div>
+            <span className="logo-text sidebar-brand text-logo-text leading-none">WMS</span>
+          </div>
 
           <button
             type="button"
