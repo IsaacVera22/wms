@@ -1,6 +1,20 @@
-# WMS Lite
+<div align="center">
 
-Aplicación web para gestionar operaciones básicas de un almacén. Permite controlar productos, ubicaciones, ingresos, salidas y stock desde un solo lugar.
+# 📦 WMS
+
+**Sistema de gestión de almacén: productos, ubicaciones, ingresos, salidas y stock en un solo lugar.**
+
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+
+[![Ver demo](https://img.shields.io/badge/🚀_VER_DEMO-FF4B00?style=for-the-badge)](https://wms-isaacvera.vercel.app)
+
+</div>
+
+---
 
 Proyecto realizado como parte de mi portafolio personal.
 
@@ -16,25 +30,25 @@ Proyecto realizado como parte de mi portafolio personal.
 
 > El backend usa el plan gratuito de Render, por lo que la primera carga puede tardar alrededor de un minuto.
 
-## ¿Qué se puede hacer?
+## ✨ ¿Qué se puede hacer?
 
-- Iniciar sesión con usuarios del sistema
-- Administrar productos, clientes/proveedores, ubicaciones y vehículos
-- Registrar ingresos de mercadería
-- Asignar productos a ubicaciones dentro del almacén
-- Registrar egresos y despachos
-- Consultar stock resumido y detallado
-- Ver reportes de ingresos, egresos y kardex
-- Gestionar usuarios (perfil administrador)
+- 🔐 Iniciar sesión con usuarios del sistema
+- 🏷️ Administrar productos, clientes/proveedores, ubicaciones y vehículos
+- 📥 Registrar ingresos de mercadería
+- 🗺️ Asignar productos a ubicaciones dentro del almacén
+- 🚚 Registrar egresos y despachos
+- 📊 Consultar stock resumido y detallado
+- 🧾 Ver reportes de ingresos, egresos y kardex
+- 👥 Gestionar usuarios (perfil administrador)
 
-## Tecnologías usadas
+## 🛠️ Tecnologías usadas
 
 - **Frontend:** React + Vite
 - **Backend:** FastAPI (Python)
 - **Base de datos:** PostgreSQL (compatible con Supabase)
 - **Estilos:** Tailwind CSS
 
-## Estructura del proyecto
+## 📁 Estructura del proyecto
 
 ```text
 .
@@ -42,7 +56,7 @@ Proyecto realizado como parte de mi portafolio personal.
 └── frontend/   # Interfaz web
 ```
 
-## Cómo ejecutarlo en local
+## 💻 Cómo ejecutarlo en local
 
 ### Requisitos
 
@@ -99,6 +113,6 @@ npm run dev
 
 La aplicación quedará disponible en `http://localhost:5173`.
 
-## Estado del proyecto
+## 🚧 Estado del proyecto
 
 Proyecto en desarrollo, pensado para seguir mejorando y agregar nuevas funcionalidades.
