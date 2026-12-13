@@ -99,15 +99,6 @@ npm run dev
 
 La aplicación quedará disponible en `http://localhost:5173`.
 
-## Usuario inicial (solo en local)
-
-Al iniciar por primera vez, el sistema crea un usuario administrador por defecto:
-
-- **Usuario:** `admin`
-- **Contraseña:** `admin`
-
-> Cambia estas credenciales antes de publicar la aplicación.
-
 ## Estado del proyecto
 
 Proyecto en desarrollo, pensado para seguir mejorando y agregar nuevas funcionalidades.
