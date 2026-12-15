@@ -152,7 +152,6 @@ export default function Almacenamiento() {
     setSuccessMsg('');
     setErrorMsg('');
     setProveedorId(nuevoProveedorId);
-    setUbicacionOrigenId('');
     setItemSeleccionado(null);
     setCantidad('');
     origen.setBusqueda('');
@@ -164,6 +163,7 @@ export default function Almacenamiento() {
     setUbicacionOrigenId(origId);
     setItemSeleccionado(null);
     setCantidad('');
+    origen.setBusqueda('');
   };
 
   const confirmarCodigo = (e) => {
@@ -312,28 +312,28 @@ export default function Almacenamiento() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* --- ORIGEN --- */}
-          <Section title="1. Proveedor, ubicación y producto de origen">
-            <Field label="Proveedor" required>
-              <Combobox
-                name="proveedor"
-                value={proveedorId}
-                onChange={handleProveedorChange}
-                disabled={loading || submitting}
-                required
-                placeholder="Buscar proveedor por RUC o nombre"
-                options={proveedorOptions}
-              />
-            </Field>
-
+          <Section title="1. Ubicación de origen, proveedor y producto">
             <Field label="Ubicación de origen" required>
               <Combobox
                 name="ubicacion_origen"
                 value={ubicacionOrigenId}
                 onChange={handleOrigenChange}
-                disabled={loading || submitting || !proveedorId}
+                disabled={loading || submitting}
                 required
-                placeholder={proveedorId ? 'Buscar ubicación de origen' : 'Seleccione primero un proveedor'}
+                placeholder="Buscar ubicación de origen"
                 options={ubicacionOrigenOptions}
+              />
+            </Field>
+
+            <Field label="Proveedor" required>
+              <Combobox
+                name="proveedor"
+                value={proveedorId}
+                onChange={handleProveedorChange}
+                disabled={loading || submitting || !ubicacionOrigenId}
+                required
+                placeholder={ubicacionOrigenId ? 'Buscar proveedor por RUC o nombre' : 'Seleccione primero una ubicación de origen'}
+                options={proveedorOptions}
               />
             </Field>
 
