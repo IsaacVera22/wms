@@ -296,6 +296,41 @@ class TransferenciaStockRequest(BaseModel):
     cantidad: int = Field(..., gt=0)
 
 
+class TransferenciaBulkItem(BaseModel):
+    ubicacion_origen_id: int
+    ubicacion_destino_id: int
+    proveedor_id: int
+    codigo: str = Field(..., min_length=1, max_length=50)
+    cantidad: int = Field(..., gt=0)
+
+    @field_validator("codigo")
+    @classmethod
+    def validar_codigo(cls, v: str) -> str:
+        codigo = v.strip()
+        if not codigo:
+            raise ValueError("El código no puede estar vacío.")
+        return codigo
+
+
+class TransferenciaBulkRequest(BaseModel):
+    items: List[Dict[str, Any]] = Field(..., min_length=1, max_length=MAX_ITEMS_POR_DOCUMENTO)
+
+
+class TransferenciaBulkRechazo(BaseModel):
+    fila: int
+    ubicacion_origen_id: Optional[int] = None
+    ubicacion_destino_id: Optional[int] = None
+    proveedor_id: Optional[int] = None
+    codigo: str = ""
+    cantidad: Optional[int] = None
+    motivo: str
+
+
+class TransferenciaBulkResponse(BaseModel):
+    transferidas: int
+    rechazadas: List[TransferenciaBulkRechazo] = []
+
+
 # ---------------------------------------------------------
 # PEDIDOS DE EGRESO Y DESPACHO
 # ---------------------------------------------------------

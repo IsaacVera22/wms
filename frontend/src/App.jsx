@@ -7,6 +7,7 @@ import Maestros from './pages/Maestros';
 import ProductosCargaMasiva from './pages/ProductosCargaMasiva';
 import Ingresos from './pages/Ingresos';
 import Almacenamiento from './pages/Almacenamiento';
+import AlmacenamientoCargaMasiva from './pages/AlmacenamientoCargaMasiva';
 import Egresos from './pages/Egresos';
 import Usuarios from './pages/Usuarios';
 import ReporteIngresos from './pages/ReporteIngresos';
@@ -59,6 +60,7 @@ export default function App() {
             <Route path='/maestros/vehiculos' element={<Maestros seccion='vehiculos' />} />
             <Route path='/ingresos' element={<Ingresos />} />
             <Route path='/almacenamiento' element={<Almacenamiento />} />
+            <Route path='/almacenamiento/carga-masiva' element={<AlmacenamientoCargaMasiva />} />
             <Route path='/egresos' element={<Egresos />} />
             <Route
               path='/usuarios'

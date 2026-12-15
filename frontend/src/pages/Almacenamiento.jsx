@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Boxes, Package, Scale, Warehouse, ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Boxes, Package, Scale, Warehouse, ArrowRight, ListPlus } from 'lucide-react';
 import api from '../api/axios';
 import { getEntidades, filtrarProveedores } from '../api/maestrosCache';
 import { usePaginatedList } from '../hooks/usePaginatedList';
@@ -94,6 +95,7 @@ function Proyeccion({ codigoUbicacion, pesoActual, volActual, pesoMover, volMove
 }
 
 export default function Almacenamiento() {
+  const navigate = useNavigate();
   const [ubicaciones, setUbicaciones] = useState([]);
   const [proveedores, setProveedores] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -304,6 +306,15 @@ export default function Almacenamiento() {
         icon={Boxes}
         title="Almacenamiento y asignación de ubicaciones"
         description="Reubique mercaderías entre ubicaciones del depósito."
+        actions={
+          <Button
+            onClick={() => navigate('/almacenamiento/carga-masiva')}
+            disabled={loading || submitting}
+          >
+            <ListPlus className="w-4 h-4" />
+            Carga masiva
+          </Button>
+        }
       />
 
       <Alert>{errorMsg}</Alert>

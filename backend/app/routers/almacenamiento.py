@@ -4,9 +4,17 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.models.models import Inventario, Producto, Usuario, Ubicacion
-from app.schemas.schemas import InventarioPage, TransferenciaStockRequest
+from app.schemas.schemas import (
+    InventarioPage,
+    TransferenciaBulkRequest,
+    TransferenciaBulkResponse,
+    TransferenciaStockRequest,
+)
 from app.core.security import get_current_user
-from app.services.almacenamiento_service import ejecutar_transferencia_stock
+from app.services.almacenamiento_service import (
+    ejecutar_transferencia_stock,
+    procesar_transferencias_bulk,
+)
 
 router = APIRouter(prefix="/almacenamiento", tags=["Inventario y Almacenamiento"])
 
@@ -86,3 +94,13 @@ def transferir_stock(
 ):
     """Mueve existencias de una ubicacion a otra (sin validacion de capacidad)."""
     return ejecutar_transferencia_stock(transferencia_data, db)
+
+
+@router.post("/transferencias/bulk", response_model=TransferenciaBulkResponse)
+def transferir_stock_bulk(
+    bulk_data: TransferenciaBulkRequest,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Mueve existencias en lote, aplicando las filas validas y devolviendo los rechazos."""
+    return procesar_transferencias_bulk(bulk_data, db)
