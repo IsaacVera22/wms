@@ -113,7 +113,7 @@ CREATE TABLE productos (
         ((alto_cm * largo_cm * ancho_cm) / 1000000.0) STORED,
     peso_kg NUMERIC(10,2) NOT NULL,
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_producto_codigo UNIQUE (codigo),
+    CONSTRAINT uq_producto_proveedor_codigo UNIQUE (proveedor_id, codigo),
     CONSTRAINT productos_alto_cm_check CHECK (alto_cm > 0),
     CONSTRAINT productos_largo_cm_check CHECK (largo_cm > 0),
     CONSTRAINT productos_ancho_cm_check CHECK (ancho_cm > 0),

@@ -256,12 +256,18 @@ def resolver_codigos(
     if not normalizados:
         return []
 
-    productos = (
-        db.query(Producto)
-        .filter(func.lower(Producto.codigo).in_([c.lower() for c in normalizados]))
-        .all()
+    query = db.query(Producto).filter(
+        func.lower(Producto.codigo).in_([c.lower() for c in normalizados])
     )
-    por_codigo = {(p.codigo or "").strip().lower(): p for p in productos}
+    if lookup_data.proveedor_id is not None:
+        query = query.filter(Producto.proveedor_id == lookup_data.proveedor_id)
+
+    productos = query.all()
+    por_codigo = {}
+    for producto in productos:
+        clave = (producto.codigo or "").strip().lower()
+        por_codigo.setdefault(clave, []).append(producto)
+
     stocks = {}
     if lookup_data.incluir_stock:
         stocks = inventario_service.stock_disponible_por_producto(
@@ -270,22 +276,27 @@ def resolver_codigos(
 
     resultado = []
     for codigo in normalizados:
-        producto = por_codigo.get(codigo.lower())
-        if producto:
-            item = {
-                "codigo": codigo,
-                "encontrado": True,
-                "producto_id": producto.id,
-                "descripcion": producto.descripcion,
-                "volumen_m3": float(producto.volumen_m3) if producto.volumen_m3 is not None else 0.0,
-                "peso_kg": float(producto.peso_kg) if producto.peso_kg is not None else 0.0,
-                "proveedor_id": producto.proveedor_id,
-            }
-            if lookup_data.incluir_stock:
-                item["stock_disponible"] = stocks.get(producto.id, 0)
-            resultado.append(item)
-        else:
+        coincidencias = por_codigo.get(codigo.lower(), [])
+        if len(coincidencias) > 1:
+            resultado.append({"codigo": codigo, "encontrado": False, "ambiguo": True})
+            continue
+        if not coincidencias:
             resultado.append({"codigo": codigo, "encontrado": False})
+            continue
+
+        producto = coincidencias[0]
+        item = {
+            "codigo": codigo,
+            "encontrado": True,
+            "producto_id": producto.id,
+            "descripcion": producto.descripcion,
+            "volumen_m3": float(producto.volumen_m3) if producto.volumen_m3 is not None else 0.0,
+            "peso_kg": float(producto.peso_kg) if producto.peso_kg is not None else 0.0,
+            "proveedor_id": producto.proveedor_id,
+        }
+        if lookup_data.incluir_stock:
+            item["stock_disponible"] = stocks.get(producto.id, 0)
+        resultado.append(item)
 
     return resultado
 
@@ -377,7 +388,10 @@ def crear_productos_bulk(
             (codigo or "").strip().lower()
             for (codigo,) in (
                 db.query(Producto.codigo)
-                .filter(func.lower(Producto.codigo).in_(list(vistos)))
+                .filter(
+                    Producto.proveedor_id == bulk_data.proveedor_id,
+                    func.lower(Producto.codigo).in_(list(vistos)),
+                )
                 .all()
             )
         }
@@ -389,7 +403,7 @@ def crear_productos_bulk(
             rechazados.append(ProductoBulkRechazo(
                 fila=fila,
                 codigo=datos.codigo,
-                motivo="El código ya existe en el catálogo",
+                motivo="El código ya existe para este proveedor",
             ))
             continue
         a_insertar.append((fila, datos))
@@ -411,7 +425,7 @@ def crear_productos_bulk(
             rechazados.append(ProductoBulkRechazo(
                 fila=fila,
                 codigo=datos.codigo,
-                motivo="El código ya existe en el catálogo",
+                motivo="El código ya existe para este proveedor",
             ))
             continue
         creados += 1
@@ -431,13 +445,14 @@ def crear_producto(
     validar_proveedor(producto_data.proveedor_id, db)
 
     existe = db.query(Producto).filter(
+        Producto.proveedor_id == producto_data.proveedor_id,
         Producto.codigo == producto_data.codigo
     ).first()
 
     if existe:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El código SKU ya existe."
+            detail="El código SKU ya existe para este proveedor."
         )
 
     datos = producto_data.model_dump()
@@ -465,15 +480,16 @@ def actualizar_producto(
             detail="El producto especificado no existe."
         )
 
-    if producto.codigo != producto_data.codigo:
+    if producto.codigo != producto_data.codigo or producto.proveedor_id != producto_data.proveedor_id:
         existe = db.query(Producto).filter(
+            Producto.proveedor_id == producto_data.proveedor_id,
             Producto.codigo == producto_data.codigo,
             Producto.id != producto_id
         ).first()
         if existe:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Ya existe otro producto con este código."
+                detail="Ya existe otro producto con este código para el proveedor seleccionado."
             )
 
     datos = producto_data.model_dump()

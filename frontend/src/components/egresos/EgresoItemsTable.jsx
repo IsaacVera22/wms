@@ -11,6 +11,7 @@ const formatearLista = (valores) => {
 
 const EgresoItemsTable = forwardRef(function EgresoItemsTable({
     consignatarioId,
+    proveedorId,
     setDetalles,
     onValidChange,
     initialDetalles = [],
@@ -33,17 +34,28 @@ const EgresoItemsTable = forwardRef(function EgresoItemsTable({
         const res = await api.post('/maestros/productos/resolver', {
             codigos: unicos,
             incluir_stock: true,
+            proveedor_id: proveedorId ? Number(proveedorId) : undefined,
         });
         const mapa = new Map();
         for (const item of res.data || []) {
             mapa.set(normalizarCodigo(item.codigo), item);
         }
         return mapa;
-    }, []);
+    }, [proveedorId]);
 
     const aplicarResultado = useCallback((fila, item) => {
         if (!item || !item.encontrado) {
-            return { ...fila, producto: null, estado: 'invalido', error: 'Código no encontrado' };
+            return {
+                ...fila,
+                producto: null,
+                estado: 'invalido',
+                error: item?.ambiguo
+                    ? 'Código pertenece a varios proveedores'
+                    : 'Código no encontrado',
+            };
+        }
+        if (proveedorId && String(item.proveedor_id) !== String(proveedorId)) {
+            return { ...fila, producto: null, estado: 'invalido', error: 'No corresponde al proveedor' };
         }
         return {
             ...fila,
@@ -60,7 +72,7 @@ const EgresoItemsTable = forwardRef(function EgresoItemsTable({
             estado: 'ok',
             error: '',
         };
-    }, []);
+    }, [proveedorId]);
 
     const evaluarStock = useCallback((fila, filas) => {
         if (!fila.producto) return { disponible: 0, solicitado: 0 };
@@ -138,6 +150,7 @@ const EgresoItemsTable = forwardRef(function EgresoItemsTable({
                 descripcion: detalle.descripcion,
                 volumen_m3: Number(detalle.volumen_m3) || 0,
                 peso_kg: Number(detalle.peso_kg) || 0,
+                proveedor_id: detalle.proveedor_id,
                 stock_disponible: detalle.stock_disponible ?? null,
             }
             : null,
@@ -151,10 +164,10 @@ const EgresoItemsTable = forwardRef(function EgresoItemsTable({
     return (
         <ItemsGrid
             ref={ref}
-            enabled={Boolean(consignatarioId)}
+            enabled={Boolean(consignatarioId && proveedorId)}
             disabledMessage={
                 <>
-                    Selecciona un <strong>consignatario</strong> en los datos generales para habilitar la carga de productos.
+                    Selecciona un <strong>proveedor</strong> y un <strong>consignatario</strong> en los datos generales para habilitar la carga de productos.
                 </>
             }
             resetKey={resetKey}

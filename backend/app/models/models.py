@@ -70,7 +70,7 @@ class Producto(Base):
     proveedor = relationship("Entidad", foreign_keys=[proveedor_id])
 
     __table_args__ = (
-        UniqueConstraint("codigo", name="uq_producto_codigo"),
+        UniqueConstraint("proveedor_id", "codigo", name="uq_producto_proveedor_codigo"),
     )
 
 

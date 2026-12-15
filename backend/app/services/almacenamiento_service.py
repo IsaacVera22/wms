@@ -11,13 +11,27 @@ def ejecutar_transferencia_stock(
 ) -> dict:
     """
     Realiza una transferencia de stock entre dos ubicaciones (origen -> destino).
-    Valida únicamente:
-    1. Existencia y suficiencia de stock en la ubicación de origen.
-    2. Existencia de la ubicación de destino.
+    Valida:
+    1. Que el producto pertenezca al proveedor seleccionado.
+    2. Existencia y suficiencia de stock en la ubicación de origen.
+    3. Existencia de la ubicación de destino.
     Sin validaciones de capacidad (peso/volumen).
     """
     try:
-        # 1. Validar que la ubicación de origen y el stock existan
+        # 1. Validar que el producto exista y pertenezca al proveedor seleccionado
+        producto = db.query(Producto).filter(Producto.id == transferencia.producto_id).first()
+        if not producto:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="El producto especificado no existe."
+            )
+        if producto.proveedor_id != transferencia.proveedor_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El producto no pertenece al proveedor seleccionado."
+            )
+
+        # 2. Validar que la ubicación de origen y el stock existan
         stock_origen = db.query(Inventario).filter(
             Inventario.ubicacion_id == transferencia.ubicacion_origen_id,
             Inventario.producto_id == transferencia.producto_id
@@ -29,7 +43,7 @@ def ejecutar_transferencia_stock(
                 detail=f"Stock insuficiente en la ubicación de origen. Disponible: {stock_origen.cantidad if stock_origen else 0}"
             )
 
-        # 2. Validar que la ubicación de destino exista
+        # 3. Validar que la ubicación de destino exista
         ub_destino = db.query(Ubicacion).filter(Ubicacion.id == transferencia.ubicacion_destino_id).first()
         if not ub_destino:
             raise HTTPException(
@@ -37,16 +51,15 @@ def ejecutar_transferencia_stock(
                 detail="La ubicación de destino especificada no existe."
             )
 
-        # 3. Obtener el producto para reportar código y descripción
-        producto = db.query(Producto).filter(Producto.id == transferencia.producto_id).first()
-        producto_desc = f"{producto.codigo} - {producto.descripcion}" if producto else f"ID {transferencia.producto_id}"
+        # 4. Obtener el producto para reportar código y descripción
+        producto_desc = f"{producto.codigo} - {producto.descripcion}"
 
-        # 4. Operación en Ubicación de Origen: Restar stock
+        # 5. Operación en Ubicación de Origen: Restar stock
         stock_origen.cantidad -= transferencia.cantidad
         if stock_origen.cantidad == 0:
             db.delete(stock_origen)
 
-        # 5. Operación en Ubicación de Destino: Sumar o crear registro
+        # 6. Operación en Ubicación de Destino: Sumar o crear registro
         stock_destino = db.query(Inventario).filter(
             Inventario.ubicacion_id == transferencia.ubicacion_destino_id,
             Inventario.producto_id == transferencia.producto_id

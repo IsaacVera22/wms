@@ -11,6 +11,7 @@ const hoyLocal = () => {
 };
 
 export default function EgresoHeaderForm({ formData, onChange, entidades, vehiculos }) {
+    const proveedores = entidades.filter(e => e.activo && e.roles?.some(r => r.nombre === 'proveedor'));
     const consignatarios = entidades.filter(e => e.activo && e.roles?.some(r => r.nombre === 'consignatario'));
     const transportistas = entidades.filter(e => e.activo && e.roles?.some(r => r.nombre === 'transporte'));
     const choferes = entidades.filter(e => e.activo && e.roles?.some(r => r.nombre === 'chofer'));
@@ -29,6 +30,19 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
     return (
         <Section title="1. Datos generales de la salida">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="sm:col-span-2 lg:col-span-4">
+                    <Field label="Proveedor de la mercadería" required>
+                        <Combobox
+                            name="proveedor_id"
+                            value={formData.proveedor_id}
+                            onChange={onChange}
+                            required
+                            placeholder="Buscar proveedor por RUC o nombre"
+                            options={entidadOptions(proveedores)}
+                        />
+                    </Field>
+                </div>
+
                 {/* Fila 1: consignatario, documentos y fecha */}
                 <Field label="Consignatario" required>
                     <Combobox

@@ -140,6 +140,7 @@ class ProductoOut(ProductoBase):
 class ProductosLookupRequest(BaseModel):
     codigos: List[str] = Field(..., min_length=1, max_length=MAX_ITEMS_POR_DOCUMENTO)
     incluir_stock: bool = False
+    proveedor_id: Optional[int] = None
 
 class ProductoLookupItem(BaseModel):
     codigo: str
@@ -150,6 +151,7 @@ class ProductoLookupItem(BaseModel):
     peso_kg: Optional[float] = None
     proveedor_id: Optional[int] = None
     stock_disponible: Optional[int] = None
+    ambiguo: bool = False
 
 class ProductoBulkItem(BaseModel):
     codigo: str = Field(..., min_length=1, max_length=50, description="Codigo SKU del producto")
@@ -289,6 +291,7 @@ class InventarioPage(BaseModel):
 class TransferenciaStockRequest(BaseModel):
     ubicacion_origen_id: int
     ubicacion_destino_id: int
+    proveedor_id: int
     producto_id: int
     cantidad: int = Field(..., gt=0)
 

@@ -21,17 +21,27 @@ const IngresoItemsTable = forwardRef(function IngresoItemsTable(
         }
         if (unicos.length === 0) return new Map();
 
-        const res = await api.post('/maestros/productos/resolver', { codigos: unicos });
+        const res = await api.post('/maestros/productos/resolver', {
+            codigos: unicos,
+            proveedor_id: proveedorId ? Number(proveedorId) : undefined,
+        });
         const mapa = new Map();
         for (const item of res.data || []) {
             mapa.set(normalizarCodigo(item.codigo), item);
         }
         return mapa;
-    }, []);
+    }, [proveedorId]);
 
     const aplicarResultado = useCallback((fila, item) => {
         if (!item || !item.encontrado) {
-            return { ...fila, producto: null, estado: 'invalido', error: 'Código no encontrado' };
+            return {
+                ...fila,
+                producto: null,
+                estado: 'invalido',
+                error: item?.ambiguo
+                    ? 'Código pertenece a varios proveedores'
+                    : 'Código no encontrado',
+            };
         }
         if (proveedorId && String(item.proveedor_id) !== String(proveedorId)) {
             return { ...fila, producto: null, estado: 'invalido', error: 'No corresponde al proveedor' };

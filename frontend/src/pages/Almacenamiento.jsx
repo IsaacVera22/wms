@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Boxes, Package, Scale, Warehouse, ArrowRight } from 'lucide-react';
 import api from '../api/axios';
+import { getEntidades, filtrarProveedores } from '../api/maestrosCache';
 import { usePaginatedList } from '../hooks/usePaginatedList';
 import { Pagination } from '../components/ui/Pagination';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -94,8 +95,10 @@ function Proyeccion({ codigoUbicacion, pesoActual, volActual, pesoMover, volMove
 
 export default function Almacenamiento() {
   const [ubicaciones, setUbicaciones] = useState([]);
+  const [proveedores, setProveedores] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const [proveedorId, setProveedorId] = useState('');
   const [ubicacionOrigenId, setUbicacionOrigenId] = useState('');
   const [ubicacionDestinoId, setUbicacionDestinoId] = useState('');
   const [cantidad, setCantidad] = useState('');
@@ -106,10 +109,13 @@ export default function Almacenamiento() {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Inventario paginado del origen (para buscar/seleccionar la existencia)
+  // Inventario paginado del origen (filtrado por proveedor y ubicación)
   const origen = usePaginatedList('/almacenamiento/inventario', {
-    params: { ubicacion_id: ubicacionOrigenId || undefined },
-    enabled: Boolean(ubicacionOrigenId),
+    params: {
+      ubicacion_id: ubicacionOrigenId || undefined,
+      proveedor_id: proveedorId || undefined,
+    },
+    enabled: Boolean(ubicacionOrigenId && proveedorId),
   });
 
   // Inventario paginado del destino (solo lo usamos por sus `totales`)
@@ -122,8 +128,12 @@ export default function Almacenamiento() {
     try {
       setLoading(true);
       setErrorMsg('');
-      const resUbic = await api.get('/almacenamiento/ubicaciones');
+      const [resUbic, entidades] = await Promise.all([
+        api.get('/almacenamiento/ubicaciones'),
+        getEntidades(),
+      ]);
       setUbicaciones(resUbic.data);
+      setProveedores(filtrarProveedores(entidades));
     } catch {
       setErrorMsg('Error al obtener la información de inventario y ubicaciones.');
     } finally {
@@ -137,6 +147,17 @@ export default function Almacenamiento() {
 
   const stockDisponibleEnOrigen = origen.items;
 
+  const handleProveedorChange = (e) => {
+    const nuevoProveedorId = e.target.value;
+    setSuccessMsg('');
+    setErrorMsg('');
+    setProveedorId(nuevoProveedorId);
+    setUbicacionOrigenId('');
+    setItemSeleccionado(null);
+    setCantidad('');
+    origen.setBusqueda('');
+  };
+
   const handleOrigenChange = (e) => {
     const origId = e.target.value;
     setSuccessMsg('');
@@ -148,6 +169,12 @@ export default function Almacenamiento() {
   const confirmarCodigo = (e) => {
     e?.preventDefault?.();
     setSuccessMsg('');
+    if (!proveedorId) {
+      setErrorMsg('Seleccione primero un proveedor.');
+      setItemSeleccionado(null);
+      setCantidad('');
+      return;
+    }
     const termino = origen.busqueda.trim().toLowerCase();
     if (!termino) {
       setErrorMsg('Escribe un código o descripción para buscar.');
@@ -159,12 +186,18 @@ export default function Almacenamiento() {
       (i.producto?.codigo ?? '').toLowerCase().includes(termino) ||
       (i.producto?.descripcion ?? '').toLowerCase().includes(termino)
     );
+    if (item && String(item.producto?.proveedor_id) !== String(proveedorId)) {
+      setErrorMsg('El código ingresado no pertenece al proveedor seleccionado.');
+      setItemSeleccionado(null);
+      setCantidad('');
+      return;
+    }
     if (item) {
       setItemSeleccionado(item);
       setCantidad('');
       setErrorMsg('');
     } else {
-      setErrorMsg('No se encontró existencia con ese código o descripción en la ubicación origen.');
+      setErrorMsg('No se encontró existencia con ese código o descripción para el proveedor seleccionado en la ubicación origen.');
       setItemSeleccionado(null);
       setCantidad('');
     }
@@ -180,8 +213,18 @@ export default function Almacenamiento() {
     setErrorMsg('');
     setSuccessMsg('');
 
+    if (!proveedorId) {
+      setErrorMsg('Debe seleccionar un proveedor.');
+      return;
+    }
+
     if (!itemSeleccionado) {
       setErrorMsg('Debe seleccionar un producto de origen.');
+      return;
+    }
+
+    if (String(itemSeleccionado.producto?.proveedor_id) !== String(proveedorId)) {
+      setErrorMsg('El producto seleccionado no pertenece al proveedor indicado.');
       return;
     }
 
@@ -200,6 +243,7 @@ export default function Almacenamiento() {
       const payload = {
         ubicacion_origen_id: Number(ubicacionOrigenId),
         ubicacion_destino_id: Number(ubicacionDestinoId),
+        proveedor_id: Number(proveedorId),
         producto_id: itemSeleccionado.producto_id,
         cantidad: Number(cantidad)
       };
@@ -207,6 +251,7 @@ export default function Almacenamiento() {
       const res = await api.post('/almacenamiento/transferencia', payload);
       setSuccessMsg(res.data?.message || 'Transferencia realizada con éxito.');
 
+      setProveedorId('');
       setUbicacionOrigenId('');
       setUbicacionDestinoId('');
       setCantidad('');
@@ -222,6 +267,14 @@ export default function Almacenamiento() {
   };
 
   const getCodigoUbicacion = (ub) => ub.codigo_ubicacion;
+
+  const proveedorOptions = proveedores.map((p) => ({
+    value: p.id,
+    label: `${p.ruc_ci} - ${p.razon_social_nombre}`,
+  }));
+  const proveedorSeleccionado = proveedores.find(
+    (p) => String(p.id) === String(proveedorId)
+  );
 
   const ubicacionOrigenOptions = ubicaciones.map((ub) => ({
     value: ub.id,
@@ -259,15 +312,27 @@ export default function Almacenamiento() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* --- ORIGEN --- */}
-          <Section title="1. Ubicación y producto de origen">
+          <Section title="1. Proveedor, ubicación y producto de origen">
+            <Field label="Proveedor" required>
+              <Combobox
+                name="proveedor"
+                value={proveedorId}
+                onChange={handleProveedorChange}
+                disabled={loading || submitting}
+                required
+                placeholder="Buscar proveedor por RUC o nombre"
+                options={proveedorOptions}
+              />
+            </Field>
+
             <Field label="Ubicación de origen" required>
               <Combobox
                 name="ubicacion_origen"
                 value={ubicacionOrigenId}
                 onChange={handleOrigenChange}
-                disabled={loading || submitting}
+                disabled={loading || submitting || !proveedorId}
                 required
-                placeholder="Buscar ubicación de origen"
+                placeholder={proveedorId ? 'Buscar ubicación de origen' : 'Seleccione primero un proveedor'}
                 options={ubicacionOrigenOptions}
               />
             </Field>
@@ -281,14 +346,14 @@ export default function Almacenamiento() {
                   onClear={() => { origen.setBusqueda(''); setItemSeleccionado(null); setErrorMsg(''); setSuccessMsg(''); }}
                   placeholder="Ingrese el código"
                   tooltip="Buscar producto"
-                  disabled={!ubicacionOrigenId || submitting}
+                  disabled={!proveedorId || !ubicacionOrigenId || submitting}
                   className="flex-1"
                 />
                 <Button
                   type="button"
                   variant="primary"
                   onClick={confirmarCodigo}
-                  disabled={!ubicacionOrigenId || submitting || !origen.busqueda.trim()}
+                  disabled={!proveedorId || !ubicacionOrigenId || submitting || !origen.busqueda.trim()}
                 >
                   Confirmar código
                 </Button>
@@ -307,6 +372,10 @@ export default function Almacenamiento() {
                   <Package className="w-4 h-4" />
                   Información de existencia
                 </div>
+                <p className="flex justify-between gap-3">
+                  <span className="text-muted">Proveedor</span>
+                  <span className="text-right">{proveedorSeleccionado?.razon_social_nombre || '—'}</span>
+                </p>
                 <p className="flex justify-between gap-3">
                   <span className="text-muted">Código</span>
                   <span className="font-mono">{itemSeleccionado.producto?.codigo || '—'}</span>

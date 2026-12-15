@@ -30,6 +30,7 @@ const OPCIONES_STATUS = [
 ];
 
 const FORM_VACIO = {
+    proveedor_id: '',
     consignatario_id: '',
     empresa_transporte_id: '',
     chofer_id: '',
@@ -103,6 +104,12 @@ export default function Egresos() {
 
     const handleHeaderChange = (e) => {
         const { name, value } = e.target;
+        if (name === 'proveedor_id' && value !== formData.proveedor_id && detalles.length > 0) {
+            if (!window.confirm('Al cambiar de proveedor se eliminarán los ítems agregados. ¿Continuar?')) return;
+            setDetalles([]);
+            setDetallesIniciales([]);
+            setItemsValidos(false);
+        }
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
@@ -115,7 +122,17 @@ export default function Egresos() {
     };
 
     const handleEditar = (p) => {
+        const proveedoresDelPedido = new Set(
+            (p.detalles || [])
+                .map(d => d.producto?.proveedor_id)
+                .filter(id => id !== null && id !== undefined)
+        );
+        if (proveedoresDelPedido.size > 1) {
+            alert('Este pedido contiene productos de varios proveedores. Selecciona el proveedor correspondiente y revisa los ítems antes de guardar.');
+        }
+        const proveedorId = (p.detalles || [])[0]?.producto?.proveedor_id ?? '';
         setFormData({
+            proveedor_id: proveedorId ? String(proveedorId) : '',
             consignatario_id: p.consignatario_id ?? '',
             empresa_transporte_id: p.empresa_transporte_id ?? '',
             chofer_id: p.chofer_id ?? '',
@@ -130,6 +147,7 @@ export default function Egresos() {
                 producto_id: d.producto_id,
                 codigo: d.producto?.codigo,
                 descripcion: d.producto?.descripcion,
+                proveedor_id: d.producto?.proveedor_id,
                 cantidad: d.cantidad,
                 volumen_m3: cantidad ? Number(d.volumen_total_m3) / cantidad : 0,
                 peso_kg: cantidad ? Number(d.peso_total_kg) / cantidad : 0,
@@ -158,6 +176,11 @@ export default function Egresos() {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        if (!formData.proveedor_id) {
+            alert('Debes seleccionar un proveedor.');
+            return;
+        }
+
         let detallesAGuardar = detalles;
         let validosAhora = itemsValidos;
         if (itemsRef.current?.commit) {
@@ -178,11 +201,13 @@ export default function Egresos() {
         }
 
         const payload = {
-            ...formData,
             consignatario_id: Number(formData.consignatario_id),
             empresa_transporte_id: formData.empresa_transporte_id ? Number(formData.empresa_transporte_id) : null,
             chofer_id: formData.chofer_id ? Number(formData.chofer_id) : null,
             vehiculo_id: formData.vehiculo_id ? Number(formData.vehiculo_id): null,
+            nro_factura: formData.nro_factura,
+            nro_remision: formData.nro_remision,
+            fecha_despacho_requerida: formData.fecha_despacho_requerida,
             detalles: detallesAGuardar.map(d => ({
                 producto_id: d.producto_id,
                 cantidad: d.cantidad
@@ -353,6 +378,7 @@ export default function Egresos() {
                     <EgresoItemsTable
                         ref={itemsRef}
                         consignatarioId={formData.consignatario_id}
+                        proveedorId={formData.proveedor_id}
                         setDetalles={setDetalles}
                         onValidChange={setItemsValidos}
                         initialDetalles={pedidoEditando ? detallesIniciales : []}

@@ -17,9 +17,11 @@ def listar_ubicaciones(
 ):
     return db.query(Ubicacion).all()
 
-def _filtrar_inventario(query, ubicacion_id, q):
+def _filtrar_inventario(query, ubicacion_id, q, proveedor_id=None):
     if ubicacion_id is not None:
         query = query.filter(Inventario.ubicacion_id == ubicacion_id)
+    if proveedor_id is not None:
+        query = query.filter(Producto.proveedor_id == proveedor_id)
     if q and q.strip():
         termino = q.strip()
         query = query.filter(or_(
@@ -34,6 +36,7 @@ def listar_inventario(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=20),
     ubicacion_id: int | None = Query(None),
+    proveedor_id: int | None = Query(None),
     q: str | None = Query(None, max_length=100),
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user)
@@ -48,7 +51,7 @@ def listar_inventario(
         )
         .join(Producto, Producto.id == Inventario.producto_id)
     )
-    base = _filtrar_inventario(base, ubicacion_id, q)
+    base = _filtrar_inventario(base, ubicacion_id, q, proveedor_id)
     sub = base.subquery()
 
     total = db.scalar(select(func.count()).select_from(sub)) or 0
@@ -64,7 +67,7 @@ def listar_inventario(
         .join(Producto, Producto.id == Inventario.producto_id)
         .options(joinedload(Inventario.producto))
     )
-    query = _filtrar_inventario(query, ubicacion_id, q)
+    query = _filtrar_inventario(query, ubicacion_id, q, proveedor_id)
     items = query.order_by(Inventario.id).offset((page - 1) * page_size).limit(page_size).all()
 
     return {
