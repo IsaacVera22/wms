@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Alert } from '../ui/Alert';
 import { Field, Input, Select } from '../ui/Field';
 import api from '../../api/axios';
+import { obtenerMensajeError } from '../../utils/apiError';
 
 const medidas = [
     { name: 'alto_cm', label: 'Alto (cm)', placeholder: '20' },
@@ -13,22 +14,9 @@ const medidas = [
 ];
 
 export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, proveedores = [] }) {
-    const [formData, setFormData] = useState({
-        proveedor_id: '',
-        codigo: '',
-        descripcion: '',
-        alto_cm: '',
-        largo_cm: '',
-        ancho_cm: '',
-        peso_kg: '',
-    });
-
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
-
-    useEffect(() => {
-        if (productoEditar) {
-            setFormData({
+    const [formData, setFormData] = useState(() => (
+        productoEditar
+            ? {
                 proveedor_id: productoEditar.proveedor_id || '',
                 codigo: productoEditar.codigo || '',
                 descripcion: productoEditar.descripcion || '',
@@ -36,9 +24,8 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
                 largo_cm: productoEditar.largo_cm || '',
                 ancho_cm: productoEditar.ancho_cm || '',
                 peso_kg: productoEditar.peso_kg || '',
-            });
-        } else {
-            setFormData({
+            }
+            : {
                 proveedor_id: '',
                 codigo: '',
                 descripcion: '',
@@ -46,10 +33,12 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
                 largo_cm: '',
                 ancho_cm: '',
                 peso_kg: '',
-            });
-        }
-        setError('');
-    }, [productoEditar, isOpen]);
+            }
+    ));
+
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const [ubicacionesAfectadas, setUbicacionesAfectadas] = useState([]);
 
     if (!isOpen) return null;
 
@@ -67,6 +56,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
         e.preventDefault();
         setLoading(true);
         setError('');
+        setUbicacionesAfectadas([]);
 
         const payload = {
             proveedor_id: parseInt(formData.proveedor_id),
@@ -87,7 +77,13 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
             onSave(payload, Boolean(productoEditar));
             onClose();
         } catch (err) {
-            setError(err.response?.data?.detail || 'Ocurrió un error al guardar el producto.');
+            const detail = err.response?.data?.detail;
+            if (detail && typeof detail === 'object' && detail.code === 'capacidad_producto') {
+                setError(detail.mensaje || 'No se puede guardar por capacidad insuficiente.');
+                setUbicacionesAfectadas(Array.isArray(detail.ubicaciones) ? detail.ubicaciones : []);
+                return;
+            }
+            setError(obtenerMensajeError(err, 'Ocurrió un error al guardar el producto.'));
         } finally {
             setLoading(false);
         }
@@ -110,7 +106,38 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
             }
         >
             <form id="producto-form" onSubmit={handleSubmit} className="space-y-4">
-                <Alert>{error}</Alert>
+                <Alert>{error && <span className="whitespace-pre-line">{error}</span>}</Alert>
+
+                {ubicacionesAfectadas.length > 0 && (
+                    <div className="border border-danger rounded-control overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead className="bg-danger-light text-danger">
+                                <tr>
+                                    <th className="px-2 py-2 text-left font-semibold">Ubicación</th>
+                                    <th className="px-2 py-2 text-right font-semibold">Ocupación resultante</th>
+                                    <th className="px-2 py-2 text-right font-semibold">Capacidad</th>
+                                    <th className="px-2 py-2 text-right font-semibold">Exceso</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {ubicacionesAfectadas.map((item) => (
+                                    <tr key={item.ubicacion_id} className="border-t border-border">
+                                        <td className="px-2 py-2 font-mono font-medium">{item.codigo_ubicacion}</td>
+                                        <td className="px-2 py-2 text-right tabular-nums">
+                                            {Number(item.ocupado_m3).toFixed(6)} m³ / {Number(item.ocupado_kg).toFixed(2)} kg
+                                        </td>
+                                        <td className="px-2 py-2 text-right tabular-nums">
+                                            {Number(item.capacidad_m3).toFixed(2)} m³ / {Number(item.capacidad_kg).toFixed(2)} kg
+                                        </td>
+                                        <td className="px-2 py-2 text-right tabular-nums text-danger font-medium">
+                                            {Number(item.exceso_m3).toFixed(6)} m³ / {Number(item.exceso_kg).toFixed(2)} kg
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="Proveedor" required>

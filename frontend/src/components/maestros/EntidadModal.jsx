@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Alert } from '../ui/Alert';
@@ -11,47 +11,23 @@ const ROLES_DISPONIBLES = [
     { id: 'consignatario', label: 'Consignatario' },
 ];
 
+const crearFormulario = (entidad) => ({
+    ruc_ci: entidad?.ruc_ci || '',
+    razon_social_nombre: entidad?.razon_social_nombre || '',
+    direccion: entidad?.direccion || '',
+    telefono: entidad?.telefono || '',
+    email: entidad?.email || '',
+    roles: entidad?.roles?.map(r => typeof r === 'object' ? r.nombre : r) || [],
+    activo: entidad?.activo ?? true,
+});
+
 export const EntidadModal = ({ isOpen, onClose, onSave, entidadEditar }) => {
-    const [formData, setFormData] = useState({
-        ruc_ci: '',
-        razon_social_nombre: '',
-        direccion: '',
-        telefono: '',
-        email: '',
-        roles: [],
-        activo: true,
-    });
+    const [formData, setFormData] = useState(() => crearFormulario(entidadEditar));
     
     // Estados para errores generales y específicos por campo
     const [error, setError] = useState('');
     const [fieldErrors, setFieldErrors] = useState({});
     const [guardando, setGuardando] = useState(false);
-
-    useEffect(() => {
-        if (entidadEditar) {
-            setFormData({
-                ruc_ci: entidadEditar.ruc_ci || '',
-                razon_social_nombre: entidadEditar.razon_social_nombre || '',
-                direccion: entidadEditar.direccion || '',
-                telefono: entidadEditar.telefono || '',
-                email: entidadEditar.email || '',
-                roles: entidadEditar.roles?.map(r => typeof r === 'object' ? r.nombre : r) || [],
-                activo: entidadEditar.activo ?? true,
-            });
-        } else {
-            setFormData({
-                ruc_ci: '',
-                razon_social_nombre: '',
-                direccion: '',
-                telefono: '',
-                email: '',
-                roles: [],
-                activo: true,
-            });
-        }
-        setError('');
-        setFieldErrors({});
-    }, [entidadEditar, isOpen]);
 
     if (!isOpen) return null;
 

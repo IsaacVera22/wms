@@ -9,8 +9,10 @@ from app.schemas.schemas import (
     TransferenciaBulkRequest,
     TransferenciaBulkResponse,
     TransferenciaStockRequest,
+    UbicacionCapacidadOut,
 )
 from app.core.security import get_current_user
+from app.services import capacidad_service
 from app.services.almacenamiento_service import (
     ejecutar_transferencia_stock,
     procesar_transferencias_bulk,
@@ -18,12 +20,12 @@ from app.services.almacenamiento_service import (
 
 router = APIRouter(prefix="/almacenamiento", tags=["Inventario y Almacenamiento"])
 
-@router.get("/ubicaciones")
+@router.get("/ubicaciones", response_model=list[UbicacionCapacidadOut])
 def listar_ubicaciones(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user)
 ):
-    return db.query(Ubicacion).all()
+    return capacidad_service.listar_ubicaciones_con_capacidad(db)
 
 def _filtrar_inventario(query, ubicacion_id, q, proveedor_id=None):
     if ubicacion_id is not None:
@@ -92,7 +94,7 @@ def transferir_stock(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user)
 ):
-    """Mueve existencias de una ubicacion a otra (sin validacion de capacidad)."""
+    """Mueve existencias de una ubicacion a otra validando la capacidad del destino."""
     return ejecutar_transferencia_stock(transferencia_data, db)
 
 

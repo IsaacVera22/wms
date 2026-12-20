@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Alert } from '../ui/Alert';
@@ -11,34 +11,18 @@ const TIPOS_VEHICULOS = [
     { id: 'motocicleta', label: 'Motocicleta' },
 ];
 
+const crearFormulario = (vehiculo) => ({
+    tipo: vehiculo?.tipo || 'camion',
+    matricula: vehiculo?.matricula || '',
+    marca_modelo: vehiculo?.marca_modelo || '',
+});
+
 export function VehiculoModal({ isOpen, onClose, onSave, vehiculoEditar }) {
-    const [formData, setFormData] = useState({
-        tipo: 'camion',
-        matricula: '',
-        marca_modelo: '',
-    });
+    const [formData, setFormData] = useState(() => crearFormulario(vehiculoEditar));
 
     const [error, setError] = useState('');
     const [fieldErrors, setFieldErrors] = useState({});
     const [guardando, setGuardando] = useState(false);
-
-    useEffect(() => {
-        if (vehiculoEditar) {
-            setFormData({
-                tipo: vehiculoEditar.tipo || 'camion',
-                matricula: vehiculoEditar.matricula || '',
-                marca_modelo: vehiculoEditar.marca_modelo || '',
-            });
-        } else {
-            setFormData({
-                tipo: 'camion',
-                matricula: '',
-                marca_modelo: '',
-            });
-        }
-        setError('');
-        setFieldErrors({});
-    }, [vehiculoEditar, isOpen]);
 
     if (!isOpen) return null;
 

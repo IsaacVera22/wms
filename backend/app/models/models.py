@@ -101,8 +101,14 @@ class Ubicacion(Base):
         Computed("rack || '-' || modulo::text || '-' || nivel::text", persisted=True),
         unique=True,
     )
-    # capacidad_peso_kg y capacidad_volumen_m3 eliminadas intencionalmente
+    capacidad_m3 = Column(Numeric(14, 6), nullable=False, default=999999)
+    capacidad_kg = Column(Numeric(10, 2), nullable=False, default=999999)
     es_cuarentena = Column(Boolean, default=False)
+
+    __table_args__ = (
+        CheckConstraint("capacidad_m3 > 0", name="chk_ubicacion_capacidad_m3"),
+        CheckConstraint("capacidad_kg > 0", name="chk_ubicacion_capacidad_kg"),
+    )
 
 
 # 7. RECEPCIÓN / INGRESOS
@@ -202,3 +208,5 @@ class PedidoEgresoAsignacion(Base):
     producto_id = Column(Integer, ForeignKey("productos.id"), nullable=False)
     ubicacion_id = Column(Integer, ForeignKey("ubicaciones.id"), nullable=False)
     cantidad = Column(Integer, nullable=False)
+
+    ubicacion = relationship("Ubicacion")

@@ -12,12 +12,12 @@ from app.schemas.schemas import (
     ProductoCreate, ProductoOut,
     ProductosLookupRequest, ProductoLookupItem,
     ProductoBulkRequest, ProductoBulkResponse, ProductoBulkItem, ProductoBulkRechazo,
-    UbicacionCreate, UbicacionOut,
+    UbicacionCreate, UbicacionOut, UbicacionCapacidadOut,
     VehiculoCreate, VehiculoUpdate, VehiculoOut,
     Page,
 )
 from app.core.security import get_current_user
-from app.services import inventario_service
+from app.services import capacidad_service, inventario_service
 
 router = APIRouter(prefix="/maestros", tags=["Maestros y Configuración"])
 
@@ -493,6 +493,16 @@ def actualizar_producto(
             )
 
     datos = producto_data.model_dump()
+
+    capacidad_service.validar_edicion_producto(
+        db,
+        producto,
+        datos["alto_cm"],
+        datos["largo_cm"],
+        datos["ancho_cm"],
+        datos["peso_kg"],
+    )
+
     for clave, valor in datos.items():
         setattr(producto, clave, valor)
 
@@ -551,6 +561,23 @@ def listar_ubicaciones(
         return query.all()
     return _paginar(query, [Ubicacion.rack, Ubicacion.modulo, Ubicacion.nivel, Ubicacion.id], page, page_size)
 
+
+@router.get("/ubicaciones/{ubicacion_id}/capacidad", response_model=UbicacionCapacidadOut)
+def obtener_capacidad_ubicacion(
+    ubicacion_id: int,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Capacidad, ocupacion y disponibilidad actual de una ubicacion."""
+    resultado = capacidad_service.obtener_capacidad_ubicacion(db, ubicacion_id)
+    if not resultado:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La ubicación especificada no existe."
+        )
+    return resultado
+
+
 @router.post("/ubicaciones", response_model=UbicacionOut, status_code=status.HTTP_201_CREATED)
 def crear_ubicacion(
     ubicacion_data: UbicacionCreate,
@@ -594,29 +621,45 @@ def actualizar_ubicacion(
             detail="La ubicación especificada no existe."
         )
 
-    if ubicacion.es_cuarentena:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="La ubicación de cuarentena no se puede modificar."
-        )
-
     datos = ubicacion_data.model_dump()
     datos["rack"] = datos["rack"].upper()
 
-    existe = db.query(Ubicacion).filter(
-        Ubicacion.rack == datos["rack"],
-        Ubicacion.modulo == datos["modulo"],
-        Ubicacion.nivel == datos["nivel"],
-        Ubicacion.id != ubicacion_id
-    ).first()
-    if existe:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="La combinación de Rack, Módulo y Nivel ya existe."
-        )
+    if ubicacion.es_cuarentena:
+        if (
+            datos["rack"] != (ubicacion.rack or "").upper()
+            or int(datos["modulo"]) != int(ubicacion.modulo)
+            or int(datos["nivel"]) != int(ubicacion.nivel)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="En la ubicación de cuarentena solo se pueden modificar capacidad_m3 y capacidad_kg."
+            )
+    else:
+        existe = db.query(Ubicacion).filter(
+            Ubicacion.rack == datos["rack"],
+            Ubicacion.modulo == datos["modulo"],
+            Ubicacion.nivel == datos["nivel"],
+            Ubicacion.id != ubicacion_id
+        ).first()
+        if existe:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="La combinación de Rack, Módulo y Nivel ya existe."
+            )
 
-    for clave, valor in datos.items():
-        setattr(ubicacion, clave, valor)
+    capacidad_service.validar_capacidad_no_menor_ocupacion(
+        db,
+        ubicacion,
+        datos["capacidad_m3"],
+        datos["capacidad_kg"],
+    )
+
+    if ubicacion.es_cuarentena:
+        ubicacion.capacidad_m3 = datos["capacidad_m3"]
+        ubicacion.capacidad_kg = datos["capacidad_kg"]
+    else:
+        for clave, valor in datos.items():
+            setattr(ubicacion, clave, valor)
 
     db.commit()
     db.refresh(ubicacion)

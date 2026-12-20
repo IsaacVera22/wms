@@ -125,8 +125,6 @@ export default function StockDetalle() {
                         onChange={(e) => { setMensaje(""); setBusqueda(e.target.value); }}
                         onClear={() => { setMensaje(""); setBusqueda(""); }}
                         placeholder="Escribe el código"
-                        tooltip="Buscar producto"
-                        showLupa={false}
                     />
                 </Field>
                 <Field label="Proveedor">

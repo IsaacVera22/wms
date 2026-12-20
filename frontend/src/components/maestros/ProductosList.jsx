@@ -177,6 +177,7 @@ export function ProductosList() {
             />
 
             <ProductoModal
+                key={`${productoEditar?.id ?? 'nuevo'}-${modalAbierto}`}
                 isOpen={modalAbierto}
                 onClose={() => setModalAbierto(false)}
                 onSave={handleSave}

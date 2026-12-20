@@ -5,8 +5,9 @@ from datetime import date
 
 from app.database import get_db
 from app.models.models import Ingreso, Usuario
-from app.schemas.schemas import IngresoCreate, IngresoOut, ReporteIngresoItemOut, ReportePage
+from app.schemas.schemas import IngresoCreate, IngresoOut, ReporteIngresoItemOut, ReportePage, UbicacionCapacidadOut
 from app.core.security import get_current_user
+from app.services import capacidad_service
 from app.services.ingresos_service import procesar_ingreso_mercaderia, obtener_reporte_ingresos
 
 router = APIRouter(prefix="/ingresos", tags=["Recepcion / Ingresos"])
@@ -45,6 +46,14 @@ def consultar_reporte_ingresos(
         page_size=page_size
     )
     return {**resultado, "page": page, "page_size": page_size}
+
+@router.get("/cuarentena/capacidad", response_model=UbicacionCapacidadOut)
+def consultar_capacidad_cuarentena(
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user)
+):
+    """Capacidad, ocupacion y disponibilidad actual de la ubicacion de cuarentena."""
+    return capacidad_service.obtener_capacidad_cuarentena(db)
 
 @router.post("", response_model=IngresoOut, status_code=status.HTTP_201_CREATED)
 def registrar_ingreso(

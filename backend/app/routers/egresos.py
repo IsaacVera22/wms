@@ -1,12 +1,21 @@
-from fastapi import APIRouter, Depends, status, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, status, HTTPException, Query
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 from typing import Optional
 from datetime import date
 
 from app.database import get_db
-from app.schemas.schemas import PedidoEgresoCreate, PedidoEgresoUpdate, PedidoEgresoOut, CambiarStatusEgresoRequest, ReporteEgresoItemOut, ReportePage, PedidoEgresoPage
-from app.models.models import PedidoEgreso, PedidoEgresoDetalle, Usuario
+from app.schemas.schemas import (
+    DevolucionStockRequest,
+    PedidoEgresoCreate,
+    PedidoEgresoUpdate,
+    PedidoEgresoOut,
+    CambiarStatusEgresoRequest,
+    ReporteEgresoItemOut,
+    ReportePage,
+    PedidoEgresoPage,
+)
+from app.models.models import PedidoEgreso, PedidoEgresoAsignacion, PedidoEgresoDetalle, Usuario
 from app.core.security import get_current_user
 from app.services import egresos_service
 
@@ -56,6 +65,9 @@ def listar_pedidos(
         joinedload(PedidoEgreso.chofer),
         joinedload(PedidoEgreso.vehiculo),
         joinedload(PedidoEgreso.detalles).joinedload(PedidoEgresoDetalle.producto),
+        joinedload(PedidoEgreso.detalles)
+        .joinedload(PedidoEgresoDetalle.asignaciones)
+        .joinedload(PedidoEgresoAsignacion.ubicacion),
     ).order_by(PedidoEgreso.id.desc()).offset((page - 1) * page_size).limit(page_size).all()
 
     return {"items": items, "total": total, "page": page, "page_size": page_size}
@@ -101,7 +113,17 @@ def crear_pedido(pedido: PedidoEgresoCreate, db: Session = Depends(get_db), curr
 
 @router.get("/{pedido_id}", response_model=PedidoEgresoOut)
 def obtener_pedido(pedido_id: int, db: Session = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    pedido = db.query(PedidoEgreso).filter(PedidoEgreso.id == pedido_id).first()
+    pedido = (
+        db.query(PedidoEgreso)
+        .options(
+            joinedload(PedidoEgreso.detalles).joinedload(PedidoEgresoDetalle.producto),
+            joinedload(PedidoEgreso.detalles)
+            .joinedload(PedidoEgresoDetalle.asignaciones)
+            .joinedload(PedidoEgresoAsignacion.ubicacion),
+        )
+        .filter(PedidoEgreso.id == pedido_id)
+        .first()
+    )
     if not pedido:
         raise HTTPException(status_code=404, detail="Pedido no encontrado")
     return pedido
@@ -111,8 +133,17 @@ def actualizar_pedido(pedido_id: int, pedido: PedidoEgresoUpdate, db: Session = 
     return egresos_service.actualizar_pedido_egreso(pedido_id, pedido, db)
 
 @router.delete("/{pedido_id}", status_code=status.HTTP_204_NO_CONTENT)
-def eliminar_pedido(pedido_id: int, db: Session = Depends(get_db), current_user: Usuario = Depends(get_current_user)):
-    egresos_service.eliminar_pedido_egreso(pedido_id, db)
+def eliminar_pedido(
+    pedido_id: int,
+    payload: Optional[DevolucionStockRequest] = Body(default=None),
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
+    egresos_service.eliminar_pedido_egreso(
+        pedido_id,
+        db,
+        payload.items if payload else None,
+    )
 
 @router.patch("/{pedido_id}/status", response_model=PedidoEgresoOut)
 def cambiar_status_pedido(
@@ -125,5 +156,6 @@ def cambiar_status_pedido(
         pedido_id=pedido_id,
         nuevo_status=payload.nuevo_status,
         detalles_preparados=payload.detalles_preparados,
-        db=db
+        db=db,
+        devoluciones=payload.devoluciones,
     )

@@ -5,6 +5,7 @@ from datetime import datetime, time
 
 from app.models.models import Ingreso, IngresoDetalle, Inventario, Ubicacion, Producto, Usuario, Entidad, Vehiculo
 from app.schemas.schemas import IngresoCreate
+from app.services import capacidad_service
 
 
 def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, db: Session) -> Ingreso:
@@ -13,13 +14,16 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
     1. Registra la cabecera de Ingreso (proveedor, transporte, etc.).
     2. Registra el detalle por ítem (con volumen_total_m3 y peso_total_kg).
     3. Suma/crea stock en la ubicación por defecto CUARENTENA-0-0.
-    Sin validaciones de capacidad.
+    4. Valida que la cuarentena tenga capacidad suficiente en m3 y kg.
     """
     try:
-        # 1. Obtener la ubicación por defecto CUARENTENA-0-0
-        ub_cuarentena = db.query(Ubicacion).filter(
-            Ubicacion.codigo_ubicacion == "CUARENTENA-0-0"
-        ).first()
+        # 1. Obtener la ubicación por defecto CUARENTENA-0-0 (bloqueada para validar capacidad)
+        ub_cuarentena = (
+            db.query(Ubicacion)
+            .filter(Ubicacion.codigo_ubicacion == "CUARENTENA-0-0")
+            .with_for_update()
+            .first()
+        )
         if not ub_cuarentena:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -52,10 +56,16 @@ def procesar_ingreso_mercaderia(ingreso_data: IngresoCreate, usuario: Usuario, d
                     detail=f"Producto ID {item.producto_id} no encontrado."
                 )
 
-            vol_total = prod.volumen_m3 * item.cantidad
-            peso_total = (float(prod.peso_kg) if prod.peso_kg else 0.0) * item.cantidad
+            vol_total = (prod.volumen_m3 or 0) * item.cantidad
+            peso_total = (prod.peso_kg or 0) * item.cantidad
 
             items_procesados.append((item, prod, vol_total, peso_total))
+
+        total_m3 = sum((item[2] for item in items_procesados), 0)
+        total_kg = sum((item[3] for item in items_procesados), 0)
+        capacidad_service.validar_capacidad_ubicacion(
+            db, ub_cuarentena, total_m3, total_kg
+        )
 
         # 4. Iterar Detalles: insertar y impactar inventario
         for item, prod, vol_total, peso_total in items_procesados:

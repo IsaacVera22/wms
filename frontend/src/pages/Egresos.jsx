@@ -11,10 +11,12 @@ import { DataTable } from '../components/ui/DataTable';
 import { Input } from '../components/ui/Field';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import api from '../api/axios';
+import { obtenerMensajeError } from '../utils/apiError';
 import EgresoHeaderForm from '../components/egresos/EgresoHeaderForm';
 import EgresoItemsTable from '../components/egresos/EgresoItemsTable';
 import { ValidarPreparacionModal } from '../components/egresos/ValidarPreparacionModal';
 import { EgresoDetalleModal } from '../components/egresos/EgresoDetalleModal';
+import { DevolucionStockModal } from '../components/egresos/DevolucionStockModal';
 
 const STATUS_CONFIG = {
     pendiente: { label: 'Pendiente', variant: 'danger' },
@@ -65,6 +67,7 @@ export default function Egresos() {
 
     const [pedidoAValidar, setPedidoAValidar] = useState(null);
     const [pedidoDetalle, setPedidoDetalle] = useState(null);
+    const [devolucionSolicitud, setDevolucionSolicitud] = useState(null);
 
     const [formData, setFormData] = useState(FORM_VACIO);
     const [pedidoEditando, setPedidoEditando] = useState(null);
@@ -73,6 +76,8 @@ export default function Egresos() {
     const [detallesIniciales, setDetallesIniciales] = useState([]);
     const [itemsValidos, setItemsValidos] = useState(false);
     const itemsRef = useRef(null);
+    const [documentoError, setDocumentoError] = useState(false);
+    const [guardando, setGuardando] = useState(false);
 
     const cargarMaestros = async () => {
         try {
@@ -95,12 +100,11 @@ export default function Egresos() {
         Promise.resolve().then(() => cargarMaestros());
     }, []);
 
-    const mensajeError = (err, porDefecto) => {
-        const detail = err.response?.data?.detail;
-        if (typeof detail === 'string') return detail;
-        if (Array.isArray(detail)) return detail.map(d => `${d.loc?.slice(1).join('.')}: ${d.msg}`).join('\n');
-        return porDefecto;
-    };
+    const mensajeError = (err, porDefecto) => obtenerMensajeError(err, porDefecto);
+
+    const esConflictoDevolucion = (detail) => (
+        Boolean(detail) && typeof detail === 'object' && detail.code === 'devolucion_requerida'
+    );
 
     const handleHeaderChange = (e) => {
         const { name, value } = e.target;
@@ -111,6 +115,10 @@ export default function Egresos() {
             setItemsValidos(false);
         }
         setFormData(prev => ({ ...prev, [name]: value }));
+
+        if ((name === 'nro_factura' || name === 'nro_remision') && value.trim()) {
+            setDocumentoError(false);
+        }
     };
 
     const resetForm = () => {
@@ -119,6 +127,7 @@ export default function Egresos() {
         setDetallesIniciales([]);
         setItemsValidos(false);
         setPedidoEditando(null);
+        setDocumentoError(false);
     };
 
     const handleEditar = (p) => {
@@ -159,6 +168,7 @@ export default function Egresos() {
         setDetallesIniciales(detallesPedido);
         setItemsValidos(false);
         setPedidoEditando(p);
+        setDocumentoError(false);
         setVista('crear');
     };
 
@@ -169,6 +179,15 @@ export default function Egresos() {
             alert("Pedido eliminado");
             recargar();
         } catch (err) {
+            const detail = err.response?.data?.detail;
+            if (esConflictoDevolucion(detail)) {
+                setDevolucionSolicitud({
+                    version: 1,
+                    conflicto: detail,
+                    accion: { tipo: 'eliminar', pedidoId: id },
+                });
+                return;
+            }
             alert(mensajeError(err, "Error al eliminar el pedido."));
         }
     };
@@ -178,6 +197,11 @@ export default function Egresos() {
 
         if (!formData.proveedor_id) {
             alert('Debes seleccionar un proveedor.');
+            return;
+        }
+
+        if (!formData.nro_factura?.trim() && !formData.nro_remision?.trim()) {
+            setDocumentoError(true);
             return;
         }
 
@@ -215,6 +239,7 @@ export default function Egresos() {
         };
 
         try {
+            setGuardando(true);
             if (pedidoEditando) {
                 await api.put(`/egresos/${pedidoEditando.id}`, payload);
                 alert("Pedido actualizado con exito!");
@@ -227,7 +252,22 @@ export default function Egresos() {
             recargar({ silent: true });
         } catch (err) {
             console.error(err);
+            const detail = err.response?.data?.detail;
+            if (pedidoEditando && esConflictoDevolucion(detail)) {
+                setDevolucionSolicitud({
+                    version: 1,
+                    conflicto: detail,
+                    accion: {
+                        tipo: 'actualizar',
+                        pedidoId: pedidoEditando.id,
+                        payload,
+                    },
+                });
+                return;
+            }
             alert(mensajeError(err, "Error al guardar el pedido de egreso."));
+        } finally {
+            setGuardando(false);
         }
     };
 
@@ -238,9 +278,67 @@ export default function Egresos() {
                 detalles_preparados: detallesPreparados
             });
             alert("Pedido marcado como PROCESADO con exito.");
+            setPedidoAValidar(null);
             recargar({ silent: true });
         } catch (err) {
+            const detail = err.response?.data?.detail;
+            if (esConflictoDevolucion(detail)) {
+                setPedidoAValidar(null);
+                setDevolucionSolicitud({
+                    version: 1,
+                    conflicto: detail,
+                    accion: {
+                        tipo: 'procesar',
+                        pedidoId,
+                        payload: {
+                            nuevo_status: 'procesado',
+                            detalles_preparados: detallesPreparados,
+                        },
+                    },
+                });
+                return;
+            }
             alert(mensajeError(err, "Error al procesar el pedido."));
+        }
+    };
+
+    const handleConfirmarDevolucion = async (items) => {
+        if (!devolucionSolicitud) return;
+        const { accion } = devolucionSolicitud;
+
+        try {
+            if (accion.tipo === 'eliminar') {
+                await api.delete(`/egresos/${accion.pedidoId}`, { data: { items } });
+                alert("Pedido eliminado");
+            } else if (accion.tipo === 'actualizar') {
+                await api.put(`/egresos/${accion.pedidoId}`, {
+                    ...accion.payload,
+                    devoluciones: items,
+                });
+                alert("Pedido actualizado con exito!");
+                resetForm();
+                setVista('lista');
+            } else if (accion.tipo === 'procesar') {
+                await api.patch(`/egresos/${accion.pedidoId}/status`, {
+                    ...accion.payload,
+                    devoluciones: items,
+                });
+                alert("Pedido marcado como PROCESADO con exito.");
+                setPedidoAValidar(null);
+            }
+
+            setDevolucionSolicitud(null);
+            await recargar({ silent: true });
+        } catch (err) {
+            const detail = err.response?.data?.detail;
+            if (esConflictoDevolucion(detail)) {
+                setDevolucionSolicitud((previo) => (
+                    previo
+                        ? { ...previo, conflicto: detail, version: (previo.version || 1) + 1 }
+                        : previo
+                ));
+            }
+            throw err;
         }
     };
 
@@ -356,8 +454,8 @@ export default function Egresos() {
                                     <ListFilter className="w-4 h-4" />
                                     Ver listado
                                 </Button>
-                                <Button type="submit" form="egreso-form" variant="primary" disabled={loading || !itemsValidos}>
-                                    {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                                <Button type="submit" form="egreso-form" variant="primary" disabled={guardando || !itemsValidos}>
+                                    {guardando ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                                     {pedidoEditando ? `Actualizar pedido #${pedidoEditando.id}` : 'Guardar pedido'}
                                 </Button>
                             </>
@@ -373,6 +471,7 @@ export default function Egresos() {
                         onChange={handleHeaderChange}
                         entidades={entidades}
                         vehiculos={vehiculos}
+                        documentoError={documentoError}
                     />
 
                     <EgresoItemsTable
@@ -430,6 +529,7 @@ export default function Egresos() {
 
             {pedidoAValidar && (
                 <ValidarPreparacionModal
+                    key={pedidoAValidar.id}
                     isOpen={!!pedidoAValidar}
                     onClose={() => setPedidoAValidar(null)}
                     pedido={pedidoAValidar}
@@ -442,6 +542,16 @@ export default function Egresos() {
                     isOpen={!!pedidoDetalle}
                     onClose={() => setPedidoDetalle(null)}
                     pedido={pedidoDetalle}
+                />
+            )}
+
+            {devolucionSolicitud && (
+                <DevolucionStockModal
+                    key={devolucionSolicitud.version || 1}
+                    isOpen={!!devolucionSolicitud}
+                    onClose={() => setDevolucionSolicitud(null)}
+                    conflicto={devolucionSolicitud.conflicto}
+                    onConfirmar={handleConfirmarDevolucion}
                 />
             )}
         </div>

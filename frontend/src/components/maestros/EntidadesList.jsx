@@ -233,6 +233,7 @@ export function EntidadesList() {
 
       {isModalOpen && (
         <EntidadModal
+          key={entidadEditar?.id || 'nueva'}
           isOpen={isModalOpen}
           onClose={handleCloseModal}
           entidadEditar={entidadEditar}

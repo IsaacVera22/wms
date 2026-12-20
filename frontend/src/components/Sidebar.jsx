@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Package, ChevronsDown, ChevronsUp } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
+import { clearToken } from '../utils/authSession';
 
 const menu = [
   { name: 'Tablero', path: '/' },
@@ -100,7 +101,7 @@ export default function Sidebar() {
     if (logout) {
       logout();
     } else {
-      localStorage.clear();
+      clearToken();
       navigate('/login');
     }
   };
@@ -145,7 +146,7 @@ export default function Sidebar() {
         <div className="text-[11px] text-sidebar-text/70 tracking-wide">Gestión de depósito</div>
       </div>
 
-      <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
+      <nav className="sidebar-nav-scroll flex-1 p-2 space-y-1 overflow-y-auto">
         {menuVisible.map((item) => {
           if (item.children) {
             return (

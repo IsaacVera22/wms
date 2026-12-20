@@ -169,8 +169,6 @@ export default function ReporteIngresos() {
                         onEnter={handleBuscar}
                         onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
                         placeholder="Escribe el código"
-                        tooltip="Buscar producto"
-                        showLupa={false}
                     />
                 </Field>
                 <Field label="Nro. factura"><Input placeholder="Ej: 001-001" {...prop('nro_factura')} /></Field>

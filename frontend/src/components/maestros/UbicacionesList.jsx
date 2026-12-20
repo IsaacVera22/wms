@@ -6,6 +6,7 @@ import { MapPin, Plus, Search, Edit2 } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
+import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Field';
 import { Alert } from '../ui/Alert';
@@ -91,14 +92,29 @@ export function UbicacionesList() {
             key: 'codigo',
             header: 'Código de ubicación',
             render: (ub) => (
-                <span className="font-mono font-medium text-primary-text">
-                    {ub.codigo_ubicacion || `${ub.rack}-${ub.modulo}-${ub.nivel}`}
+                <span className="inline-flex items-center gap-2">
+                    <span className="font-mono font-medium text-primary-text">
+                        {ub.codigo_ubicacion || `${ub.rack}-${ub.modulo}-${ub.nivel}`}
+                    </span>
+                    {ub.es_cuarentena && <Badge variant="warning">Cuarentena</Badge>}
                 </span>
             ),
         },
         { key: 'rack', header: 'Rack' },
         { key: 'modulo', header: 'Módulo', align: 'center' },
         { key: 'nivel', header: 'Nivel', align: 'center' },
+        {
+            key: 'capacidad_m3',
+            header: 'Capacidad (m³)',
+            align: 'right',
+            render: (ub) => <span className="tabular-nums">{Number(ub.capacidad_m3).toFixed(2)}</span>,
+        },
+        {
+            key: 'capacidad_kg',
+            header: 'Capacidad (kg)',
+            align: 'right',
+            render: (ub) => <span className="tabular-nums">{Number(ub.capacidad_kg).toFixed(2)}</span>,
+        },
         {
             key: 'acciones',
             header: 'Acciones',
@@ -206,6 +222,7 @@ export function UbicacionesList() {
 
             {isModalOpen && (
                 <UbicacionModal
+                    key={ubicacionEditar?.id ?? `nueva-${isModalOpen}`}
                     isOpen={isModalOpen}
                     onClose={handleCloseModal}
                     onSave={handleSaveUbicacion}

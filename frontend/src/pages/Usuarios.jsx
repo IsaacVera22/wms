@@ -9,7 +9,7 @@ import { Card } from '../components/ui/Card';
 import { PageHeader } from '../components/ui/PageHeader';
 import { DataTable } from '../components/ui/DataTable';
 import { Field, Input, Select } from '../components/ui/Field';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { Pagination } from '../components/ui/Pagination';
 
 const opcionesRol = [

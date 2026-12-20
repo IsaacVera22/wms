@@ -1,14 +1,21 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '../api/axios';
-
-const AuthContext = createContext();
+import { clearLegacyToken, clearToken, getToken, setToken } from '../utils/authSession';
+import AuthContext from './auth-context';
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+
+    const logout = useCallback(() => {
+        clearToken();
+        setUser(null);
+    }, []);
+
     useEffect(() => {
         const fetchCurrentUser = async () => {
-            const token = localStorage.getItem('wms_token');
+            clearLegacyToken();
+            const token = getToken();
             if (token) {
                 try {
                     const response = await api.get('/auth/me');
@@ -22,20 +29,27 @@ export const AuthProvider = ({ children }) => {
         };
 
         fetchCurrentUser();
-    }, []);
+    }, [logout]);
+
+    useEffect(() => {
+        if (!user) return undefined;
+
+        const manejarAntesDeCerrar = (evento) => {
+            evento.preventDefault();
+            evento.returnValue = '';
+        };
+
+        window.addEventListener('beforeunload', manejarAntesDeCerrar);
+        return () => window.removeEventListener('beforeunload', manejarAntesDeCerrar);
+    }, [user]);
 
     const login = async (username, password) => {
         const response = await api.post('/auth/login', { username, password });
         const { access_token, user: userData } = response.data;
 
-        localStorage.setItem('wms_token', access_token);
+        setToken(access_token);
         setUser(userData);
         return userData;
-    };
-
-    const logout = () => {
-        localStorage.removeItem('wms_token');
-        setUser(null);
     };
 
     return (
@@ -44,5 +58,3 @@ export const AuthProvider = ({ children }) => {
         </AuthContext.Provider>
     );
 };
-
-export const useAuth = () => useContext(AuthContext);

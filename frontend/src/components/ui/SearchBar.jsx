@@ -5,14 +5,11 @@ export default function SearchBar({
     value = '',
     onChange,
     onEnter,
-    onLupa,
     onClear,
     placeholder,
-    tooltip = 'Buscar',
     disabled = false,
     invalid = false,
     className = '',
-    showLupa = true,
     filterButton = null,
 }) {
     const handleKeyDown = (e) => {
@@ -20,12 +17,6 @@ export default function SearchBar({
             e.preventDefault();
             if (onEnter) onEnter(e);
         }
-    };
-
-    const handleLupa = (e) => {
-        e.preventDefault();
-        if (onLupa) onLupa(e);
-        else if (onEnter) onEnter(e);
     };
 
     const handleClear = (e) => {

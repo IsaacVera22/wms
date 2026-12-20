@@ -1,25 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { DataTable } from '../ui/DataTable';
 import { Input } from '../ui/Field';
 
-export function ValidarPreparacionModal({ isOpen, onClose, pedido, onConfirmar }) {
-    const [detalles, setDetalles] = useState([]);
-    const [loading, setLoading] = useState(false);
+const crearDetalles = (pedido) => (pedido?.detalles || []).map(d => ({
+    id: d.id,
+    codigo: d.producto?.codigo || 'SKU',
+    descripcion: d.producto?.descripcion || '',
+    cantidadSolicitada: d.cantidad,
+    cantidadPreparada: d.cantidad
+}));
 
-    useEffect(() => {
-        if (pedido?.detalles) {
-            setDetalles(pedido.detalles.map(d => ({
-                id: d.id,
-                codigo: d.producto?.codigo || 'SKU',
-                descripcion: d.producto?.descripcion || '',
-                cantidadSolicitada: d.cantidad,
-                cantidadPreparada: d.cantidad
-            })));
-        }
-    }, [pedido]);
+export function ValidarPreparacionModal({ isOpen, onClose, pedido, onConfirmar }) {
+    const [detalles, setDetalles] = useState(() => crearDetalles(pedido));
+    const [loading, setLoading] = useState(false);
 
     if (!isOpen || !pedido) return null;
 

@@ -182,8 +182,6 @@ export default function Kardex() {
                         }}
                         invalid={!!errorCodigo}
                         placeholder="Escribe el código"
-                        tooltip="Buscar producto"
-                        showLupa={false}
                     />
                 </Field>
                 <Field label="Proveedor">

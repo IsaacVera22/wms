@@ -18,6 +18,8 @@ def inicializar_ubicacion_cuarentena(db):
                 rack="CUARENTENA",
                 modulo=0,
                 nivel=0,
+                capacidad_m3=999999,
+                capacidad_kg=999999,
                 es_cuarentena=True,
             )
             db.add(cuarentena)

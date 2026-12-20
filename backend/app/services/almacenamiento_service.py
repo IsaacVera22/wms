@@ -12,6 +12,7 @@ from app.schemas.schemas import (
     TransferenciaBulkResponse,
     TransferenciaStockRequest,
 )
+from app.services import capacidad_service
 
 
 _CAMPOS_BULK = {
@@ -111,12 +112,23 @@ def _aplicar_transferencia_stock(
             detail=f"Stock insuficiente en la ubicación de origen. Disponible: {disponible}"
         )
 
-    ub_destino = db.query(Ubicacion).filter(Ubicacion.id == transferencia.ubicacion_destino_id).first()
+    ub_destino = (
+        db.query(Ubicacion)
+        .filter(Ubicacion.id == transferencia.ubicacion_destino_id)
+        .with_for_update()
+        .first()
+    )
     if not ub_destino:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="La ubicación de destino especificada no existe."
         )
+
+    necesario_m3 = (producto.volumen_m3 or 0) * transferencia.cantidad
+    necesario_kg = (producto.peso_kg or 0) * transferencia.cantidad
+    capacidad_service.validar_capacidad_ubicacion(
+        db, ub_destino, necesario_m3, necesario_kg
+    )
 
     producto_desc = f"{producto.codigo} - {producto.descripcion}"
 

@@ -170,6 +170,7 @@ export function VehiculosList() {
 
             {isModalOpen && (
                 <VehiculoModal
+                    key={vehiculoEditar?.id || 'nuevo'}
                     isOpen={isModalOpen}
                     onClose={handleCloseModal}
                     vehiculoEditar={vehiculoEditar}

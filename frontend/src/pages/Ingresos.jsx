@@ -1,18 +1,59 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownLeft, Save, RefreshCw } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
+import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import api from '../api/axios';
+import { obtenerMensajeError } from '../utils/apiError';
 import IngresoHeaderForm from '../components/ingresos/IngresoHeaderForm';
 import IngresoItemsTable from '../components/ingresos/IngresoItemsTable';
 
+const TOLERANCIA_M3 = 0.000001;
+const TOLERANCIA_KG = 0.005;
+
+const sumarTotales = (detalles = []) => detalles.reduce((acc, detalle) => ({
+  m3: acc.m3 + (Number(detalle.volumen_total_m3) || 0),
+  kg: acc.kg + (Number(detalle.peso_total_kg) || 0),
+}), { m3: 0, kg: 0 });
+
+const evaluarCapacidad = (capacidad, totalM3, totalKg) => {
+  if (!capacidad) {
+    return { excedeM3: false, excedeKg: false, excedeCapacidad: false, mensaje: '' };
+  }
+
+  const disponibleM3 = Number(capacidad.disponible_m3) || 0;
+  const disponibleKg = Number(capacidad.disponible_kg) || 0;
+  const excedeM3 = totalM3 > disponibleM3 + TOLERANCIA_M3;
+  const excedeKg = totalKg > disponibleKg + TOLERANCIA_KG;
+  const partes = [];
+
+  if (excedeM3) {
+    partes.push(`Volumen: se requieren ${totalM3.toFixed(6)} m³ y hay disponibles ${disponibleM3.toFixed(6)} m³`);
+  }
+  if (excedeKg) {
+    partes.push(`Peso: se requieren ${totalKg.toFixed(2)} kg y hay disponibles ${disponibleKg.toFixed(2)} kg`);
+  }
+
+  const codigo = capacidad.codigo_ubicacion || 'CUARENTENA-0-0';
+  return {
+    excedeM3,
+    excedeKg,
+    excedeCapacidad: excedeM3 || excedeKg,
+    mensaje: partes.length > 0 ? `Capacidad insuficiente en ${codigo}. ${partes.join('. ')}.` : '',
+  };
+};
+
 export default function Ingresos() {
   const [loading, setLoading] = useState(false);
+  const [capacidadCuarentena, setCapacidadCuarentena] = useState(null);
+  const [cargandoCapacidad, setCargandoCapacidad] = useState(false);
+  const [capacidadError, setCapacidadError] = useState('');
 
   const [entidades, setEntidades] = useState([]);
   const [vehiculos, setVehiculos] = useState([]);
   const [itemsValidos, setItemsValidos] = useState(false);
   const itemsRef = useRef(null);
+  const [documentoError, setDocumentoError] = useState(false);
 
   const [formData, setFormData] = useState({
     proveedor_id: '',
@@ -24,6 +65,23 @@ export default function Ingresos() {
   });
 
   const [detalles, setDetalles] = useState([]);
+
+  const cargarCapacidad = useCallback(async () => {
+    setCargandoCapacidad(true);
+    setCapacidadError('');
+    try {
+      const res = await api.get('/ingresos/cuarentena/capacidad');
+      setCapacidadCuarentena(res.data);
+    } catch {
+      setCapacidadError('No se pudo consultar la capacidad disponible de cuarentena.');
+    } finally {
+      setCargandoCapacidad(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    Promise.resolve().then(cargarCapacidad);
+  }, [cargarCapacidad]);
 
   useEffect(() => {
     const cargarMaestros = async () => {
@@ -57,13 +115,25 @@ export default function Ingresos() {
     }
 
     setFormData(prev => ({ ...prev, [name]: value }));
+
+    if ((name === 'nro_factura' || name === 'nro_remision') && value.trim()) {
+      setDocumentoError(false);
+    }
   };
+
+  const totales = sumarTotales(detalles);
+  const evaluacionCapacidad = evaluarCapacidad(capacidadCuarentena, totales.m3, totales.kg);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.proveedor_id) {
       alert('Debes seleccionar un proveedor.');
+      return;
+    }
+
+    if (!formData.nro_factura?.trim() && !formData.nro_remision?.trim()) {
+      setDocumentoError(true);
       return;
     }
 
@@ -83,6 +153,13 @@ export default function Ingresos() {
     }
     if (!validosAhora) {
       alert('Corrige los códigos o cantidades marcados antes de guardar.');
+      return;
+    }
+
+    const totalesAGuardar = sumarTotales(detallesAGuardar);
+    const evaluacionAGuardar = evaluarCapacidad(capacidadCuarentena, totalesAGuardar.m3, totalesAGuardar.kg);
+    if (evaluacionAGuardar.excedeCapacidad) {
+      alert(evaluacionAGuardar.mensaje);
       return;
     }
 
@@ -114,9 +191,12 @@ export default function Ingresos() {
       });
       setDetalles([]);
       setItemsValidos(false);
+      setDocumentoError(false);
+      await cargarCapacidad();
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.detail || 'Error al registrar el ingreso.');
+      alert(obtenerMensajeError(err, 'Error al registrar el ingreso.'));
+      cargarCapacidad();
     } finally {
       setLoading(false);
     }
@@ -129,7 +209,11 @@ export default function Ingresos() {
         title="Recepción de mercadería (inbound)"
         description="Registra la entrada de stock."
         actions={
-          <Button type="submit" variant="primary" disabled={loading || !itemsValidos}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={loading || !itemsValidos || evaluacionCapacidad.excedeCapacidad}
+          >
             {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Guardar recepción
           </Button>
@@ -141,7 +225,44 @@ export default function Ingresos() {
         onChange={handleHeaderChange}
         entidades={entidades}
         vehiculos={vehiculos}
+        documentoError={documentoError}
       />
+
+      <div className="p-3 bg-surface-alt rounded-control text-sm space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium text-primary-text">
+            Capacidad de {capacidadCuarentena?.codigo_ubicacion || 'CUARENTENA-0-0'}
+          </span>
+          {cargandoCapacidad && <span className="text-muted">Actualizando…</span>}
+        </div>
+
+        {capacidadError ? (
+          <Alert>{capacidadError}</Alert>
+        ) : capacidadCuarentena ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-muted">
+            <p>
+              Volumen: ocupado <span className="font-medium text-app-text">{Number(capacidadCuarentena.ocupado_m3).toFixed(6)} m³</span>
+              {' '}/ capacidad <span className="font-medium text-app-text">{Number(capacidadCuarentena.capacidad_m3).toFixed(6)} m³</span>
+              {' '}· libre <span className="font-medium text-success">{Number(capacidadCuarentena.disponible_m3).toFixed(6)} m³</span>
+            </p>
+            <p>
+              Peso: ocupado <span className="font-medium text-app-text">{Number(capacidadCuarentena.ocupado_kg).toFixed(2)} kg</span>
+              {' '}/ capacidad <span className="font-medium text-app-text">{Number(capacidadCuarentena.capacidad_kg).toFixed(2)} kg</span>
+              {' '}· libre <span className="font-medium text-success">{Number(capacidadCuarentena.disponible_kg).toFixed(2)} kg</span>
+            </p>
+            <p>
+              Ingreso actual: <span className="font-medium text-app-text">{totales.m3.toFixed(6)} m³</span>
+              {' '}/ <span className="font-medium text-app-text">{totales.kg.toFixed(2)} kg</span>
+            </p>
+          </div>
+        ) : (
+          <p className="text-muted">Cargando capacidad de cuarentena…</p>
+        )}
+
+        {evaluacionCapacidad.excedeCapacidad && (
+          <Alert>{evaluacionCapacidad.mensaje}</Alert>
+        )}
+      </div>
 
       <IngresoItemsTable
         ref={itemsRef}

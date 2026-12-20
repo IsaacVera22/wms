@@ -12,29 +12,61 @@ import { Button } from '../components/ui/Button';
 import { Field, Input } from '../components/ui/Field';
 import { Combobox } from '../components/ui/Combobox';
 import SearchBar from '../components/ui/SearchBar';
+import { obtenerMensajeError } from '../utils/apiError';
+
+const TOLERANCIA_M3 = 0.000001;
+const TOLERANCIA_KG = 0.005;
+
+const evaluarCapacidadDestino = (ubicacion, volMover, pesoMover) => {
+  if (!ubicacion) {
+    return { excedeM3: false, excedeKg: false, excedeCapacidad: false, mensaje: '' };
+  }
+
+  const disponibleM3 = Number(ubicacion.disponible_m3) || 0;
+  const disponibleKg = Number(ubicacion.disponible_kg) || 0;
+  const excedeM3 = volMover > disponibleM3 + TOLERANCIA_M3;
+  const excedeKg = pesoMover > disponibleKg + TOLERANCIA_KG;
+  const partes = [];
+
+  if (excedeM3) {
+    partes.push(`Volumen: se requieren ${Number(volMover).toFixed(6)} m³ y hay disponibles ${disponibleM3.toFixed(6)} m³`);
+  }
+  if (excedeKg) {
+    partes.push(`Peso: se requieren ${Number(pesoMover).toFixed(2)} kg y hay disponibles ${disponibleKg.toFixed(2)} kg`);
+  }
+
+  return {
+    excedeM3,
+    excedeKg,
+    excedeCapacidad: excedeM3 || excedeKg,
+    mensaje: partes.length > 0
+      ? `Capacidad insuficiente en ${ubicacion.codigo_ubicacion}. ${partes.join('. ')}.`
+      : '',
+  };
+};
 
 // --- Tarjeta 1: Ocupación actual del destino ---
-function OcupacionActual({ codigoUbicacion, pesoKg, volM3, loading }) {
+function OcupacionActual({ codigoUbicacion, pesoKg, volM3, capacidadM3, capacidadKg, disponibleM3, disponibleKg }) {
   return (
     <div className="p-3 bg-surface-alt rounded-control text-sm space-y-1">
       <div className="flex items-center gap-1.5 font-medium text-primary-text mb-1">
         <Warehouse className="w-4 h-4" />
         Ocupación actual · {codigoUbicacion || '—'}
       </div>
-      {loading ? (
-        <p className="text-sm text-muted">Cargando ocupación…</p>
-      ) : (
-        <>
-          <p className="flex justify-between">
-            <span className="text-muted">Volumen en destino</span>
-            <span className="font-medium text-[#b45309]">{Number(volM3).toFixed(6)} m³</span>
-          </p>
-          <p className="flex justify-between">
-            <span className="text-muted">Peso en destino</span>
-            <span className="font-medium text-[#1d4ed8]">{Number(pesoKg).toFixed(2)} kg</span>
-          </p>
-        </>
-      )}
+      <p className="flex justify-between gap-3">
+        <span className="text-muted">Volumen</span>
+        <span className="font-medium text-[#b45309] tabular-nums">
+          {Number(volM3).toFixed(6)} / {Number(capacidadM3).toFixed(6)} m³
+          {' '}(libre: {Number(disponibleM3).toFixed(6)} m³)
+        </span>
+      </p>
+      <p className="flex justify-between gap-3">
+        <span className="text-muted">Peso</span>
+        <span className="font-medium text-[#1d4ed8] tabular-nums">
+          {Number(pesoKg).toFixed(2)} / {Number(capacidadKg).toFixed(2)} kg
+          {' '}(libre: {Number(disponibleKg).toFixed(2)} kg)
+        </span>
+      </p>
     </div>
   );
 }
@@ -72,7 +104,17 @@ function ResumenMovimiento({ cantidad, pesoUnitario, volUnitario, codigo, descri
 }
 
 // --- Tarjeta 3: Proyección después del movimiento ---
-function Proyeccion({ codigoUbicacion, pesoActual, volActual, pesoMover, volMover }) {
+function Proyeccion({
+  codigoUbicacion,
+  pesoActual,
+  volActual,
+  pesoMover,
+  volMover,
+  capacidadM3,
+  capacidadKg,
+  excedeM3,
+  excedeKg,
+}) {
   const pesoProyectado = (Number(pesoActual) || 0) + (Number(pesoMover) || 0);
   const volProyectado = (Number(volActual) || 0) + (Number(volMover) || 0);
 
@@ -82,13 +124,17 @@ function Proyeccion({ codigoUbicacion, pesoActual, volActual, pesoMover, volMove
         <ArrowRight className="w-4 h-4" />
         Proyección tras el movimiento · {codigoUbicacion || '—'}
       </div>
-      <p className="flex justify-between">
+      <p className="flex justify-between gap-3">
         <span className="text-muted">Volumen proyectado</span>
-        <span className="font-medium text-[#b45309]">{volProyectado.toFixed(6)} m³</span>
+        <span className={`font-medium tabular-nums ${excedeM3 ? 'text-danger' : 'text-[#b45309]'}`}>
+          {volProyectado.toFixed(6)} / {Number(capacidadM3).toFixed(6)} m³
+        </span>
       </p>
-      <p className="flex justify-between">
+      <p className="flex justify-between gap-3">
         <span className="text-muted">Peso proyectado</span>
-        <span className="font-medium text-[#1d4ed8]">{pesoProyectado.toFixed(2)} kg</span>
+        <span className={`font-medium tabular-nums ${excedeKg ? 'text-danger' : 'text-[#1d4ed8]'}`}>
+          {pesoProyectado.toFixed(2)} / {Number(capacidadKg).toFixed(2)} kg
+        </span>
       </p>
     </div>
   );
@@ -118,12 +164,6 @@ export default function Almacenamiento() {
       proveedor_id: proveedorId || undefined,
     },
     enabled: Boolean(ubicacionOrigenId && proveedorId),
-  });
-
-  // Inventario paginado del destino (solo lo usamos por sus `totales`)
-  const destino = usePaginatedList('/almacenamiento/inventario', {
-    params: { ubicacion_id: ubicacionDestinoId || undefined },
-    enabled: Boolean(ubicacionDestinoId),
   });
 
   const cargarDatos = async () => {
@@ -240,6 +280,15 @@ export default function Almacenamiento() {
       return;
     }
 
+    const destinoActual = ubicaciones.find((u) => String(u.id) === String(ubicacionDestinoId));
+    const volMoverActual = (Number(itemSeleccionado.producto?.volumen_m3) || 0) * Number(cantidad);
+    const pesoMoverActual = (Number(itemSeleccionado.producto?.peso_kg) || 0) * Number(cantidad);
+    const evaluacionDestino = evaluarCapacidadDestino(destinoActual, volMoverActual, pesoMoverActual);
+    if (evaluacionDestino.excedeCapacidad) {
+      setErrorMsg(evaluacionDestino.mensaje);
+      return;
+    }
+
     try {
       setSubmitting(true);
       const payload = {
@@ -261,8 +310,7 @@ export default function Almacenamiento() {
 
       await cargarDatos();
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Error al procesar la transferencia.';
-      setErrorMsg(msg);
+      setErrorMsg(obtenerMensajeError(err, 'Error al procesar la transferencia.'));
     } finally {
       setSubmitting(false);
     }
@@ -292,13 +340,18 @@ export default function Almacenamiento() {
   const pesoMover = pesoUnitario * cantNum;
   const volMover = volUnitarioM3 * cantNum;
 
-  const pesoActualDestino = Number(destino.totales?.peso_kg || 0);
-  const volActualDestino = Number(destino.totales?.volumen_m3 || 0);
-
   const destSeleccionado = ubicaciones.find((u) => String(u.id) === String(ubicacionDestinoId));
+
+  const pesoActualDestino = Number(destSeleccionado?.ocupado_kg || 0);
+  const volActualDestino = Number(destSeleccionado?.ocupado_m3 || 0);
+  const capacidadDestinoM3 = Number(destSeleccionado?.capacidad_m3 || 0);
+  const capacidadDestinoKg = Number(destSeleccionado?.capacidad_kg || 0);
+  const disponibleDestinoM3 = Number(destSeleccionado?.disponible_m3 || 0);
+  const disponibleDestinoKg = Number(destSeleccionado?.disponible_kg || 0);
 
   const hayMovimientoValido = Boolean(itemSeleccionado && cantNum > 0);
   const hayDestino = Boolean(destSeleccionado);
+  const evaluacionDestino = evaluarCapacidadDestino(destSeleccionado, volMover, pesoMover);
 
   return (
     <div className="space-y-4 max-w-6xl mx-auto">
@@ -356,7 +409,6 @@ export default function Almacenamiento() {
                   onEnter={handleBuscarYSeleccionar}
                   onClear={() => { origen.setBusqueda(''); setItemSeleccionado(null); setErrorMsg(''); setSuccessMsg(''); }}
                   placeholder="Ingrese el código"
-                  tooltip="Buscar producto"
                   disabled={!proveedorId || !ubicacionOrigenId || submitting}
                   className="flex-1"
                 />
@@ -436,7 +488,10 @@ export default function Almacenamiento() {
                   codigoUbicacion={destSeleccionado?.codigo_ubicacion}
                   pesoKg={pesoActualDestino}
                   volM3={volActualDestino}
-                  loading={destino.loading}
+                  capacidadM3={capacidadDestinoM3}
+                  capacidadKg={capacidadDestinoKg}
+                  disponibleM3={disponibleDestinoM3}
+                  disponibleKg={disponibleDestinoKg}
                 />
               )}
 
@@ -457,7 +512,15 @@ export default function Almacenamiento() {
                   volActual={volActualDestino}
                   pesoMover={pesoMover}
                   volMover={volMover}
+                  capacidadM3={capacidadDestinoM3}
+                  capacidadKg={capacidadDestinoKg}
+                  excedeM3={evaluacionDestino.excedeM3}
+                  excedeKg={evaluacionDestino.excedeKg}
                 />
+              )}
+
+              {hayDestino && hayMovimientoValido && evaluacionDestino.excedeCapacidad && (
+                <Alert>{evaluacionDestino.mensaje}</Alert>
               )}
             </div>
           </Section>
@@ -467,7 +530,14 @@ export default function Almacenamiento() {
           <Button
             type="submit"
             variant="primary"
-            disabled={submitting || loading || !itemSeleccionado || cantNum <= 0}
+            disabled={
+              submitting
+              || loading
+              || !itemSeleccionado
+              || cantNum <= 0
+              || !destSeleccionado
+              || evaluacionDestino.excedeCapacidad
+            }
           >
             {submitting ? 'Guardando...' : 'Confirmar reubicación'}
           </Button>

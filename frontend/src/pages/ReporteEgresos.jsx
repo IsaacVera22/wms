@@ -221,8 +221,6 @@ export default function ReporteEgresos() {
                         onEnter={handleBuscar}
                         onClear={() => setFiltros(prev => ({ ...prev, codigo: '' }))}
                         placeholder="Escribe el código"
-                        tooltip="Buscar producto"
-                        showLupa={false}
                     />
                 </Field>
                 <Field label="Estado">

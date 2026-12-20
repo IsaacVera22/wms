@@ -211,12 +211,14 @@ class VehiculoOut(VehiculoBase):
 
 
 # ---------------------------------------------------------
-# UBICACIONES (sin capacidad)
+# UBICACIONES
 # ---------------------------------------------------------
 class UbicacionBase(BaseModel):
     rack: str
     modulo: int
     nivel: int
+    capacidad_m3: float = Field(..., gt=0, description="Capacidad maxima de volumen en m3")
+    capacidad_kg: float = Field(..., gt=0, description="Capacidad maxima de peso en kg")
 
 class UbicacionCreate(UbicacionBase):
     pass
@@ -224,6 +226,22 @@ class UbicacionCreate(UbicacionBase):
 class UbicacionOut(UbicacionBase):
     id: int
     codigo_ubicacion: Optional[str] = None
+    es_cuarentena: bool = False
+    model_config = ConfigDict(from_attributes=True)
+
+class UbicacionCapacidadOut(BaseModel):
+    id: int
+    codigo_ubicacion: Optional[str] = None
+    rack: str
+    modulo: int
+    nivel: int
+    es_cuarentena: bool = False
+    capacidad_m3: float
+    capacidad_kg: float
+    ocupado_m3: float
+    ocupado_kg: float
+    disponible_m3: float
+    disponible_kg: float
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -248,6 +266,14 @@ class IngresoCreate(BaseModel):
     nro_factura: Optional[str] = None
     nro_remision: Optional[str] = None
     detalles: List[IngresoDetalleCreate] = Field(..., min_length=1, max_length=MAX_ITEMS_POR_DOCUMENTO)
+
+    @model_validator(mode='after')
+    def validar_documento(self):
+        factura = (self.nro_factura or '').strip()
+        remision = (self.nro_remision or '').strip()
+        if not factura and not remision:
+            raise ValueError("Debes ingresar al menos el Nro. factura o el Nro. de remisión.")
+        return self
 
 class IngresoOut(BaseModel):
     id: int
@@ -338,22 +364,47 @@ class PedidoEgresoDetalleCreate(BaseModel):
     producto_id: int
     cantidad: int = Field(..., gt=0)
 
+class DevolucionStockItem(BaseModel):
+    producto_id: int
+    ubicacion_id: int
+    cantidad: int = Field(..., gt=0)
+
+class DevolucionStockRequest(BaseModel):
+    items: List[DevolucionStockItem] = Field(..., min_length=1)
+
+class PedidoEgresoAsignacionOut(BaseModel):
+    id: int
+    producto_id: int
+    ubicacion_id: int
+    cantidad: int
+    ubicacion: Optional[UbicacionOut] = None
+    model_config = ConfigDict(from_attributes=True)
+
 class PedidoEgresoDetalleOut(PedidoEgresoDetalleCreate):
     id: int
     volumen_total_m3: float
     peso_total_kg: float
     producto: Optional[ProductoOut] = None
+    asignaciones: List[PedidoEgresoAsignacionOut] = []
     model_config = ConfigDict(from_attributes=True)
 
 class PedidoEgresoCreate(BaseModel):
-    nro_factura: str = Field(..., min_length=1)
-    nro_remision: str = Field(..., min_length=1)
+    nro_factura: Optional[str] = None
+    nro_remision: Optional[str] = None
     consignatario_id: int
     empresa_transporte_id: Optional[int] = None
     chofer_id: Optional[int] = None
     vehiculo_id: Optional[int] = None
     fecha_despacho_requerida: date
     detalles: List[PedidoEgresoDetalleCreate] = Field(..., min_length=1, max_length=MAX_ITEMS_POR_DOCUMENTO)
+
+    @model_validator(mode='after')
+    def validar_documento(self):
+        factura = (self.nro_factura or '').strip()
+        remision = (self.nro_remision or '').strip()
+        if not factura and not remision:
+            raise ValueError("Debes ingresar al menos el Nro. factura o el Nro. de remisión.")
+        return self
 
 class PedidoEgresoUpdate(BaseModel):
     nro_factura: Optional[str] = None
@@ -364,6 +415,7 @@ class PedidoEgresoUpdate(BaseModel):
     vehiculo_id: Optional[int] = None
     fecha_despacho_requerida: Optional[date] = None
     detalles: Optional[List[PedidoEgresoDetalleCreate]] = Field(None, max_length=MAX_ITEMS_POR_DOCUMENTO)
+    devoluciones: Optional[List[DevolucionStockItem]] = Field(None, max_length=MAX_ITEMS_POR_DOCUMENTO)
 
 class PedidoEgresoOut(BaseModel):
     id: int
@@ -400,6 +452,7 @@ class DetallePreparadoItem(BaseModel):
 class CambiarStatusEgresoRequest(BaseModel):
     nuevo_status: str = Field(..., pattern="^(pendiente|procesado|entregado)$")
     detalles_preparados: Optional[List[DetallePreparadoItem]] = None
+    devoluciones: Optional[List[DevolucionStockItem]] = Field(None, max_length=MAX_ITEMS_POR_DOCUMENTO)
 
 # ---------------------------------------------------------
 # REPORTE DE INGRESO
