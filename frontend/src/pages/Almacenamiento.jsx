@@ -385,6 +385,8 @@ export default function Almacenamiento() {
                 disabled={loading || submitting}
                 required
                 placeholder="Buscar ubicación de origen"
+                emptyText="No hay ubicaciones registradas"
+                loading={loading}
                 options={ubicacionOrigenOptions}
               />
             </Field>
@@ -397,6 +399,8 @@ export default function Almacenamiento() {
                 disabled={loading || submitting || !ubicacionOrigenId}
                 required
                 placeholder={ubicacionOrigenId ? 'Buscar proveedor por RUC o nombre' : 'Seleccione primero una ubicación de origen'}
+                emptyText="No hay proveedores registrados"
+                loading={loading}
                 options={proveedorOptions}
               />
             </Field>
@@ -478,6 +482,8 @@ export default function Almacenamiento() {
                 disabled={loading || submitting}
                 required
                 placeholder="Buscar ubicación de destino"
+                emptyText="No hay ubicaciones de destino registradas"
+                loading={loading}
                 options={ubicacionDestinoOptions}
               />
             </Field>

@@ -2,7 +2,7 @@ import { Section } from '../ui/Section';
 import { Field, Input, FieldError } from '../ui/Field';
 import { Combobox } from '../ui/Combobox';
 
-export default function IngresoHeaderForm({ formData, onChange, entidades, vehiculos, documentoError }) {
+export default function IngresoHeaderForm({ formData, onChange, entidades, vehiculos, documentoError, cargandoOpciones = false }) {
     const proveedores = entidades.filter(e => e.activo && e.roles.some(r => r.nombre === 'proveedor'));
     const transportistas = entidades.filter(e => e.activo && e.roles.some(r => r.nombre === 'transporte'));
     const choferes = entidades.filter(e => e.activo && e.roles.some(r => r.nombre === 'chofer'));
@@ -28,6 +28,8 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
                             onChange={onChange}
                             required
                             placeholder="Buscar proveedor por RUC o nombre"
+                            emptyText="No hay proveedores registrados"
+                            loading={cargandoOpciones}
                             options={entidadOptions(proveedores)}
                         />
                     </Field>
@@ -61,6 +63,8 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
                             value={formData.empresa_transporte_id}
                             onChange={onChange}
                             placeholder="Buscar transportista por RUC o nombre"
+                            emptyText="No hay transportistas registrados"
+                            loading={cargandoOpciones}
                             options={entidadOptions(transportistas)}
                         />
                     </Field>
@@ -71,6 +75,8 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
                             value={formData.chofer_id}
                             onChange={onChange}
                             placeholder="Buscar chofer por CI o nombre"
+                            emptyText="No hay choferes registrados"
+                            loading={cargandoOpciones}
                             options={entidadOptions(choferes)}
                         />
                     </Field>
@@ -81,6 +87,8 @@ export default function IngresoHeaderForm({ formData, onChange, entidades, vehic
                             value={formData.vehiculo_id}
                             onChange={onChange}
                             placeholder="Buscar vehículo por matrícula"
+                            emptyText="No hay vehículos registrados"
+                            loading={cargandoOpciones}
                             options={vehiculoOptions}
                         />
                     </Field>

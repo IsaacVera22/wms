@@ -10,7 +10,7 @@ const hoyLocal = () => {
     return `${y}-${m}-${day}`;
 };
 
-export default function EgresoHeaderForm({ formData, onChange, entidades, vehiculos, documentoError }) {
+export default function EgresoHeaderForm({ formData, onChange, entidades, vehiculos, documentoError, cargandoOpciones = false }) {
     const proveedores = entidades.filter(e => e.activo && e.roles?.some(r => r.nombre === 'proveedor'));
     const consignatarios = entidades.filter(e => e.activo && e.roles?.some(r => r.nombre === 'consignatario'));
     const transportistas = entidades.filter(e => e.activo && e.roles?.some(r => r.nombre === 'transporte'));
@@ -37,6 +37,8 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
                         onChange={onChange}
                         required
                         placeholder="Buscar proveedor por RUC o nombre"
+                        emptyText="No hay proveedores registrados"
+                        loading={cargandoOpciones}
                         options={entidadOptions(proveedores)}
                     />
                 </Field>
@@ -49,6 +51,8 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
                         required
                         placeholder="Buscar por RUC o nombre"
                         minChars={1}
+                        emptyText="No hay consignatarios registrados"
+                        loading={cargandoOpciones}
                         options={consignatarios.map(cs => ({
                             value: cs.id,
                             label: `${cs.ruc_ci} - ${cs.razon_social_nombre}`,
@@ -107,6 +111,8 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
                             value={formData.empresa_transporte_id}
                             onChange={onChange}
                             placeholder="Buscar transportista por RUC o nombre"
+                            emptyText="No hay transportistas registrados"
+                            loading={cargandoOpciones}
                             options={entidadOptions(transportistas)}
                         />
                     </Field>
@@ -117,6 +123,8 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
                             value={formData.chofer_id}
                             onChange={onChange}
                             placeholder="Buscar chofer por CI o nombre"
+                            emptyText="No hay choferes registrados"
+                            loading={cargandoOpciones}
                             options={entidadOptions(choferes)}
                         />
                     </Field>
@@ -127,6 +135,8 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
                             value={formData.vehiculo_id}
                             onChange={onChange}
                             placeholder="Buscar vehículo por matrícula"
+                            emptyText="No hay vehículos registrados"
+                            loading={cargandoOpciones}
                             options={vehiculoOptions}
                         />
                     </Field>

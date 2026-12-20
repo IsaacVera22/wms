@@ -11,7 +11,8 @@ const Z_INDEX = 9999;
 export function Combobox({
     name, value, onChange, options,
     placeholder = 'Buscar...', invalid = false, required = false, disabled = false, className = '',
-    minChars = 0,
+    minChars = 0, emptyText = 'No hay datos disponibles', loading = false,
+    loadingText = 'Cargando opciones...',
 }) {
     const selected = options.find((o) => String(o.value) === String(value));
     const [texto, setTexto] = useState('');
@@ -132,7 +133,11 @@ export function Combobox({
             }}
             className="overflow-auto bg-surface border border-border-control rounded-control shadow-lg py-1 text-sm"
         >
-            {!suficiente ? (
+            {loading ? (
+                <li className="px-3 py-2 text-muted">{loadingText}</li>
+            ) : options.length === 0 ? (
+                <li className="px-3 py-2 text-muted">{emptyText}</li>
+            ) : !suficiente ? (
                 <li className="px-3 py-2 text-muted">
                     {minChars > 1 ? `Escribe al menos ${minChars} caracteres para buscar` : 'Escribe para buscar'}
                 </li>
@@ -174,7 +179,7 @@ export function Combobox({
                 aria-autocomplete="list"
                 autoComplete="off"
                 disabled={disabled}
-                placeholder={selected && !abierto ? '' : placeholder}
+                placeholder={selected && !abierto ? '' : (loading ? loadingText : placeholder)}
                 value={abierto ? texto : (selected?.label ?? '')}
                 onFocus={() => { setAbierto(true); setTexto(''); setActivo(0); }}
                 onChange={(e) => { setTexto(e.target.value); setActivo(0); setAbierto(true); }}

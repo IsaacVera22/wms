@@ -51,6 +51,7 @@ export default function Ingresos() {
 
   const [entidades, setEntidades] = useState([]);
   const [vehiculos, setVehiculos] = useState([]);
+  const [cargandoMaestros, setCargandoMaestros] = useState(true);
   const [itemsValidos, setItemsValidos] = useState(false);
   const itemsRef = useRef(null);
   const [documentoError, setDocumentoError] = useState(false);
@@ -97,6 +98,8 @@ export default function Ingresos() {
         }
       } catch (err) {
         console.error('Error al cargar maestros:', err);
+      } finally {
+        setCargandoMaestros(false);
       }
     };
     cargarMaestros();
@@ -226,6 +229,7 @@ export default function Ingresos() {
         entidades={entidades}
         vehiculos={vehiculos}
         documentoError={documentoError}
+        cargandoOpciones={cargandoMaestros}
       />
 
       <div className="p-3 bg-surface-alt rounded-control text-sm space-y-2">

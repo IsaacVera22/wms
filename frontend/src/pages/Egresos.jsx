@@ -64,6 +64,7 @@ export default function Egresos() {
 
     const [entidades, setEntidades] = useState([]);
     const [vehiculos, setVehiculos] = useState([]);
+    const [cargandoMaestros, setCargandoMaestros] = useState(true);
 
     const [pedidoAValidar, setPedidoAValidar] = useState(null);
     const [pedidoDetalle, setPedidoDetalle] = useState(null);
@@ -93,6 +94,8 @@ export default function Egresos() {
         }
         } catch (err) {
             console.error("Error al cargar maestros:", err);
+        } finally {
+            setCargandoMaestros(false);
         }
     };
 
@@ -472,6 +475,7 @@ export default function Egresos() {
                         entidades={entidades}
                         vehiculos={vehiculos}
                         documentoError={documentoError}
+                        cargandoOpciones={cargandoMaestros}
                     />
 
                     <EgresoItemsTable
