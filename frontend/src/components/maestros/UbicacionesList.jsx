@@ -11,6 +11,7 @@ import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Field';
 import { Alert } from '../ui/Alert';
 import { UbicacionModal } from './UbicacionModal';
+import { formatVolume, formatWeight } from '../../utils/format';
 
 const SIN_FILTRO = 'todos';
 
@@ -107,13 +108,13 @@ export function UbicacionesList() {
             key: 'capacidad_m3',
             header: 'Capacidad (m³)',
             align: 'right',
-            render: (ub) => <span className="tabular-nums">{Number(ub.capacidad_m3).toFixed(2)}</span>,
+            render: (ub) => <span className="tabular-nums">{formatVolume(ub.capacidad_m3)}</span>,
         },
         {
             key: 'capacidad_kg',
             header: 'Capacidad (kg)',
             align: 'right',
-            render: (ub) => <span className="tabular-nums">{Number(ub.capacidad_kg).toFixed(2)}</span>,
+            render: (ub) => <span className="tabular-nums">{formatWeight(ub.capacidad_kg)}</span>,
         },
         {
             key: 'acciones',

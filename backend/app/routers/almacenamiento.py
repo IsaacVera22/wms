@@ -67,6 +67,7 @@ def listar_inventario(
     total = db.scalar(select(func.count()).select_from(sub)) or 0
     sumas = db.execute(
         select(
+            func.coalesce(func.sum(sub.c.cantidad), 0),
             func.coalesce(func.sum(sub.c.cantidad * sub.c.peso_kg), 0),
             func.coalesce(func.sum(sub.c.cantidad * sub.c.volumen_m3), 0),
         )
@@ -85,7 +86,11 @@ def listar_inventario(
         "total": total,
         "page": page,
         "page_size": page_size,
-        "totales": {"peso_kg": float(sumas[0] or 0), "volumen_m3": float(sumas[1] or 0)},
+        "totales": {
+            "cantidad": int(sumas[0] or 0),
+            "peso_kg": float(sumas[1] or 0),
+            "volumen_m3": float(sumas[2] or 0),
+        },
     }
 
 @router.post("/transferencia")

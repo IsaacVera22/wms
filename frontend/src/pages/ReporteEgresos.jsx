@@ -13,6 +13,7 @@ import { Pagination } from '../components/ui/Pagination';
 import { Button } from '../components/ui/Button';
 import { ColumnasModal } from '../components/ui/ColumnasModal';
 import { exportRowsToExcel, fetchAllPages } from '../utils/exportExcel';
+import { formatVolume, formatWeight } from '../utils/format';
 
 
 const aISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -67,8 +68,8 @@ const columns = [
         render: (r) => <span className="block max-w-xs truncate" title={r.descripcion}>{r.descripcion}</span>,
     },
     { key: 'cantidad', header: 'Cant.', align: 'right', render: (r) => <span className="font-medium">{r.cantidad}</span> },
-    { key: 'volumen', header: 'Vol (m³)', align: 'right', render: (r) => Number(r.volumen_total_m3).toFixed(6) },
-    { key: 'peso', header: 'Peso (kg)', align: 'right', render: (r) => Number(r.peso_total_kg).toFixed(2) },
+    { key: 'volumen', header: 'Vol (m³)', align: 'right', render: (r) => formatVolume(r.volumen_total_m3) },
+    { key: 'peso', header: 'Peso (kg)', align: 'right', render: (r) => formatWeight(r.peso_total_kg) },
 ];
 
 const columnasExcel = [
@@ -85,8 +86,8 @@ const columnasExcel = [
     { key: 'codigo', label: 'Código', getValue: (r) => r.codigo || '' },
     { key: 'descripcion', label: 'Descripción', getValue: (r) => r.descripcion || '' },
     { key: 'cantidad', label: 'Cantidad', getValue: (r) => r.cantidad ?? '' },
-    { key: 'volumen', label: 'Volumen (m³)', getValue: (r) => Number(r.volumen_total_m3 ?? 0).toFixed(6) },
-    { key: 'peso', label: 'Peso (kg)', getValue: (r) => Number(r.peso_total_kg ?? 0).toFixed(2) },
+    { key: 'volumen', label: 'Volumen (m³)', getValue: (r) => Number(r.volumen_total_m3 ?? 0) },
+    { key: 'peso', label: 'Peso (kg)', getValue: (r) => Number(r.peso_total_kg ?? 0) },
 ];
 
 const columnasOpciones = columnasExcel.map(({ key, label }) => ({ key, label }));
@@ -152,8 +153,8 @@ export default function ReporteEgresos() {
     };
 
     const totalCantidad = totales?.cantidad ?? 0;
-    const totalVolumen = Number(totales?.volumen ?? 0).toFixed(6);
-    const totalPeso = Number(totales?.peso ?? 0).toFixed(2);
+    const totalVolumen = formatVolume(totales?.volumen ?? 0);
+    const totalPeso = formatWeight(totales?.peso ?? 0);
 
     const columnasTabla = columns.filter((c) => columnasVisibles.includes(c.key));
     const columnasParaExcel = columnasExcel.filter((c) => columnasVisibles.includes(c.key));

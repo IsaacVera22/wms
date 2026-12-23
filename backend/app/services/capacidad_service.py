@@ -33,12 +33,31 @@ def _kg(valor: Decimal) -> Decimal:
     return _dec(valor).quantize(Q_KG, rounding=ROUND_HALF_UP)
 
 
+def _separar_miles(entero: str) -> str:
+    return f"{int(entero):,}".replace(",", ".")
+
+
+def _fmt_decimal(valor: Decimal, decimales: int, minimo: int = 0) -> str:
+    cuantizado = valor.quantize(Decimal(1).scaleb(-decimales), rounding=ROUND_HALF_UP)
+    signo = "-" if cuantizado < 0 else ""
+    texto = f"{abs(cuantizado):.{decimales}f}"
+    entero, _, fraccion = texto.partition(".")
+    fraccion = fraccion.rstrip("0")
+    if len(fraccion) < minimo:
+        fraccion = fraccion.ljust(minimo, "0")
+    entero_con_sep = _separar_miles(entero)
+    return f"{signo}{entero_con_sep},{fraccion}" if fraccion else f"{signo}{entero_con_sep}"
+
+
 def _fmt_m3(valor) -> str:
-    return f"{_m3(_dec(valor)):.6f}"
+    numero = _dec(valor)
+    if 0 < numero < Decimal("0.001"):
+        return "< 0,001"
+    return _fmt_decimal(numero, 3)
 
 
 def _fmt_kg(valor) -> str:
-    return f"{_kg(_dec(valor)):.2f}"
+    return _fmt_decimal(_dec(valor), 2, minimo=2)
 
 
 def obtener_ocupaciones(db: Session, ubicacion_ids=None) -> dict[int, dict]:

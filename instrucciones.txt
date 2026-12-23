@@ -1,10 +1,9 @@
-Respuesta a tus puntos:
+En la app WMS, pantalla Tablero, integra la tarjeta "Ocupación del depósito" dentro de la tarjeta "Stock actual" para no repetir volumen y peso:
 
-1. NOTA TÉCNICA (editar un producto cambia retroactivamente la ocupación): NO es el comportamiento esperado sin control. Al editar peso o dimensiones de un artículo, antes de guardar recalcula la ocupación de todas las ubicaciones que tengan stock de ese artículo, con los nuevos valores. Si alguna ubicación quedara por encima de su capacidad en m³ o en kg, NO guardes el cambio. Muestra la lista de ubicaciones afectadas con ocupación resultante, capacidad y exceso (m³ y kg), y el mensaje: "No se puede guardar. La ubicación X quedaría con N m³ / N kg y su capacidad es M m³ / M kg. Libere espacio o aumente la capacidad de la ubicación." Si ninguna se excede, o el artículo no tiene stock, guarda normalmente. Aplica en interfaz y en backend.
-
-2. DECISIÓN A CONFIRMAR (punto 5, Egresos y devolver_inventario): el punto 5 ya NO aplica, el egreso entra en el alcance. Validá la capacidad en devolver_inventario:
-- Al devolver stock, verifica que la ubicación destino tenga capacidad suficiente en m³ y kg para la cantidad devuelta.
-- Si no la tiene (por ejemplo, porque se ocupó o se redujo su capacidad mientras la mercadería estaba en egreso), muestra qué límite se excede (m³, kg o ambos), cuánto se necesita y cuánto hay libre.
-- En ese caso, obliga al usuario a elegir otra ubicación con capacidad suficiente (incluida Cuarentena), permitiendo repartir la cantidad entre varias. No permitas confirmar la devolución hasta que haya un destino válido.
-- Como complemento: la mercadería en egreso pendiente debe seguir contando como ocupación de su ubicación origen hasta que el egreso se confirme, y la edición de capacidad de una ubicación no puede dejarla por debajo de esa ocupación. Así el caso anterior solo ocurre si el stock ya se descontó al iniciar el egreso.
-- Aplica en interfaz y en backend.
+1. "Stock actual" debe ocupar todo el ancho, con dos columnas: Volumen y Peso. Debajo, "Ingresos" y "Egresos" en dos columnas iguales.
+2. En cada columna muestra el stock actual, la barra con el porcentaje de ocupación, ocupado / capacidad y el libre.
+3. Mantén "Unidades" y la aclaración "Incluye Cuarentena y reservas pendientes", indicando que corresponde a la ocupación.
+4. El stock actual y lo ocupado pueden ser valores distintos (por las reservas pendientes). No reemplaces uno por otro: conserva el cálculo de cada uno. Si difieren, muestra lo reservado para que se entienda la diferencia.
+5. Elimina la tarjeta separada "Ocupación del depósito".
+6. Conserva el formato actual de números, el estilo visual y el diseño adaptable a pantallas pequeñas.
+7. Verifica que la capacidad total incluya correctamente todas las ubicaciones, también CUARENTENA. Hoy el Tablero muestra 303 m³ y en otro entorno CUARENTENA figura con 999.999 m³. Si es un error de cálculo, explícame la causa antes de cambiarlo.

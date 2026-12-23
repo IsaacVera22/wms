@@ -13,6 +13,7 @@ import { Field, Input } from '../components/ui/Field';
 import { Combobox } from '../components/ui/Combobox';
 import SearchBar from '../components/ui/SearchBar';
 import { obtenerMensajeError } from '../utils/apiError';
+import { formatVolume, formatWeight } from '../utils/format';
 
 const TOLERANCIA_M3 = 0.000001;
 const TOLERANCIA_KG = 0.005;
@@ -29,10 +30,10 @@ const evaluarCapacidadDestino = (ubicacion, volMover, pesoMover) => {
   const partes = [];
 
   if (excedeM3) {
-    partes.push(`Volumen: se requieren ${Number(volMover).toFixed(6)} m³ y hay disponibles ${disponibleM3.toFixed(6)} m³`);
+    partes.push(`Volumen: se requieren ${formatVolume(volMover)} m³ y hay disponibles ${formatVolume(disponibleM3)} m³`);
   }
   if (excedeKg) {
-    partes.push(`Peso: se requieren ${Number(pesoMover).toFixed(2)} kg y hay disponibles ${disponibleKg.toFixed(2)} kg`);
+    partes.push(`Peso: se requieren ${formatWeight(pesoMover)} kg y hay disponibles ${formatWeight(disponibleKg)} kg`);
   }
 
   return {
@@ -56,15 +57,15 @@ function OcupacionActual({ codigoUbicacion, pesoKg, volM3, capacidadM3, capacida
       <p className="flex justify-between gap-3">
         <span className="text-muted">Volumen</span>
         <span className="font-medium text-[#b45309] tabular-nums">
-          {Number(volM3).toFixed(6)} / {Number(capacidadM3).toFixed(6)} m³
-          {' '}(libre: {Number(disponibleM3).toFixed(6)} m³)
+          {formatVolume(volM3)} / {formatVolume(capacidadM3)} m³
+          {' '}(libre: {formatVolume(disponibleM3)} m³)
         </span>
       </p>
       <p className="flex justify-between gap-3">
         <span className="text-muted">Peso</span>
         <span className="font-medium text-[#1d4ed8] tabular-nums">
-          {Number(pesoKg).toFixed(2)} / {Number(capacidadKg).toFixed(2)} kg
-          {' '}(libre: {Number(disponibleKg).toFixed(2)} kg)
+          {formatWeight(pesoKg)} / {formatWeight(capacidadKg)} kg
+          {' '}(libre: {formatWeight(disponibleKg)} kg)
         </span>
       </p>
     </div>
@@ -93,11 +94,11 @@ function ResumenMovimiento({ cantidad, pesoUnitario, volUnitario, codigo, descri
       </p>
       <p className="flex justify-between">
         <span className="text-muted">Volumen total</span>
-        <span className="font-medium text-[#b45309]">{volTotal.toFixed(6)} m³</span>
+        <span className="font-medium text-[#b45309]">{formatVolume(volTotal)} m³</span>
       </p>
       <p className="flex justify-between">
         <span className="text-muted">Peso total</span>
-        <span className="font-medium text-[#1d4ed8]">{pesoTotal.toFixed(2)} kg</span>
+        <span className="font-medium text-[#1d4ed8]">{formatWeight(pesoTotal)} kg</span>
       </p>
     </div>
   );
@@ -127,13 +128,13 @@ function Proyeccion({
       <p className="flex justify-between gap-3">
         <span className="text-muted">Volumen proyectado</span>
         <span className={`font-medium tabular-nums ${excedeM3 ? 'text-danger' : 'text-[#b45309]'}`}>
-          {volProyectado.toFixed(6)} / {Number(capacidadM3).toFixed(6)} m³
+          {formatVolume(volProyectado)} / {formatVolume(capacidadM3)} m³
         </span>
       </p>
       <p className="flex justify-between gap-3">
         <span className="text-muted">Peso proyectado</span>
         <span className={`font-medium tabular-nums ${excedeKg ? 'text-danger' : 'text-[#1d4ed8]'}`}>
-          {pesoProyectado.toFixed(2)} / {Number(capacidadKg).toFixed(2)} kg
+          {formatWeight(pesoProyectado)} / {formatWeight(capacidadKg)} kg
         </span>
       </p>
     </div>

@@ -5,6 +5,7 @@ import { Alert } from '../components/ui/Alert';
 import { Button } from '../components/ui/Button';
 import api from '../api/axios';
 import { obtenerMensajeError } from '../utils/apiError';
+import { formatVolume, formatWeight } from '../utils/format';
 import IngresoHeaderForm from '../components/ingresos/IngresoHeaderForm';
 import IngresoItemsTable from '../components/ingresos/IngresoItemsTable';
 
@@ -28,10 +29,10 @@ const evaluarCapacidad = (capacidad, totalM3, totalKg) => {
   const partes = [];
 
   if (excedeM3) {
-    partes.push(`Volumen: se requieren ${totalM3.toFixed(6)} m³ y hay disponibles ${disponibleM3.toFixed(6)} m³`);
+    partes.push(`Volumen: se requieren ${formatVolume(totalM3)} m³ y hay disponibles ${formatVolume(disponibleM3)} m³`);
   }
   if (excedeKg) {
-    partes.push(`Peso: se requieren ${totalKg.toFixed(2)} kg y hay disponibles ${disponibleKg.toFixed(2)} kg`);
+    partes.push(`Peso: se requieren ${formatWeight(totalKg)} kg y hay disponibles ${formatWeight(disponibleKg)} kg`);
   }
 
   const codigo = capacidad.codigo_ubicacion || 'CUARENTENA-0-0';
@@ -245,18 +246,18 @@ export default function Ingresos() {
         ) : capacidadCuarentena ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-muted">
             <p>
-              Volumen: ocupado <span className="font-medium text-app-text">{Number(capacidadCuarentena.ocupado_m3).toFixed(6)} m³</span>
-              {' '}/ capacidad <span className="font-medium text-app-text">{Number(capacidadCuarentena.capacidad_m3).toFixed(6)} m³</span>
-              {' '}· libre <span className="font-medium text-success">{Number(capacidadCuarentena.disponible_m3).toFixed(6)} m³</span>
+              Volumen: ocupado <span className="font-medium text-app-text">{formatVolume(capacidadCuarentena.ocupado_m3)} m³</span>
+              {' '}/ capacidad <span className="font-medium text-app-text">{formatVolume(capacidadCuarentena.capacidad_m3)} m³</span>
+              {' '}· libre <span className="font-medium text-success">{formatVolume(capacidadCuarentena.disponible_m3)} m³</span>
             </p>
             <p>
-              Peso: ocupado <span className="font-medium text-app-text">{Number(capacidadCuarentena.ocupado_kg).toFixed(2)} kg</span>
-              {' '}/ capacidad <span className="font-medium text-app-text">{Number(capacidadCuarentena.capacidad_kg).toFixed(2)} kg</span>
-              {' '}· libre <span className="font-medium text-success">{Number(capacidadCuarentena.disponible_kg).toFixed(2)} kg</span>
+              Peso: ocupado <span className="font-medium text-app-text">{formatWeight(capacidadCuarentena.ocupado_kg)} kg</span>
+              {' '}/ capacidad <span className="font-medium text-app-text">{formatWeight(capacidadCuarentena.capacidad_kg)} kg</span>
+              {' '}· libre <span className="font-medium text-success">{formatWeight(capacidadCuarentena.disponible_kg)} kg</span>
             </p>
             <p>
-              Ingreso actual: <span className="font-medium text-app-text">{totales.m3.toFixed(6)} m³</span>
-              {' '}/ <span className="font-medium text-app-text">{totales.kg.toFixed(2)} kg</span>
+              Ingreso actual: <span className="font-medium text-app-text">{formatVolume(totales.m3)} m³</span>
+              {' '}/ <span className="font-medium text-app-text">{formatWeight(totales.kg)} kg</span>
             </p>
           </div>
         ) : (

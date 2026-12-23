@@ -5,6 +5,7 @@ import { Alert } from '../ui/Alert';
 import { Field, Input } from '../ui/Field';
 import api from '../../api/axios';
 import { obtenerMensajeError } from '../../utils/apiError';
+import { formatVolume, formatWeight } from '../../utils/format';
 
 export const UbicacionModal = ({ isOpen, onClose, onSave, ubicacionEditar }) => {
     const [formData, setFormData] = useState(() => (
@@ -227,15 +228,15 @@ export const UbicacionModal = ({ isOpen, onClose, onSave, ubicacionEditar }) => 
                                 <p className="flex justify-between gap-3">
                                     <span className="text-muted">Volumen</span>
                                     <span className="tabular-nums">
-                                        {Number(capacidadActual.ocupado_m3).toFixed(6)} m³ / {Number(capacidadActual.capacidad_m3).toFixed(2)} m³
-                                        {' '}(libre: {Number(capacidadActual.disponible_m3).toFixed(6)} m³)
+                                        {formatVolume(capacidadActual.ocupado_m3)} m³ / {formatVolume(capacidadActual.capacidad_m3)} m³
+                                        {' '}(libre: {formatVolume(capacidadActual.disponible_m3)} m³)
                                     </span>
                                 </p>
                                 <p className="flex justify-between gap-3">
                                     <span className="text-muted">Peso</span>
                                     <span className="tabular-nums">
-                                        {Number(capacidadActual.ocupado_kg).toFixed(2)} kg / {Number(capacidadActual.capacidad_kg).toFixed(2)} kg
-                                        {' '}(libre: {Number(capacidadActual.disponible_kg).toFixed(2)} kg)
+                                        {formatWeight(capacidadActual.ocupado_kg)} kg / {formatWeight(capacidadActual.capacidad_kg)} kg
+                                        {' '}(libre: {formatWeight(capacidadActual.disponible_kg)} kg)
                                     </span>
                                 </p>
                             </>

@@ -12,6 +12,7 @@ import api from '../../api/axios';
 import { ProductoModal } from './ProductoModal';
 import { usePaginatedList } from '../../hooks/usePaginatedList';
 import { Pagination } from '../ui/Pagination';
+import { formatVolume, formatWeight } from '../../utils/format';
 
 export function ProductosList() {
     const navigate = useNavigate();
@@ -87,8 +88,8 @@ export function ProductosList() {
         { key: 'descripcion', header: 'Descripción' },
         { key: 'proveedor', header: 'Proveedor', render: (p) => p.proveedor?.razon_social_nombre || '-' },
         { key: 'dimensiones', header: 'Dimensiones', align: 'center', render: (p) => `${p.alto_cm} x ${p.largo_cm} x ${p.ancho_cm} cm` },
-        { key: 'volumen', header: 'Volumen', align: 'right', render: (p) => `${Number(p.volumen_m3).toFixed(6)} m³` },
-        { key: 'peso', header: 'Peso', align: 'right', render: (p) => `${p.peso_kg} kg` },
+        { key: 'volumen', header: 'Volumen', align: 'right', render: (p) => `${formatVolume(p.volumen_m3)} m³` },
+        { key: 'peso', header: 'Peso', align: 'right', render: (p) => `${formatWeight(p.peso_kg)} kg` },
         { key: 'acciones', header: 'Acciones', align: 'right',
             render: (p) => (
                 <button

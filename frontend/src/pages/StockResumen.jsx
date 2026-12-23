@@ -11,6 +11,7 @@ import SearchBar from "../components/ui/SearchBar";
 import { Pagination } from "../components/ui/Pagination";
 
 import api from "../api/axios";
+import { formatVolume, formatWeight } from "../utils/format";
 
 const columns = [
     { key: "codigo", header: "Código", render: (d) => <span className="font-medium">{d.codigo}</span> },
@@ -23,7 +24,7 @@ const columns = [
         align: "right",
         render: (d) => (
             <span className="text-[#b45309]">
-                {(Number(d.cantidad) * Number(d.volumen_m3)).toFixed(6)} m³
+                {formatVolume(Number(d.cantidad) * Number(d.volumen_m3))} m³
             </span>
         ),
     },
@@ -33,7 +34,7 @@ const columns = [
         align: "right",
         render: (d) => (
             <span className="text-[#1d4ed8]">
-                {(Number(d.cantidad) * Number(d.peso_kg)).toFixed(2)} kg
+                {formatWeight(Number(d.cantidad) * Number(d.peso_kg))} kg
             </span>
         ),
     },

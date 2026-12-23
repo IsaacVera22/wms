@@ -6,6 +6,7 @@ import { Alert } from './Alert';
 import { Input } from './Field';
 import { celdaEditableClase, celdaEditableResaltadaClase } from './gridStyles';
 import { MAX_ITEMS_POR_DOCUMENTO, aNumero, cantidadValida, normalizarCodigo } from './itemsGridUtils';
+import { formatVolume, formatWeight } from '../../utils/format';
 
 const MIN_ROWS = 10;
 const CANTIDAD_POR_DEFECTO = 10;
@@ -806,10 +807,10 @@ const ItemsGrid = forwardRef(function ItemsGrid({
                                             )}
                                         </td>
                                         <td className={`px-2 py-1.5 border-r border-border text-right tabular-nums ${resaltar ? '' : 'bg-surface-alt'}`}>
-                                            {volumen === null ? '—' : volumen.toFixed(6)}
+                                            {volumen === null ? '—' : formatVolume(volumen)}
                                         </td>
                                         <td className={`px-2 py-1.5 border-r border-border text-right tabular-nums ${resaltar ? '' : 'bg-surface-alt'}`}>
-                                            {peso === null ? '—' : peso.toFixed(2)}
+                                            {peso === null ? '—' : formatWeight(peso)}
                                         </td>
                                         <td className={`px-1 py-1 text-center ${resaltar ? '' : 'bg-surface-alt'}`}>
                                             <button
@@ -831,8 +832,8 @@ const ItemsGrid = forwardRef(function ItemsGrid({
                                 <td className="px-2 py-2 text-right font-semibold border-r border-border">Totales</td>
                                 <td className="px-2 py-2 text-right font-semibold tabular-nums border-r border-border">{totalCantidad}</td>
                                 <td className="border-r border-border" />
-                                <td className="px-2 py-2 text-right font-semibold tabular-nums border-r border-border">{totalVolumen.toFixed(6)} m³</td>
-                                <td className="px-2 py-2 text-right font-semibold tabular-nums border-r border-border">{totalPeso.toFixed(2)} kg</td>
+                                <td className="px-2 py-2 text-right font-semibold tabular-nums border-r border-border">{formatVolume(totalVolumen)} m³</td>
+                                <td className="px-2 py-2 text-right font-semibold tabular-nums border-r border-border">{formatWeight(totalPeso)} kg</td>
                                 <td />
                             </tr>
                         </tfoot>

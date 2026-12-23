@@ -5,6 +5,7 @@ import { Alert } from '../ui/Alert';
 import { Field, Input, Select } from '../ui/Field';
 import api from '../../api/axios';
 import { obtenerMensajeError } from '../../utils/apiError';
+import { formatVolume, formatWeight } from '../../utils/format';
 
 const medidas = [
     { name: 'alto_cm', label: 'Alto (cm)', placeholder: '20' },
@@ -50,7 +51,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
     const altoCm = parseFloat(formData.alto_cm) || 0;
     const largoCm = parseFloat(formData.largo_cm) || 0;
     const anchoCm = parseFloat(formData.ancho_cm) || 0;
-    const volumenCalculado = ((altoCm * largoCm * anchoCm) / 1000000).toFixed(6);
+    const volumenCalculado = (altoCm * largoCm * anchoCm) / 1000000;
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -124,13 +125,13 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
                                     <tr key={item.ubicacion_id} className="border-t border-border">
                                         <td className="px-2 py-2 font-mono font-medium">{item.codigo_ubicacion}</td>
                                         <td className="px-2 py-2 text-right tabular-nums">
-                                            {Number(item.ocupado_m3).toFixed(6)} m³ / {Number(item.ocupado_kg).toFixed(2)} kg
+                                            {formatVolume(item.ocupado_m3)} m³ / {formatWeight(item.ocupado_kg)} kg
                                         </td>
                                         <td className="px-2 py-2 text-right tabular-nums">
-                                            {Number(item.capacidad_m3).toFixed(2)} m³ / {Number(item.capacidad_kg).toFixed(2)} kg
+                                            {formatVolume(item.capacidad_m3)} m³ / {formatWeight(item.capacidad_kg)} kg
                                         </td>
                                         <td className="px-2 py-2 text-right tabular-nums text-danger font-medium">
-                                            {Number(item.exceso_m3).toFixed(6)} m³ / {Number(item.exceso_kg).toFixed(2)} kg
+                                            {formatVolume(item.exceso_m3)} m³ / {formatWeight(item.exceso_kg)} kg
                                         </td>
                                     </tr>
                                 ))}
@@ -191,7 +192,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
                 </div>
 
                 <Field label="Volumen unitario (m³)">
-                    <Input value={`${volumenCalculado} m3`} disabled />
+                    <Input value={`${formatVolume(volumenCalculado)} m³`} disabled />
                 </Field>
             </form>
         </Modal>

@@ -304,6 +304,7 @@ class InventarioOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class InventarioTotales(BaseModel):
+    cantidad: int = 0
     peso_kg: float
     volumen_m3: float
 

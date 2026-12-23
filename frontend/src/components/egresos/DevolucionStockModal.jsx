@@ -5,6 +5,7 @@ import { Button } from '../ui/Button';
 import { Alert } from '../ui/Alert';
 import { Input, Select } from '../ui/Field';
 import { obtenerMensajeError } from '../../utils/apiError';
+import { formatVolume, formatWeight } from '../../utils/format';
 
 const TOLERANCIA_M3 = 0.000001;
 const TOLERANCIA_KG = 0.005;
@@ -104,12 +105,12 @@ export function DevolucionStockModal({ isOpen, onClose, conflicto, onConfirmar }
 
         if (consumo.m3 > disponibleM3 + TOLERANCIA_M3) {
             agregarError(
-                `Capacidad insuficiente en ${ubicacion.codigo_ubicacion}. Volumen: se requieren ${consumo.m3.toFixed(6)} m³ y hay disponibles ${disponibleM3.toFixed(6)} m³.`
+                `Capacidad insuficiente en ${ubicacion.codigo_ubicacion}. Volumen: se requieren ${formatVolume(consumo.m3)} m³ y hay disponibles ${formatVolume(disponibleM3)} m³.`
             );
         }
         if (consumo.kg > disponibleKg + TOLERANCIA_KG) {
             agregarError(
-                `Capacidad insuficiente en ${ubicacion.codigo_ubicacion}. Peso: se requieren ${consumo.kg.toFixed(2)} kg y hay disponibles ${disponibleKg.toFixed(2)} kg.`
+                `Capacidad insuficiente en ${ubicacion.codigo_ubicacion}. Peso: se requieren ${formatWeight(consumo.kg)} kg y hay disponibles ${formatWeight(disponibleKg)} kg.`
             );
         }
     }
@@ -156,7 +157,7 @@ export function DevolucionStockModal({ isOpen, onClose, conflicto, onConfirmar }
         <option key={ubicacion.id} value={ubicacion.id}>
             {ubicacion.codigo_ubicacion}
             {ubicacion.es_cuarentena ? ' (Cuarentena)' : ''}
-            {' '}— libre {numeroSeguro(ubicacion.disponible_m3).toFixed(6)} m³ / {numeroSeguro(ubicacion.disponible_kg).toFixed(2)} kg
+            {' '}— libre {formatVolume(numeroSeguro(ubicacion.disponible_m3))} m³ / {formatWeight(numeroSeguro(ubicacion.disponible_kg))} kg
         </option>
     ));
 

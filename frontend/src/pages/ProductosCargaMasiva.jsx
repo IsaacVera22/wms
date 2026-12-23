@@ -8,6 +8,7 @@ import { Alert } from '../components/ui/Alert';
 import { Field, Input, Select } from '../components/ui/Field';
 import { celdaEditableClase, celdaEditableResaltadaClase } from '../components/ui/gridStyles';
 import api from '../api/axios';
+import { formatVolume } from '../utils/format';
 
 const MIN_ROWS = 10;
 const MAX_ROWS = 100;
@@ -81,7 +82,7 @@ const volumenFila = (fila) => {
     const largo = numeroPositivo(fila.largo_cm);
     const ancho = numeroPositivo(fila.ancho_cm);
     if (alto === null || largo === null || ancho === null) return '—';
-    return ((alto * largo * ancho) / 1000000).toFixed(6);
+    return formatVolume((alto * largo * ancho) / 1000000);
 };
 
 export default function ProductosCargaMasiva() {
