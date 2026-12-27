@@ -95,6 +95,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
 
     const inputsRef = useRef(new Map());
     const ultimaSolicitudRef = useRef(new Map());
+    const resolucionPendienteRef = useRef(new Map());
     const filasRef = useRef(filas);
     const initialRowsRef = useRef(initialRows);
     const resetAnteriorRef = useRef(resetKey);
@@ -106,8 +107,15 @@ const ItemsGrid = forwardRef(function ItemsGrid({
 
     useEffect(() => { resolverCodigosRef.current = resolverCodigos; }, [resolverCodigos]);
     useEffect(() => { aplicarResultadoRef.current = aplicarResultado; }, [aplicarResultado]);
-    useEffect(() => { filasRef.current = filas; }, [filas]);
     useEffect(() => { initialRowsRef.current = initialRows; }, [initialRows]);
+
+    const actualizarFilas = useCallback((actualizador) => {
+        const previas = filasRef.current;
+        const siguientes = typeof actualizador === 'function' ? actualizador(previas) : actualizador;
+        filasRef.current = siguientes;
+        setFilas(siguientes);
+        return siguientes;
+    }, []);
 
     const registrarRef = (key, campo) => (elemento) => {
         const entrada = inputsRef.current.get(key) || {};
@@ -187,7 +195,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
         try {
             const mapa = await resolverCodigosBatch(codigos);
             const aplicar = aplicarResultadoRef.current;
-            setFilas((previas) => previas.map((fila) => {
+            actualizarFilas((previas) => previas.map((fila) => {
                 const clave = normalizarCodigo(fila.codigo);
                 if (!clave || !vistos.has(clave)) return fila;
                 return aplicar(fila, mapa.get(clave));
@@ -197,18 +205,20 @@ const ItemsGrid = forwardRef(function ItemsGrid({
         } finally {
             setResolviendo(false);
         }
-    }, [enabled, requiereStock, resolverCodigosBatch]);
+    }, [enabled, requiereStock, resolverCodigosBatch, actualizarFilas]);
 
     // Al cambiar de contexto (proveedor/consignatario) se reinicia la grilla.
     useEffect(() => {
         if (resetAnteriorRef.current === resetKey) return;
         resetAnteriorRef.current = resetKey;
         const filasBase = crearFilasIniciales(initialRowsRef.current);
-        setFilas(filasBase);
+        ultimaSolicitudRef.current.clear();
+        resolucionPendienteRef.current.clear();
+        actualizarFilas(filasBase);
         setAviso('');
         setResumenPegado('');
         resolverFilasIniciales(filasBase);
-    }, [resetKey, crearFilasIniciales, resolverFilasIniciales]);
+    }, [resetKey, crearFilasIniciales, resolverFilasIniciales, actualizarFilas]);
 
     // Resolver códigos precargados (por ejemplo al editar un egreso).
     useEffect(() => {
@@ -220,6 +230,10 @@ const ItemsGrid = forwardRef(function ItemsGrid({
         if (!codigo || !enabled) return { estado: 'vacio', ignorado: true };
 
         const clave = normalizarCodigo(codigo);
+        if (resolucionPendienteRef.current.get(fila.key) === clave) {
+            return { estado: 'pending', ignorado: true };
+        }
+        resolucionPendienteRef.current.set(fila.key, clave);
         const solicitudId = (ultimaSolicitudRef.current.get(fila.key) || 0) + 1;
         ultimaSolicitudRef.current.set(fila.key, solicitudId);
 
@@ -234,7 +248,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
                 return { estado: aplicada.estado, ignorado: true };
             }
 
-            setFilas((previas) => {
+            actualizarFilas((previas) => {
                 const actualizada = previas.map((f) => {
                     if (f.key !== fila.key) return f;
                     if (normalizarCodigo(f.codigo) !== clave) return f;
@@ -247,20 +261,19 @@ const ItemsGrid = forwardRef(function ItemsGrid({
             if (ultimaSolicitudRef.current.get(fila.key) !== solicitudId || !esCodigoActual(fila.key, codigo)) {
                 return { estado: 'invalido', ignorado: true };
             }
-            setFilas((previas) => previas.map((f) =>
+            actualizarFilas((previas) => previas.map((f) =>
                 f.key === fila.key && normalizarCodigo(f.codigo) === clave
                     ? { ...f, producto: null, estado: 'invalido', error: 'Código no encontrado' }
                     : f
             ));
             return { estado: 'invalido', ignorado: false };
         } finally {
-            if (ultimaSolicitudRef.current.get(fila.key) === solicitudId) {
-                // solo apaga si no hay otra solicitud más nueva de esta fila; globalmente
-                // puede haber otras, pero mantenemos simple con un toggle por fin de request
+            if (resolucionPendienteRef.current.get(fila.key) === clave) {
+                resolucionPendienteRef.current.delete(fila.key);
             }
             setResolviendo(false);
         }
-    }, [enabled, resolverCodigosBatch]);
+    }, [enabled, resolverCodigosBatch, actualizarFilas]);
 
     const parsearPegado = (texto) => {
         const lineas = texto.replace(/\r/g, '').split('\n');
@@ -320,7 +333,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
         let totalPegadas = 0;
         let seAlcanzoMaximo = false;
 
-        setFilas((previas) => {
+        actualizarFilas((previas) => {
             const nuevas = previas.map((fila) => ({ ...fila }));
             const vaciasDisponibles = [];
             for (let i = filaInicio; i < nuevas.length; i += 1) {
@@ -405,7 +418,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
             if (!fila) return;
             setAviso('');
             setResumenPegado('');
-            setFilas((previas) => previas.map((f, i) => (
+            actualizarFilas((previas) => previas.map((f, i) => (
                 i === filaInicio
                     ? { ...f, codigo, producto: null, estado: 'borrador', error: '' }
                     : f
@@ -425,7 +438,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
     const manejarCodigoChange = (key, valor) => {
         setAviso('');
         setResumenPegado('');
-        setFilas((previas) => previas.map((fila) => {
+        actualizarFilas((previas) => previas.map((fila) => {
             if (fila.key !== key) return fila;
             return {
                 ...fila,
@@ -438,7 +451,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
     };
 
     const manejarCantidadChange = (key, valor) => {
-        setFilas((previas) => previas.map((fila) =>
+        actualizarFilas((previas) => previas.map((fila) =>
             fila.key === key ? { ...fila, cantidad: valor } : fila
         ));
     };
@@ -483,7 +496,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
 
         if (filasActuales.length >= maxRows) return;
         const nueva = nuevaFila();
-        setFilas((previas) => [...previas, nueva]);
+        actualizarFilas((previas) => [...previas, nueva]);
         enfocar(nueva.key, 'codigo');
     };
 
@@ -501,7 +514,6 @@ const ItemsGrid = forwardRef(function ItemsGrid({
                 setFilaActiva((actual) => (actual === fila.key ? null : actual));
             }
             if (!codigo) return;
-            if (focoSigueEnFila(fila.key)) return;
             const actual = filasRef.current.find((f) => f.key === fila.key);
             if (!actual) return;
             if (actual.estado === 'ok' || actual.estado === 'invalido') return;
@@ -537,13 +549,14 @@ const ItemsGrid = forwardRef(function ItemsGrid({
         }
         const disponibles = maxRows - filas.length;
         const agregar = Math.min(solicitadas, disponibles);
-        setFilas((previas) => [...previas, ...filasVacias(agregar)]);
+        actualizarFilas((previas) => [...previas, ...filasVacias(agregar)]);
         setAviso(agregar < solicitadas ? `Solo se agregaron ${agregar} filas por el límite de ${maxRows}.` : '');
     };
 
     const eliminarFila = (key) => {
         ultimaSolicitudRef.current.delete(key);
-        setFilas((previas) => {
+        resolucionPendienteRef.current.delete(key);
+        actualizarFilas((previas) => {
             const restantes = previas.filter((fila) => fila.key !== key);
             while (restantes.length < minRows) restantes.push(nuevaFila());
             return restantes;
@@ -652,7 +665,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
                     return aplicar({ ...fila, codigo }, mapa.get(clave));
                 }));
                 // Aplicar al estado para que la UI refleje el resultado.
-                setFilas(filasBase);
+                actualizarFilas(filasBase);
             } catch {
                 // Marcar las pendientes como inválidas para mostrar feedback claro.
                 filasBase = actuales.map((fila) => {
@@ -661,7 +674,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
                     if (fila.estado === 'ok' || fila.estado === 'invalido') return fila;
                     return { ...fila, producto: null, estado: 'invalido', error: 'Código no encontrado' };
                 });
-                setFilas(filasBase);
+                actualizarFilas(filasBase);
             } finally {
                 setResolviendo(false);
             }
@@ -672,7 +685,7 @@ const ItemsGrid = forwardRef(function ItemsGrid({
         onDetallesChange?.(resultado.detalles);
         onValidChange?.(resultado.valido);
         return { detalles: resultado.detalles, valido: resultado.valido };
-    }, [enabled, excedeMaximo, resolverCodigosBatch, calcularDetalles, onDetallesChange, onValidChange]);
+    }, [enabled, excedeMaximo, resolverCodigosBatch, calcularDetalles, onDetallesChange, onValidChange, actualizarFilas]);
 
     useImperativeHandle(ref, () => ({ commit }), [commit]);
 

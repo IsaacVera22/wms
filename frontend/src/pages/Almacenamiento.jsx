@@ -188,8 +188,6 @@ export default function Almacenamiento() {
     Promise.resolve().then(() => cargarDatos());
   }, []);
 
-  const stockDisponibleEnOrigen = origen.items;
-
   const handleProveedorChange = (e) => {
     const nuevoProveedorId = e.target.value;
     setSuccessMsg('');
@@ -209,40 +207,42 @@ export default function Almacenamiento() {
     origen.setBusqueda('');
   };
 
-  const confirmarCodigo = (e) => {
+  const confirmarCodigo = async (e) => {
     e?.preventDefault?.();
     setSuccessMsg('');
+    setItemSeleccionado(null);
+    setCantidad('');
     if (!proveedorId) {
       setErrorMsg('Seleccione primero un proveedor.');
-      setItemSeleccionado(null);
-      setCantidad('');
       return;
     }
     const termino = origen.busqueda.trim().toLowerCase();
     if (!termino) {
-      setErrorMsg('Escribe un código o descripción para buscar.');
-      setItemSeleccionado(null);
-      setCantidad('');
+      setErrorMsg('Escribe el código exacto del producto.');
       return;
     }
-    const item = stockDisponibleEnOrigen.find((i) =>
-      (i.producto?.codigo ?? '').toLowerCase().includes(termino) ||
-      (i.producto?.descripcion ?? '').toLowerCase().includes(termino)
-    );
-    if (item && String(item.producto?.proveedor_id) !== String(proveedorId)) {
-      setErrorMsg('El código ingresado no pertenece al proveedor seleccionado.');
-      setItemSeleccionado(null);
-      setCantidad('');
-      return;
-    }
-    if (item) {
-      setItemSeleccionado(item);
-      setCantidad('');
-      setErrorMsg('');
-    } else {
-      setErrorMsg('No se encontró existencia con ese código o descripción para el proveedor seleccionado en la ubicación origen.');
-      setItemSeleccionado(null);
-      setCantidad('');
+    try {
+      const res = await api.get('/almacenamiento/inventario', {
+        params: {
+          codigo: origen.busqueda.trim(),
+          ubicacion_id: ubicacionOrigenId,
+          proveedor_id: proveedorId,
+          page_size: 20,
+        },
+      });
+      const coincidencias = (res.data?.items || []).filter(
+        (i) => (i.producto?.codigo ?? '').trim().toLowerCase() === termino
+      );
+      if (coincidencias.length === 1) {
+        setItemSeleccionado(coincidencias[0]);
+        setErrorMsg('');
+      } else if (coincidencias.length > 1) {
+        setErrorMsg('El código ingresado coincide con más de una existencia. Verifique los datos.');
+      } else {
+        setErrorMsg('No se encontró existencia con ese código para el proveedor seleccionado en la ubicación origen.');
+      }
+    } catch {
+      setErrorMsg('Error al buscar el código. Intente nuevamente.');
     }
   };
 
@@ -406,14 +406,14 @@ export default function Almacenamiento() {
               />
             </Field>
 
-            <Field label="Código / producto en origen" required>
+            <Field label="Código del producto en origen" required>
               <div className="flex gap-2 mb-2">
                 <SearchBar
                   value={origen.busqueda}
                   onChange={(e) => { setSuccessMsg(''); origen.setBusqueda(e.target.value); }}
                   onEnter={handleBuscarYSeleccionar}
                   onClear={() => { origen.setBusqueda(''); setItemSeleccionado(null); setErrorMsg(''); setSuccessMsg(''); }}
-                  placeholder="Ingrese el código"
+                  placeholder="Ingrese el código exacto"
                   disabled={!proveedorId || !ubicacionOrigenId || submitting}
                   className="flex-1"
                 />
