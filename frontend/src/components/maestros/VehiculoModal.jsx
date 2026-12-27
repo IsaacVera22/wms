@@ -33,6 +33,7 @@ export function VehiculoModal({ isOpen, onClose, onSave, vehiculoEditar }) {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (guardando) return;
         setError('');
         setFieldErrors({});
 
@@ -91,6 +92,7 @@ export function VehiculoModal({ isOpen, onClose, onSave, vehiculoEditar }) {
             }
         >
             <form id="vehiculo-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
+                <fieldset disabled={guardando} className="contents">
                 <Alert>{error}</Alert>
 
                 <Field label="Tipo de vehículo" required error={fieldErrors.tipo}>
@@ -123,6 +125,7 @@ export function VehiculoModal({ isOpen, onClose, onSave, vehiculoEditar }) {
                         placeholder="Ej: Scania R450 / Toyota Hilux"
                     />
                 </Field>
+                </fieldset>
             </form>
         </Modal>
     );

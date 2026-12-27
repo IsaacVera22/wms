@@ -55,6 +55,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (loading) return;
         setLoading(true);
         setError('');
         setUbicacionesAfectadas([]);
@@ -107,6 +108,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
             }
         >
             <form id="producto-form" onSubmit={handleSubmit} className="space-y-4">
+                <fieldset disabled={loading} className="contents">
                 <Alert>{error && <span className="whitespace-pre-line">{error}</span>}</Alert>
 
                 {ubicacionesAfectadas.length > 0 && (
@@ -194,6 +196,7 @@ export function ProductoModal({ isOpen, onClose, onSave, productoEditar = null, 
                 <Field label="Volumen unitario (m³)">
                     <Input value={`${formatVolume(volumenCalculado)} m³`} disabled />
                 </Field>
+                </fieldset>
             </form>
         </Modal>
     );

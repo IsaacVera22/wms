@@ -55,6 +55,7 @@ export const EntidadModal = ({ isOpen, onClose, onSave, entidadEditar }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (guardando) return;
         setError('');
         setFieldErrors({});
 
@@ -124,6 +125,7 @@ export const EntidadModal = ({ isOpen, onClose, onSave, entidadEditar }) => {
             }
         >
             <form id="entidad-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
+                <fieldset disabled={guardando} className="contents">
                 <Alert>{error}</Alert>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -157,7 +159,9 @@ export const EntidadModal = ({ isOpen, onClose, onSave, entidadEditar }) => {
                             return (
                                 <label
                                     key={rol.id}
-                                    className={`px-3 py-1.5 rounded-control text-sm font-medium cursor-pointer border transition-colors ${
+                                    className={`px-3 py-1.5 rounded-control text-sm font-medium border transition-colors ${
+                                        guardando ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                                    } ${
                                         isChecked
                                             ? 'bg-primary text-white border-primary'
                                             : 'bg-surface text-app-text border-border hover:bg-surface-hover'
@@ -206,6 +210,7 @@ export const EntidadModal = ({ isOpen, onClose, onSave, entidadEditar }) => {
                         placeholder="Ej: Av. Principal 123, Asunción"
                     />
                 </Field>
+                </fieldset>
             </form>
         </Modal>
     )

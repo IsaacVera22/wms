@@ -66,6 +66,7 @@ export const UbicacionModal = ({ isOpen, onClose, onSave, ubicacionEditar }) => 
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (guardando) return;
         setError('');
         setFieldErrors({});
 
@@ -137,6 +138,7 @@ export const UbicacionModal = ({ isOpen, onClose, onSave, ubicacionEditar }) => 
             }
         >
             <form id="ubicacion-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
+                <fieldset disabled={guardando} className="contents">
                 <Alert>{error}</Alert>
 
                 {esCuarentena && (
@@ -248,6 +250,7 @@ export const UbicacionModal = ({ isOpen, onClose, onSave, ubicacionEditar }) => 
                         </p>
                     </div>
                 )}
+                </fieldset>
             </form>
         </Modal>
     );
