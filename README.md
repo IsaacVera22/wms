@@ -11,7 +11,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 
 [![Ver demo](https://img.shields.io/badge/🚀_VER_DEMO-FF4B00?style=for-the-badge)](https://wms-isaacvera.vercel.app)
-![Backend Tests](https://github.com/IsaacVera22/wms/actions/workflows/tests.yml/badge.svg)
+![CI](https://github.com/IsaacVera22/wms/actions/workflows/tests.yml/badge.svg)
 
 </div>
 
@@ -62,7 +62,7 @@ Proyecto realizado como parte de mi portafolio personal.
 ### Requisitos
 
 - Python 3.10+
-- Node.js 18+
+- Node.js 22+
 - Una base de datos PostgreSQL
 
 ### 1. Clonar el repositorio
@@ -151,9 +151,21 @@ Por defecto el tester usa `postgresql+psycopg://postgres:postgres@localhost:5432
 
 Resultado esperado: todos los tests en verde (`46 passed`). Para más detalle: `pytest -v` o `pytest tests/test_auth.py`.
 
+### Frontend
+
+Tests de componentes y lógica con Vitest y React Testing Library (utils, hook de paginación, autenticación, login, rutas protegidas y cálculo de ocupación del tablero):
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npm test
+npm run build
+```
+
 ### Integración continua
 
-El workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) crea un PostgreSQL de test y ejecuta la suite en cada push a `main` y pull request, sin configuración adicional.
+El workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) crea un PostgreSQL de test y ejecuta la suite del backend, y en paralelo corre lint, tests y build del frontend, en cada push a `main` y pull request sin configuración adicional.
 
 ## 🚧 Estado del proyecto
 

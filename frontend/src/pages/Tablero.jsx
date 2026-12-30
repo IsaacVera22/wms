@@ -12,13 +12,12 @@ import { Card } from '../components/ui/Card';
 import { MiniBars } from '../components/ui/MiniBars';
 import { Alert } from '../components/ui/Alert';
 import { formatVolume, formatWeight } from '../utils/format';
+import { EPS_RESERVA, calcularOcupacion } from '../utils/tablero';
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const inicioDia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const sumarDias = (d, dias) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + dias);
-
-const EPS_RESERVA = 0.000001;
 
 const fmtEntero = (n) =>
   n == null ? '—' : Number(n).toLocaleString('es-PY', { maximumFractionDigits: 0 });
@@ -255,26 +254,9 @@ export default function Tablero() {
 
         const totalesInv = inventario.data?.totales || {};
         const ubicaciones = Array.isArray(ubicacionesRes.data) ? ubicacionesRes.data : [];
-        const sumarUbicaciones = (campo) =>
-          ubicaciones.reduce((acc, ubicacion) => acc + (Number(ubicacion[campo]) || 0), 0);
-        const ocupadoM3 = sumarUbicaciones('ocupado_m3');
-        const capacidadM3 = sumarUbicaciones('capacidad_m3');
-        const libreM3 = sumarUbicaciones('disponible_m3');
-        const ocupadoKg = sumarUbicaciones('ocupado_kg');
-        const capacidadKg = sumarUbicaciones('capacidad_kg');
-        const libreKg = sumarUbicaciones('disponible_kg');
 
         setDatos({
-          ocupacion: {
-            ocupadoM3,
-            capacidadM3,
-            libreM3,
-            ocupadoKg,
-            capacidadKg,
-            libreKg,
-            volumenPct: capacidadM3 > 0 ? (ocupadoM3 / capacidadM3) * 100 : 0,
-            pesoPct: capacidadKg > 0 ? (ocupadoKg / capacidadKg) * 100 : 0,
-          },
+          ocupacion: calcularOcupacion(ubicaciones),
           stock: {
             cantidad: Number(totalesInv.cantidad) || 0,
             volumen: Number(totalesInv.volumen_m3) || 0,
