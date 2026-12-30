@@ -116,92 +116,44 @@ La aplicación quedará disponible en `http://localhost:5173`.
 
 ## 🧪 Pruebas
 
-El backend cuenta con una suite de pruebas automatizadas con `pytest` que cubre los módulos principales: autenticación, maestros, ingresos, almacenamiento, egresos, inventario, kardex y capacidad.
+Suite de pruebas del backend con `pytest` (auth, maestros, ingresos, almacenamiento, egresos, stock, kardex y capacidad). Usa una base de datos PostgreSQL de test cuyo nombre debe terminar en `_test`; nunca toca la de producción en `backend/.env`.
 
-Las pruebas usan una base de datos PostgreSQL de test cuyo nombre debe terminar en `_test` (el tester se niega a ejecutarse contra cualquier otra base, como la de producción de `backend/.env`).
+### En local (Windows)
 
-### Requisitos previos
+Requisitos: PostgreSQL corriendo en `localhost:5432` y el venv de `backend/` creado.
 
-- Python 3.12+ y el entorno virtual `backend/venv` creado (ver [Cómo ejecutarlo en local](#-cómo-ejecutarlo-en-local)).
-- PostgreSQL local corriendo en `localhost:5432` **o** Docker Desktop.
-
-### 1. Crear la base de datos de test
-
-Opción A — PostgreSQL instalado localmente (pgAdmin o `psql`):
+1. Crea la base de datos de test:
 
 ```sql
 CREATE DATABASE wms_test;
 ```
 
-Opción B — con Docker Desktop (solo la primera vez):
+> ¿No tienes PostgreSQL? Con Docker Desktop:
+> `docker run --name wms-test-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=wms_test -p 5432:5432 -d postgres:16`
+> (si ya existe, inícialo con `docker start wms-test-db`).
 
-```powershell
-docker run --name wms-test-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=wms_test -p 5432:5432 -d postgres:16
-```
-
-Si ya creaste el contenedor y reiniciaste la PC, inícialo con:
-
-```powershell
-docker start wms-test-db
-```
-
-### 2. Instalar dependencias de test
-
-Abre una terminal en la raíz del proyecto, entra a `backend/` y activa el entorno virtual.
-
-**PowerShell**
+2. Activa el venv, instala las dependencias de test y ejecuta `pytest` (desde `backend/`). En PowerShell:
 
 ```powershell
 cd backend
 .\venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-```
-
-> Si PowerShell bloquea la activación por política de ejecución, ejecuta una vez en esa terminal:
-> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`
-
-**CMD**
-
-```cmd
-cd backend
-venv\Scripts\activate
-pip install -r requirements-dev.txt
-```
-
-### 3. Ejecutar las pruebas
-
-Por defecto el tester usa `postgresql+psycopg://postgres:postgres@localhost:5432/wms_test`. Si tu usuario y contraseña de PostgreSQL son `postgres` / `postgres`, solo ejecuta:
-
-```powershell
 pytest
 ```
 
-Si tu usuario o contraseña son distintos, define `TEST_DATABASE_URL` antes de ejecutar. La variable solo dura esa sesión de terminal.
+> Si PowerShell bloquea la activación: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+> En **CMD** la activación es `venv\Scripts\activate`.
 
-**PowerShell**
+Por defecto el tester usa `postgresql+psycopg://postgres:postgres@localhost:5432/wms_test`. Si tu usuario o contraseña son distintos, define `TEST_DATABASE_URL` antes de ejecutar:
 
-```powershell
-$env:TEST_DATABASE_URL="postgresql+psycopg://TU_USUARIO:TU_PASSWORD@localhost:5432/wms_test"
-pytest
-```
+- PowerShell: `$env:TEST_DATABASE_URL="postgresql+psycopg://USUARIO:CLAVE@localhost:5432/wms_test"`
+- CMD: `set TEST_DATABASE_URL=postgresql+psycopg://USUARIO:CLAVE@localhost:5432/wms_test`
 
-**CMD**
-
-```cmd
-set TEST_DATABASE_URL=postgresql+psycopg://TU_USUARIO:TU_PASSWORD@localhost:5432/wms_test
-pytest
-```
-
-Resultado esperado: todos los tests en verde (por ejemplo `46 passed`). Para ver cada test en detalle:
-
-```powershell
-pytest -v
-pytest tests/test_auth.py
-```
+Resultado esperado: todos los tests en verde (`46 passed`). Para más detalle: `pytest -v` o `pytest tests/test_auth.py`.
 
 ### Integración continua
 
-El workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) levanta automáticamente un PostgreSQL de test y ejecuta toda la suite en cada push a `main` y en cada pull request, sin configuración adicional.
+El workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) crea un PostgreSQL de test y ejecuta la suite en cada push a `main` y pull request, sin configuración adicional.
 
 ## 🚧 Estado del proyecto
 
