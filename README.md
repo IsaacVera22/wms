@@ -11,6 +11,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 
 [![Ver demo](https://img.shields.io/badge/🚀_VER_DEMO-FF4B00?style=for-the-badge)](https://wms-isaacvera.vercel.app)
+![Backend Tests](https://github.com/IsaacVera22/wms/actions/workflows/tests.yml/badge.svg)
 
 </div>
 
@@ -112,6 +113,34 @@ npm run dev
 ```
 
 La aplicación quedará disponible en `http://localhost:5173`.
+
+## 🧪 Pruebas
+
+El backend cuenta con una suite de pruebas automatizadas con `pytest` que cubre los módulos principales: autenticación, maestros, ingresos, almacenamiento, egresos, inventario, kardex y capacidad.
+
+Las pruebas usan una base de datos PostgreSQL de test cuyo nombre debe terminar en `_test` (el tester se niega a ejecutarse contra la base de datos de producción).
+
+### En local (Windows)
+
+1. Crea la base de datos de test:
+
+```sql
+CREATE DATABASE wms_test;
+```
+
+2. Instala las dependencias de desarrollo y ejecuta la suite:
+
+```bash
+cd backend
+venv\Scripts\activate
+pip install -r requirements-dev.txt
+set TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/wms_test
+pytest
+```
+
+### Integración continua
+
+El workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) levanta automáticamente un PostgreSQL de test y ejecuta toda la suite en cada push a `main` y en cada pull request.
 
 ## 🚧 Estado del proyecto
 

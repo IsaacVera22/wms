@@ -15,4 +15,10 @@ node_modules/
 dist/
 build/
 
+# Pruebas
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
 .vscode/

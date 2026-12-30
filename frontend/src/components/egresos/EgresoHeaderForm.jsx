@@ -110,6 +110,7 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
                             name="empresa_transporte_id"
                             value={formData.empresa_transporte_id}
                             onChange={onChange}
+                            clearable
                             placeholder="Buscar transportista por RUC o nombre"
                             emptyText="No hay transportistas registrados"
                             loading={cargandoOpciones}
@@ -122,6 +123,7 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
                             name="chofer_id"
                             value={formData.chofer_id}
                             onChange={onChange}
+                            clearable
                             placeholder="Buscar chofer por CI o nombre"
                             emptyText="No hay choferes registrados"
                             loading={cargandoOpciones}
@@ -134,6 +136,7 @@ export default function EgresoHeaderForm({ formData, onChange, entidades, vehicu
                             name="vehiculo_id"
                             value={formData.vehiculo_id}
                             onChange={onChange}
+                            clearable
                             placeholder="Buscar vehículo por matrícula"
                             emptyText="No hay vehículos registrados"
                             loading={cargandoOpciones}

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { inputBase, estadoClase } from './Field';
 
 const MAX_VISIBLES = 50;
@@ -12,7 +12,7 @@ export function Combobox({
     name, value, onChange, options,
     placeholder = 'Buscar...', invalid = false, required = false, disabled = false, className = '',
     minChars = 0, emptyText = 'No hay datos disponibles', loading = false,
-    loadingText = 'Cargando opciones...',
+    loadingText = 'Cargando opciones...', clearable = false,
 }) {
     const selected = options.find((o) => String(o.value) === String(value));
     const [texto, setTexto] = useState('');
@@ -103,6 +103,16 @@ export function Combobox({
         setTexto('');
     };
 
+    const limpiar = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onChange({ target: { name, value: '' } });
+        setTexto('');
+        setAbierto(false);
+    };
+
+    const mostrarLimpiar = clearable && selected && !disabled;
+
     const onKeyDown = (e) => {
         if (e.key === 'ArrowDown') {
             e.preventDefault();
@@ -186,7 +196,19 @@ export function Combobox({
                 onKeyDown={onKeyDown}
                 className={`${inputBase} ${estadoClase(invalid)} px-3 pr-9 truncate`}
             />
-            <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
+            {mostrarLimpiar ? (
+                <button
+                    type="button"
+                    aria-label="Limpiar selección"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={limpiar}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted hover:text-slate-700 hover:bg-slate-200/70"
+                >
+                    <X className="w-4 h-4" />
+                </button>
+            ) : (
+                <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
+            )}
 
             {panel}
         </div>
